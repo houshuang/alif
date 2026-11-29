@@ -235,7 +235,7 @@ intake; `GET /api/confusions/search?q=...` retrieves existing vocabulary choices
 null marks a non-word forgetting note. `POST /api/confusions/{id}/replace` takes
 `{replace_lemma_id, with_lemma_id}` and moves the pair's reports to (other member,
 new word), returning the library plus `pair_id`. `GET /api/confusions/{id}/audio/{lemma_id}`
-returns the member word as MP3 (generated even while audio generation is paused).
+returns the member word as MP3 from the free Edge voice (no ElevenLabs credit; not gated by `ALIF_AUDIO_ENABLED`).
 Pair views carry `letter_notes` (`{kind: "sound"|"dots", a, b, a_hint, b_hint}`).
 `POST /api/confusions/{id}/prepare` queues
 bounded checked lesson generation. `POST /api/confusions/{id}/attempts` takes

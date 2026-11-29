@@ -149,10 +149,8 @@ async def generate_audio(
     model_id: str = DEFAULT_MODEL,
     voice_settings: Optional[dict] = None,
     slow_mode: bool = False,
-    allow_paused: bool = False,
 ) -> bytes:
-    if not allow_paused:
-        _ensure_audio_generation_enabled()
+    _ensure_audio_generation_enabled()
     key = api_key or _get_api_key()
     settings = voice_settings or DEFAULT_VOICE_SETTINGS
 
@@ -191,7 +189,6 @@ async def generate_and_cache(
     cache_key: Optional[str] = None,
     api_key: Optional[str] = None,
     slow_mode: bool = False,
-    allow_paused: bool = False,
 ) -> Path:
     _ensure_audio_dir()
     key = cache_key or cache_key_for(text, voice_id)
@@ -199,9 +196,43 @@ async def generate_and_cache(
     if cached:
         return cached
 
-    audio_bytes = await generate_audio(text, voice_id, api_key=api_key, slow_mode=slow_mode, allow_paused=allow_paused)
+    audio_bytes = await generate_audio(text, voice_id, api_key=api_key, slow_mode=slow_mode)
     path = AUDIO_DIR / f"{key}.mp3"
     path.write_bytes(audio_bytes)
+    return path
+
+
+# Microsoft Edge "Read aloud" neural voice: free, no key. It is an unofficial use of
+# that service, so it may stop working; callers treat a failure as "no audio".
+FREE_VOICE = "ar-SA-HamedNeural"
+
+
+async def _edge_synthesize(text: str, voice: str) -> bytes:
+    import edge_tts
+    chunks = []
+    async for chunk in edge_tts.Communicate(text, voice).stream():
+        if chunk["type"] == "audio":
+            chunks.append(chunk["data"])
+    if not chunks:
+        raise TTSError("Free voice returned no audio")
+    return b"".join(chunks)
+
+
+async def free_generate_and_cache(text: str, voice: str = FREE_VOICE) -> Path:
+    """Speech from the free Edge voice, cached by text like ElevenLabs audio. Not gated by ALIF_AUDIO_ENABLED."""
+    _ensure_audio_dir()
+    key = cache_key_for(text, f"edge:{voice}")
+    cached = get_cached_path(key)
+    if cached:
+        return cached
+    try:
+        audio = await _edge_synthesize(text, voice)
+    except TTSError:
+        raise
+    except Exception as exc:
+        raise TTSError(f"Free voice failed: {exc}") from exc
+    path = AUDIO_DIR / f"{key}.mp3"
+    path.write_bytes(audio)
     return path
 
 

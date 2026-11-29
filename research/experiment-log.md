@@ -140,7 +140,9 @@ questions a run). The shorter early waits keep total exposure similar with half 
 questions per run. Lessons and answer feedback show deterministic letter notes (how
 each sound-alike letter is said, or which dots differ) and a play button per word; that
 audio generates while `ALIF_AUDIO_ENABLED` is off, being learner-initiated and one word.
-No FSRS effect. Readout: whether pair statuses still reach "Improving" at a similar rate
+Same day: the ElevenLabs quota was exhausted (0 of 10,000 credits), so pair audio moved
+to the free Edge neural voice `ar-SA-HamedNeural` (`edge-tts`) and the ElevenLabs bypass
+was removed. No FSRS effect. Readout: whether pair statuses still reach "Improving" at a similar rate
 with one-question runs; check after two weeks of use. Doc: `docs/confusion-learning.md`.
 
 ## 2026-11-27: A named mix-up retires the missed-word cards for that miss
