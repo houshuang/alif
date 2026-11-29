@@ -232,7 +232,12 @@ recorded as excluded without discarding the underlying review.
 and unresolved manual captures. `POST /api/confusions/refresh` performs idempotent
 intake; `GET /api/confusions/search?q=...` retrieves existing vocabulary choices.
 `POST /api/confusions/captures/{id}/confirm` accepts `{lemma_id: number|null}`;
-null marks a non-word forgetting note. `POST /api/confusions/{id}/prepare` queues
+null marks a non-word forgetting note. `POST /api/confusions/{id}/replace` takes
+`{replace_lemma_id, with_lemma_id}` and moves the pair's reports to (other member,
+new word), returning the library plus `pair_id`. `GET /api/confusions/{id}/audio/{lemma_id}`
+returns the member word as MP3 (generated even while audio generation is paused).
+Pair views carry `letter_notes` (`{kind: "sound"|"dots", a, b, a_hint, b_hint}`).
+`POST /api/confusions/{id}/prepare` queues
 bounded checked lesson generation. `POST /api/confusions/{id}/attempts` takes
 `{client_attempt_id,session_id,question_index,chosen_lemma_id,assisted}` and grades
 against the stored lesson. `question_index=-1` records unscored teaching exposure.

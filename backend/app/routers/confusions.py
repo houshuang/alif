@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app.models import ConfusionAttempt, ConfusionCapture, ConfusionLink, ConfusionPair, Lemma
 from app.services.confusion_learning import (NEW_PAIRS_PER_DAY, canonical, import_captures, link_capture, naive, now,
-    pair_progress, prepare_pair, serialize_pair, word_card)
+    pair_progress, prepare_pair, replace_member, serialize_pair, word_card)
 
 router = APIRouter(prefix="/api/confusions", tags=["confusions"])
 
@@ -78,6 +78,38 @@ def confirm(capture_id: int, body: ConfirmIn, db: Session = Depends(get_db)):
         except ValueError as exc: raise HTTPException(422, str(exc))
     db.commit()
     return list_confusions(db)
+
+
+class ReplaceIn(BaseModel):
+    replace_lemma_id: int
+    with_lemma_id: int
+
+
+@router.post("/{pair_id}/replace")
+def replace(pair_id: int, body: ReplaceIn, db: Session = Depends(get_db)):
+    """Correct a wrongly matched pair: the reports move to the kept word and the chosen one."""
+    pair = get_pair(db, pair_id)
+    try: new_pair = replace_member(db, pair, body.replace_lemma_id, body.with_lemma_id)
+    except ValueError as exc: raise HTTPException(422, str(exc))
+    db.commit()
+    return dict(pair_id=new_pair.id, **list_confusions(db))
+
+
+@router.get("/{pair_id}/audio/{lemma_id}")
+async def word_audio(pair_id: int, lemma_id: int, db: Session = Depends(get_db)):
+    """The pair's word spoken, so the learner hears the letters that differ.
+
+    Learner-initiated and one word long, so it is allowed while audio generation is paused.
+    """
+    from fastapi.responses import FileResponse
+    from app.services.tts import DEFAULT_VOICE_ID, TTSError, generate_and_cache
+    pair = get_pair(db, pair_id)
+    if lemma_id not in (pair.lemma_a_id, pair.lemma_b_id): raise HTTPException(404, "Word is not in this pair")
+    text = db.get(Lemma, lemma_id).lemma_ar
+    db.close()
+    try: path = await generate_and_cache(text, DEFAULT_VOICE_ID, allow_paused=True)
+    except TTSError as exc: raise HTTPException(502, str(exc))
+    return FileResponse(path, media_type="audio/mpeg")
 
 
 @router.get("/search")

@@ -3,8 +3,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export interface PairWord { id: number; arabic: string; gloss: string; transliteration: string; root: string | null }
 export interface PairQuestion { options?: {lemma_id: number; arabic: string}[]; kind: "meaning" | "cloze"; prompt: string; translation?: string; answer_lemma_id: number; feedback: string }
 export interface PairLesson { version: number; distinction: string; a_cue: string; b_cue: string; questions: PairQuestion[] }
+/** A letter that differs between the two words: how each sounds, or which dots tell them apart. */
+export interface LetterNote { kind: "sound" | "dots"; a: string; b: string; a_hint: string; b_hint: string }
 export interface ConfusionPair {
-  offline?: boolean; id: number; a: PairWord; b: PairWord; lesson: PairLesson | null;
+  offline?: boolean; id: number; a: PairWord; b: PairWord; lesson: PairLesson | null; letter_notes?: LetterNote[];
   generation_state: string; generation_error: string | null;
   status: "active" | "partially_resolved" | "resolved";
   /** Server spacing: due_now pairs may appear in reading; practice_start is the run's first question. */

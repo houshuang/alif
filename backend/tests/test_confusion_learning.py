@@ -173,30 +173,53 @@ def schedule_at(db, p, day, hour=12):
 
 
 def test_clean_runs_space_out_and_same_day_runs_do_not_advance(db_session):
+    from app.services.confusion_learning import run_order
     p, a, b = fixture_pair(db_session)
+    order = run_order(p.lesson_json["questions"], p.id)
     assert schedule_at(db_session, p, 2)["due_now"] and schedule_at(db_session, p, 2)["practice_step"] == 0
+    assert schedule_at(db_session, p, 2)["practice_start"] == order[0]
     run(db_session, p, a, b, "s1", 2)
     s = schedule_at(db_session, p, 2, 18)
-    assert (s["practice_step"], s["due_now"], s["practice_start"]) == (1, False, 0)  # Two-question fixture wraps to the start.
+    assert (s["practice_step"], s["due_now"], s["practice_start"]) == (1, False, order[1])
     run(db_session, p, a, b, "s2", 2, 15)  # Same afternoon: no credit.
     assert schedule_at(db_session, p, 3, 12)["practice_step"] == 1
     assert schedule_at(db_session, p, 3, 12)["due_now"]
     run(db_session, p, a, b, "s3", 3, 12)
-    s = schedule_at(db_session, p, 10)
-    assert (s["practice_step"], s["due_now"], s["next_due"]) == (2, False, "2026-11-17T12:01:00")
-    assert schedule_at(db_session, p, 17, 13)["due_now"]
+    s = schedule_at(db_session, p, 4)
+    assert (s["practice_step"], s["due_now"], s["next_due"]) == (2, False, "2026-11-06T12:01:00")
+    assert schedule_at(db_session, p, 6, 13)["due_now"]
 
 
-def test_three_spaced_runs_then_retired_until_error(db_session):
+def test_one_answer_is_a_run(db_session):
     p, a, b = fixture_pair(db_session)
-    for session, day in [("s1", 2), ("s2", 3), ("s3", 18)]:
+    db_session.add(ConfusionAttempt(client_attempt_id="single", pair_id=p.id, session_id="s1", question_index=0,
+        chosen_lemma_id=a.lemma_id, target_lemma_id=a.lemma_id, correct=True, assisted=False, created_at=datetime(2026, 11, 2, 9)))
+    db_session.commit()
+    assert schedule_at(db_session, p, 2, 12)["practice_step"] == 1
+
+
+def test_run_order_alternates_answers_and_starts_with_meanings():
+    from app.services.confusion_learning import run_order
+    qs = [{"answer_lemma_id": 1}, {"answer_lemma_id": 2}] + [{"answer_lemma_id": x} for x in (2, 1, 1, 2)]
+    for pair_id in range(20):
+        order = run_order(qs, pair_id)
+        assert sorted(order) == list(range(6)) and set(order[:2]) == {0, 1}
+        assert all(qs[x]["answer_lemma_id"] != qs[y]["answer_lemma_id"] for x, y in zip(order, order[1:]))
+    assert len({tuple(run_order(qs, i)) for i in range(20)}) == 2
+
+
+def test_spaced_runs_then_retired_until_error(db_session):
+    p, a, b = fixture_pair(db_session)
+    for session, day in [("s1", 2), ("s2", 3), ("s3", 7), ("s4", 15)]:
         run(db_session, p, a, b, session, day)
-    assert schedule_at(db_session, p, 20)["practice_step"] == 3
-    # The 60-day wait would end in January; a fourth clean run after it retires the pair.
+    assert schedule_at(db_session, p, 20)["practice_step"] == 4
     from app.services.confusion_learning import practice_schedule
     attempts = db_session.query(ConfusionAttempt).all()
-    late = [ConfusionAttempt(session_id="s4", created_at=datetime(2027, 1, 20, 9, i), correct=True, assisted=False) for i in range(2)]
-    retired = practice_schedule(attempts + late, datetime.min, at=datetime(2027, 6, 1))
+    later = [ConfusionAttempt(session_id="s5", created_at=datetime(2026, 12, 7, 9), correct=True, assisted=False)]
+    assert practice_schedule(attempts + later, datetime.min, at=datetime(2026, 12, 8))["practice_step"] == 5
+    # The 60-day wait ends in February; a run after it retires the pair.
+    last = [ConfusionAttempt(session_id="s6", created_at=datetime(2027, 2, 6, 9), correct=True, assisted=False)]
+    retired = practice_schedule(attempts + later + last, datetime.min, at=datetime(2027, 6, 1))
     assert retired["practice_retired"] and not retired["due_now"]
     run(db_session, p, a, b, "miss", 20, correct=False)
     s = schedule_at(db_session, p, 20, 13)
@@ -239,3 +262,45 @@ def test_transliteration_never_auto_links_free_text(db_session):
     cap = ConfusionCapture(failed_lemma_id=a.lemma_id, rating=2, capture_method="free_text", confused_with_text="man")
     db_session.add(cap); db_session.commit(); import_captures(db_session); db_session.commit()
     assert db_session.query(ConfusionPair).count() == 0
+
+
+def donkey_words(db):
+    aban = Lemma(lemma_ar="أَبَانَ", lemma_ar_bare="ابان", gloss_en="to explain; make clear", pos="verb")
+    himar = Lemma(lemma_ar="حِمَارٌ", lemma_ar_bare="حمار", gloss_en="donkey", pos="noun")
+    atan = Lemma(lemma_ar="أَتَانٌ", lemma_ar_bare="اتان", gloss_en="female donkey", pos="noun")
+    db.add_all([aban, himar, atan]); db.commit()
+    return aban, himar, atan
+
+
+def test_a_meaning_shared_by_several_glosses_asks_and_offers_the_look_alike_first(db_session):
+    aban, himar, atan = donkey_words(db_session)
+    cap = ConfusionCapture(failed_lemma_id=aban.lemma_id, rating=1, capture_method="free_text", confused_with_text="Donkey")
+    db_session.add(cap); db_session.commit(); import_captures(db_session); db_session.commit()
+    link = db_session.get(ConfusionLink, cap.id)
+    assert link.state == "needs_confirmation" and db_session.query(ConfusionPair).count() == 0
+    assert [c["id"] for c in link.candidates_json][:2] == [atan.lemma_id, himar.lemma_id]
+
+
+def test_replace_moves_reports_to_the_corrected_pair(client, db_session):
+    aban, himar, atan = donkey_words(db_session)
+    cap = ConfusionCapture(failed_lemma_id=aban.lemma_id, rating=1, capture_method="free_text", confused_with_text="Donkey")
+    db_session.add(cap); db_session.flush()
+    wrong = link_capture(db_session, cap, himar.lemma_id, "exact"); db_session.commit()
+    r = client.post(f"/api/confusions/{wrong.id}/replace", json={"replace_lemma_id": himar.lemma_id, "with_lemma_id": atan.lemma_id})
+    assert r.status_code == 200
+    pairs = r.json()["pairs"]
+    assert [(p["a"]["id"], p["b"]["id"]) for p in pairs] == [tuple(sorted([aban.lemma_id, atan.lemma_id]))]
+    assert r.json()["pair_id"] == pairs[0]["id"]
+    assert client.post(f"/api/confusions/{wrong.id}/replace", json={"replace_lemma_id": himar.lemma_id, "with_lemma_id": atan.lemma_id}).status_code == 422
+    new_id = pairs[0]["id"]
+    same = client.post(f"/api/confusions/{new_id}/replace", json={"replace_lemma_id": atan.lemma_id, "with_lemma_id": aban.lemma_id})
+    assert same.status_code == 422
+
+
+def test_letter_notes_name_dots_and_sound_alikes():
+    from app.services.confusion_learning import letter_notes
+    dots = letter_notes("أَبَانَ", "أَتَانٌ")
+    assert [(n["kind"], n["a"], n["b"]) for n in dots] == [("dots", "ب", "ت")]
+    sound = letter_notes("حَزِين", "هَزِيمَة")
+    assert ("sound", "ح", "ه") in [(n["kind"], n["a"], n["b"]) for n in sound]
+    assert [(n["kind"], n["a"], n["b"]) for n in letter_notes("سَعِيد", "صَعِدَ")][0] == ("sound", "س", "ص")

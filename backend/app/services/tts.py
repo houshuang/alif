@@ -149,8 +149,10 @@ async def generate_audio(
     model_id: str = DEFAULT_MODEL,
     voice_settings: Optional[dict] = None,
     slow_mode: bool = False,
+    allow_paused: bool = False,
 ) -> bytes:
-    _ensure_audio_generation_enabled()
+    if not allow_paused:
+        _ensure_audio_generation_enabled()
     key = api_key or _get_api_key()
     settings = voice_settings or DEFAULT_VOICE_SETTINGS
 
@@ -189,6 +191,7 @@ async def generate_and_cache(
     cache_key: Optional[str] = None,
     api_key: Optional[str] = None,
     slow_mode: bool = False,
+    allow_paused: bool = False,
 ) -> Path:
     _ensure_audio_dir()
     key = cache_key or cache_key_for(text, voice_id)
@@ -196,7 +199,7 @@ async def generate_and_cache(
     if cached:
         return cached
 
-    audio_bytes = await generate_audio(text, voice_id, api_key=api_key, slow_mode=slow_mode)
+    audio_bytes = await generate_audio(text, voice_id, api_key=api_key, slow_mode=slow_mode, allow_paused=allow_paused)
     path = AUDIO_DIR / f"{key}.mp3"
     path.write_bytes(audio_bytes)
     return path
