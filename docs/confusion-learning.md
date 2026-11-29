@@ -62,8 +62,11 @@ every pair view, no provider): for each letter that differs between the two word
 each sounds when they are sound-alikes for an English or Norwegian speaker (ح/ه, س/ص,
 ت/ط, د/ض, ذ/ز/ظ, ك/ق, ء/ع, …), or which dots tell them apart when they share a shape
 (ب/ت, ج/ح/خ, …). Each word has a play button, `GET /api/confusions/{id}/audio/{lemma_id}`:
-the word spoken by the default voice, cached by text. It is learner-initiated and one
-word long, so it generates even while `ALIF_AUDIO_ENABLED` is off (`allow_paused`).
+the word spoken by the free Microsoft Edge neural voice `ar-SA-HamedNeural`
+(`tts.free_generate_and_cache`, package `edge-tts`, no key), cached by text. It costs
+nothing, so `ALIF_AUDIO_ENABLED` does not gate it (2026-11-29: the ElevenLabs quota ran
+out on the day the buttons shipped). It is an unofficial use of Edge's read-aloud
+service and may stop working; a failure returns 502 and the button stays silent.
 
 Generation uses the existing completion gateway: distinction, specific cue for
 each word, and four short Arabic cloze exercises (two targets each). A second

@@ -304,3 +304,19 @@ def test_letter_notes_name_dots_and_sound_alikes():
     sound = letter_notes("حَزِين", "هَزِيمَة")
     assert ("sound", "ح", "ه") in [(n["kind"], n["a"], n["b"]) for n in sound]
     assert [(n["kind"], n["a"], n["b"]) for n in letter_notes("سَعِيد", "صَعِدَ")][0] == ("sound", "س", "ص")
+
+
+def test_pair_audio_uses_the_free_voice_and_caches(client, db_session, monkeypatch, tmp_path):
+    from app.services import tts
+    p, a, b = fixture_pair(db_session)
+    calls = []
+    async def fake(text, voice):
+        calls.append((text, voice)); return b"ID3fake"
+    monkeypatch.setattr(tts, "_edge_synthesize", fake)
+    monkeypatch.setattr(tts, "AUDIO_DIR", tmp_path)
+    monkeypatch.delenv("ALIF_AUDIO_ENABLED", raising=False)
+    for _ in range(2):
+        r = client.get(f"/api/confusions/{p.id}/audio/{a.lemma_id}")
+        assert r.status_code == 200 and r.content == b"ID3fake"
+    assert calls == [(a.lemma_ar, tts.FREE_VOICE)]
+    assert client.get(f"/api/confusions/{p.id}/audio/999999").status_code == 404

@@ -24,7 +24,7 @@ npx expo start --web  # opens on localhost:8081
 - **Backend**: Python 3.11+ / FastAPI / SQLite (single user, no auth, WAL mode, 30s busy_timeout) — `backend/`
 - **Frontend**: Expo (React Native) with web + iOS mode — `frontend/`
 - **SRS**: py-fsrs v6 (FSRS-6 with same-day review support) — `backend/app/services/fsrs_service.py`
-- **TTS**: ElevenLabs REST, `eleven_multilingual_v2`, PVC voice. Audio cached by SHA256 in `backend/data/audio/`. Story audio in `backend/data/story-audio/`.
+- **TTS**: ElevenLabs REST, `eleven_multilingual_v2`, PVC voice (paid; new speech needs `ALIF_AUDIO_ENABLED=1`). Confusion-pair word audio uses the free Microsoft Edge voice `ar-SA-HamedNeural` via `edge-tts`. Audio cached by SHA256 in `backend/data/audio/`. Story audio in `backend/data/story-audio/`.
 - **NLP**: Rule-based clitic stripping + known-form matching + CAMeL disambiguation + LLM disambiguation. See `docs/nlp-pipeline.md`.
 - **Migrations**: Alembic for SQLite. Every schema change needs a migration. Auto-runs on startup.
 - **Hosting**: Hetzner (46.225.75.29), venv + systemd (no Docker). Backend: systemd service `alif-backend`, port 3000, venv at `/opt/alif/backend/.venv/`. Frontend: systemd service `alif-expo`, port 8081 (serves the **web** version; since 2026-07-15 the iOS app is a standalone EAS `preview` build with expo-updates OTA — it embeds its JS bundle and does not touch Metro; see Deployment). Spanish Pilot: systemd service `alif-spanish-pilot`, port 3100. Polyglot: systemd service `polyglot-backend`, port 3002, fronted by an in-app reverse proxy at `/polyglot/*` (`backend/app/routers/polyglot_proxy.py`, mounted in `backend/app/main.py`, forwarding to `127.0.0.1:3002`) so the client only needs alif's port 3000. DuckDNS: `alifstian.duckdns.org`. Data at `/opt/alif/backend/data/`. Limbic at `/opt/limbic` (PYTHONPATH), cost DB at `/opt/limbic-data/llm_costs.db`.
@@ -440,5 +440,5 @@ since 2026-11-29 (with two, the first answer gave away the second), waits of 20 
 after clean runs then retired, any error or report resets, at most five new pairs a day (two until
 2026-11-27). Do not go back to offering every unresolved pair each session. A wrongly matched pair is
 corrected with "Wrong word?" (`/replace`); English text found in several glosses never auto-links.
-Lessons show letter notes (sound-alike or dot-only differences) and play each word; that audio
-generates even while `ALIF_AUDIO_ENABLED` is off.
+Lessons show letter notes (sound-alike or dot-only differences) and play each word with the free
+Edge voice (`tts.free_generate_and_cache`, `edge-tts`, no ElevenLabs credit, not gated by `ALIF_AUDIO_ENABLED`).

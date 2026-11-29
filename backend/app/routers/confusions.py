@@ -99,15 +99,15 @@ def replace(pair_id: int, body: ReplaceIn, db: Session = Depends(get_db)):
 async def word_audio(pair_id: int, lemma_id: int, db: Session = Depends(get_db)):
     """The pair's word spoken, so the learner hears the letters that differ.
 
-    Learner-initiated and one word long, so it is allowed while audio generation is paused.
+    Uses the free Edge voice, so it needs no ElevenLabs credit.
     """
     from fastapi.responses import FileResponse
-    from app.services.tts import DEFAULT_VOICE_ID, TTSError, generate_and_cache
+    from app.services.tts import TTSError, free_generate_and_cache
     pair = get_pair(db, pair_id)
     if lemma_id not in (pair.lemma_a_id, pair.lemma_b_id): raise HTTPException(404, "Word is not in this pair")
     text = db.get(Lemma, lemma_id).lemma_ar
     db.close()
-    try: path = await generate_and_cache(text, DEFAULT_VOICE_ID, allow_paused=True)
+    try: path = await free_generate_and_cache(text)
     except TTSError as exc: raise HTTPException(502, str(exc))
     return FileResponse(path, media_type="audio/mpeg")
 
