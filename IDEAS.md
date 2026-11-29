@@ -1,5 +1,13 @@
 # Alif — Master Ideas File
 
+## 🟡 [PILOT LIVE 2026-11-29 — walk readout pending] Zone-2 "Book Club Walk" podcasts from Snap pages (free `edge-tts`)
+
+Four hands-free audio experiments on Macron Page #24 (`research/analysis-2026-11-29-outside-view-and-listening-bridge.md`) showed that Zone-4 drills (snowball buildup, interlinear chunking) exhaust working memory after ~3 minutes, whereas a **Zone-2 two-host Book Club conversation** (`ar-SA-ZariyahNeural` + `ar-SA-HamedNeural`, ~98% firm vocab, high conversational redundancy, in-Arabic `يعني...` glossing for 3–8 book words, 2–3 short authentic quotes, zero English whiplash, $0.00 cost) felt comfortable immediately ("understand almost everything without stretching").
+
+- **Pilot live:** `walk-macron-book-club-1-20261129-2030.mp3` (15.9 min, 89 fully vocalized turns covering Macron Snap pages #14–24, `-16%` rate + `0.85 s` turn pauses to avoid `-20%` consonant clipping) in `/api/podcasts/feed.xml` and the Podcast tab (restored to bottom bar).
+- **If the walk goes well:** Add `--tts edge` and `--from-snaps <ids>` to `scripts/generate_walk_episode.py` (reusing the running-text `Verifier` at `firm_days >= 120`, excluding `ar-EG-ShakirNeural` which timed out twice), auto-generating a 15-min Book Club episode every ~5–8 snapped pages.
+- **Later Snap + `edge-tts` option:** `edge-tts` returns exact millisecond `WordBoundary` timestamps (169/170 tokens aligned on Macron #24), enabling zero-cost synced read-along or tap-to-hear phrase audio inside Snap if ever wanted.
+
 ## 🔵 [PROPOSED 2026-11-27] Spread a word's sentences across its meanings
 
 Word cards (version 2) now list a word's distinct meanings, most common first (حَلَّ: solve / arrive,

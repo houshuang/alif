@@ -178,9 +178,14 @@ export default function MoreScreen() {
         onPress={() => router.push("/explore")}
       />
       <NavRow
-        icon="mic-outline"
-        label="Podcast"
-        onPress={() => router.push("/podcast")}
+        icon="library-outline"
+        label="Parallel Reading"
+        onPress={() => router.push("/parallel")}
+      />
+      <NavRow
+        icon="globe-outline"
+        label="Languages"
+        onPress={() => router.push("/languages")}
       />
       <NavRow
         icon="headset-outline"

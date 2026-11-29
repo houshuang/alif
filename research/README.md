@@ -1,5 +1,14 @@
 # Alif — Research Index
 
+## Outside-view reassessment & Zone-2 listening bridge — November 29, 2026
+
+[Reassessment & Macron audio experiments](analysis-2026-11-29-outside-view-and-listening-bridge.md):
+10-month live-DB audit corrected for off-app reading/TV/quiet-setting constraints, live `edge-tts`
+voice & `WordBoundary` benchmark on Macron Page #24, ear-test readout of four hands-free listening
+formats (Zone-4 snowball/interlinear strain vs. Zone-2 two-host Book Club comfort), and live
+15.9-minute Pilot Episode 1 on `/api/podcasts/feed.xml`. Decision: experiment-log
+`2026-11-29 (2) "Outside-view reassessment, Zone-2 Macron Book Club audio pilot, and tab bar cleanup"`.
+
 ## Snap page pre-match — November 26, 2026
 
 [Measurement](snap-prematch-2026-11/README.md): one background pass per snapped page gives the same

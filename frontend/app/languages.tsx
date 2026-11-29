@@ -36,7 +36,7 @@ const LANGUAGES: LanguageOption[] = [
     code: "ar",
     name: "Arabic (Alif)",
     nativeName: "العربية",
-    blurb: "Full Alif app: sentence review, listening, stories, Quran.",
+    blurb: "Full Alif app: sentence review, Snap, podcasts, stories.",
     primaryPath: "/",
   },
   {
@@ -44,7 +44,14 @@ const LANGUAGES: LanguageOption[] = [
     name: "Modern Greek (Polyglot)",
     nativeName: "Ελληνικά",
     blurb: "Reading-as-mapping. Tap unknowns; next-page presumes the rest known.",
-    primaryPath: "/polyglot",
+    primaryPath: "/polyglot-review",
+  },
+  {
+    code: "la",
+    name: "Latin (Polyglot)",
+    nativeName: "Lingua Latina",
+    blurb: "Reading-as-mapping for Latin texts.",
+    primaryPath: "/polyglot-review",
   },
 ];
 
