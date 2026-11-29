@@ -16,7 +16,11 @@ direction marks and retrieved against the existing vocabulary with
 `limbic.hippocampus.resolve` (Arabic forms and English gloss aliases). Only an
 unambiguous exact/folded hit at score >= .93 with > .02 separation auto-links;
 fuzzy candidates are confirmation choices only. A description also matching the
-failed word never auto-links another word. “Forgot”, “Forget”, “No idea”, etc. are
+failed word never auto-links another word. English text found as a whole word in
+more than one gloss never auto-links (2026-11-29): "Donkey" typed for أَبَانَ had linked
+حِمَار ("donkey") although the look-alike أَتَان ("female donkey") was meant. Such a
+capture asks for confirmation, with the sharing words ordered by resemblance to the
+failed word (same letter shapes without dots first, then spelling). “Forgot”, “Forget”, “No idea”, etc. are
 retained as forgetting notes, not fabricated lexical pairs.
 
 More → Confusion pairs has separate Pairs and Needs matching views. A manual entry
@@ -35,6 +39,12 @@ selection. This prevents intake from silently changing the ongoing trial's selec
 still be searched and reassigned. Canonical self-pairs are refused with an
 explanation; they are form-recognition problems rather than a second lexeme.
 
+**Wrong word?** (2026-11-29) A linked pair can be corrected from the library row or the
+practice card: the learner says which word is wrong and picks the right one (look-alikes
+of the kept word first, then search). `POST /api/confusions/{id}/replace`
+(`replace_member`) moves every report of the pair to (kept word, new word); the old pair
+keeps its attempts and, with no links left, disappears from the views.
+
 Local read-only production intake on 23 November: 80 captures, 47 selected and
 33 manual entries; 54 canonical pairs, 17 ambiguous descriptions and four forgetting
 notes. “Happy” and “judge” remain confirmation choices; “wheat” links directly.
@@ -46,6 +56,14 @@ The pair library prepares a contrast lesson on request. Reading also prepares a
 pending pair in the background. Provider work occurs without an open database
 transaction or write lock; an atomic, 30-minute generation claim prevents duplicate
 paid work. A failed preparation is retryable and never serves unchecked teaching.
+
+The lesson and the answer feedback show **letter notes** (`letter_notes`, computed on
+every pair view, no provider): for each letter that differs between the two words, how
+each sounds when they are sound-alikes for an English or Norwegian speaker (ح/ه, س/ص,
+ت/ط, د/ض, ذ/ز/ظ, ك/ق, ء/ع, …), or which dots tell them apart when they share a shape
+(ب/ت, ج/ح/خ, …). Each word has a play button, `GET /api/confusions/{id}/audio/{lemma_id}`:
+the word spoken by the default voice, cached by text. It is learner-initiated and one
+word long, so it generates even while `ALIF_AUDIO_ENABLED` is off (`allow_paused`).
 
 Generation uses the existing completion gateway: distinction, specific cue for
 each word, and four short Arabic cloze exercises (two targets each). A second
@@ -67,15 +85,19 @@ opens a modal in the middle of reading.
 The first release showed every unresolved pair in every session, in three
 two-question visits; one pair's lesson appeared 14 times in three days with every
 answer correct. Reading now shows only pairs the server marks `due_now`, each at
-most once per session, as one two-question run:
+most once per session, as one run. Since 2026-11-29 a run is **one question**: with
+two, the first answer gave away the second (both are a choice between the same two
+words). Runs go through the questions in `run_order`: answers alternate between the
+two words, meaning questions first, and which word comes first varies by pair.
 
-- A run counts when a session has at least two scored answers, all after the latest
+- A run counts when a session has a scored answer, all after the latest
   reset (a report, mixed-up mark or wrong/helped answer), and the previous wait has
-  passed. Waits after clean runs: 20 hours, 14 days, 60 days; a fourth clean run
-  retires the pair from reading practice. A second run on the same day earns nothing.
+  passed. Waits after clean runs: 20 hours, 3, 7, 21 and 60 days (until 2026-11-29:
+  20 h, 14 d, 60 d with two questions a run); a sixth clean run retires the pair from
+  reading practice. A second run on the same day earns nothing.
 - Any reset returns the pair to step 0 (due, with the lesson card). Later runs skip
-  the lesson and ask the next two questions (`practice_start`), so reviews reach the
-  sentence exercises.
+  the lesson and ask the next question in `run_order` (`practice_start`), so reviews
+  reach the sentence exercises.
 - New pairs: at most five first shown per UTC day (`NEW_PAIRS_PER_DAY`; two until 2026-11-27), newest report first. A pair counts
   as shown when its lesson is first displayed. Slots also cover lessons still being
   prepared, so lessons are generated only for pairs that will be shown. Reviews are
@@ -145,7 +167,8 @@ check retry, no wrap-up card, no phrase follow-up, until a later miss of the wor
 mix-up (`named_mixups_since`, app `mixedUpRef`; 2026-11-27). Forgetting notes do not count.
 
 Routes: `GET /api/confusions`, `POST /refresh`, `GET /search?q=…`,
-`POST /captures/{id}/confirm`, `POST /{id}/prepare`, `POST /{id}/attempts` (all under
+`POST /captures/{id}/confirm`, `POST /{id}/prepare`, `POST /{id}/attempts`,
+`POST /{id}/replace`, `GET /{id}/audio/{lemma_id}` (all under
 `/api/confusions`). Local preview data and generated examples are private.
 
 ## Touch explanations

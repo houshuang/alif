@@ -6,6 +6,7 @@ import { ConfusionLibrary, ConfusionPair, pairStatusLabel } from "../lib/confusi
 import { listConfusions, prepareConfusion, refreshConfusions } from "../lib/api";
 import ManualMatch from "../lib/review/ManualConfusionMatch";
 import ConfusionPractice from "../lib/review/ConfusionPractice";
+import PairFix from "../lib/review/PairFix";
 
 
 export default function ConfusionsScreen() {
@@ -15,6 +16,7 @@ export default function ConfusionsScreen() {
   const [showProgress, setShowProgress] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [start, setStart] = useState(0);
+  const [fixing, setFixing] = useState<number | null>(null);
   const [session] = useState(`pair-study-${Date.now()}`);
   const reload = useCallback(async () => {
     setError(null); setLoading(true);
@@ -53,6 +55,8 @@ export default function ConfusionsScreen() {
         {p.status === "resolved" && <Text style={styles.meta}>The distinction has held in later reading.</Text>}
         {p.generation_state === "working" ? <Text style={styles.meta}>Preparing and checking a contrast lesson…</Text> : <Pressable accessibilityRole="button" onPress={() => study(p)} style={styles.action}><Text style={styles.link}>{p.lesson ? "Study and practise" : p.generation_state === "failed" ? "Retry lesson preparation" : "Prepare a contrast lesson"}</Text></Pressable>}
         {p.generation_state === "failed" && <Text style={styles.meta}>The lesson did not pass preparation. Your pair and history are saved.</Text>}
+        {fixing === p.id ? <PairFix pair={p} onCancel={() => setFixing(null)} onSaved={() => { setFixing(null); void reload(); }} />
+          : <Pressable accessibilityRole="button" onPress={() => setFixing(p.id)} style={styles.action}><Text style={styles.meta}>Wrong word?</Text></Pressable>}
       </View>)}
       {tab === "manual" && <>
         <Text style={styles.heading}>Manually entered confusors</Text>
@@ -61,7 +65,8 @@ export default function ConfusionsScreen() {
         {showNotes && data?.unresolved.filter(c => c.state === "not_a_word").map(c => <ManualMatch key={c.capture_id} capture={c} onSaved={reload} />)}
       </>}
     </ScrollView>
-    {active?.lesson && <ConfusionPractice key={`${active.id}:${start}`} pair={active} start={start} sessionId={session} continueLabel={start + 2 < active.lesson.questions.length ? "Try sentence exercises" : "Finish practice"} onClose={() => { setActive(null); void reload(); }} onComplete={async next => { if (next < active.lesson!.questions.length) {
+    {active?.lesson && <ConfusionPractice key={`${active.id}:${start}`} pair={active} start={start} perRun={2} sessionId={session}
+      onPairChanged={() => { setActive(null); void reload(); }} continueLabel={start + 2 < active.lesson.questions.length ? "Try sentence exercises" : "Finish practice"} onClose={() => { setActive(null); void reload(); }} onComplete={async next => { if (next < active.lesson!.questions.length) {
         try { const updated = await listConfusions(); setData(updated); setActive(updated.pairs.find(p => p.id === active.id) ?? active); } catch { /* Keep the cached lesson available offline. */ }
         setStart(next);
       } else { setActive(null); void reload(); } }} />}

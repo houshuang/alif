@@ -43,8 +43,9 @@ def canonical(db, lid):
     raise ValueError("Circular canonical word mapping")
 
 
-def link_capture(db, cap, other_id, method):
-    a, b = sorted([canonical(db, cap.failed_lemma_id), canonical(db, other_id)])
+def link_capture(db, cap, other_id, method, first_id=None):
+    """Link a capture to the pair (failed word, other word), or (first_id, other_id) when relinking."""
+    a, b = sorted([canonical(db, first_id or cap.failed_lemma_id), canonical(db, other_id)])
     if a == b:
         raise ValueError("These are forms of the same word; choose a different word")
     pair = db.query(ConfusionPair).filter_by(lemma_a_id=a, lemma_b_id=b).first()
@@ -60,6 +61,38 @@ def link_capture(db, cap, other_id, method):
     link.resolution_method = method
     link.resolved_at = now()
     return pair
+
+
+def replace_member(db, pair, old_id, new_id):
+    """Swap a wrongly matched word out of a pair: every report moves to (kept word, new word).
+
+    The old pair keeps its attempts for history; with no links left it is hidden.
+    """
+    if old_id not in (pair.lemma_a_id, pair.lemma_b_id):
+        raise ValueError("That word is not in this pair")
+    kept = pair.lemma_b_id if old_id == pair.lemma_a_id else pair.lemma_a_id
+    new_pair = None
+    for link in db.query(ConfusionLink).filter_by(pair_id=pair.id).all():
+        new_pair = link_capture(db, db.get(ConfusionCapture, link.capture_id), new_id, "manual", first_id=kept)
+    if new_pair is None:
+        raise ValueError("This pair has no reports left")
+    return new_pair
+
+
+def rasm(text):
+    """Letter shapes without dots or hamza seats: أبان and أتان both give the same skeleton."""
+    from app.services.sentence_validator import strip_diacritics
+    return strip_diacritics(text or "").translate(RASM)
+
+
+RASM = str.maketrans({"ب": "ٮ", "ت": "ٮ", "ث": "ٮ", "ن": "ٮ", "ي": "ٮ", "ى": "ٮ", "ئ": "ٮ", "ج": "ح", "خ": "ح",
+    "ذ": "د", "ز": "ر", "ش": "س", "ض": "ص", "ظ": "ط", "غ": "ع", "ق": "ف", "أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه"})
+
+
+def resemblance(a, b):
+    from difflib import SequenceMatcher
+    from app.services.sentence_validator import strip_diacritics
+    return (SequenceMatcher(None, rasm(a), rasm(b)).ratio(), SequenceMatcher(None, strip_diacritics(a or ""), strip_diacritics(b or "")).ratio())
 
 
 def plain_latin(text):
@@ -163,8 +196,16 @@ def import_captures(db):
             describes_failed = any(int(h.id) == failed and h.score >= .93 for h in hits)
             hits = [h for h in hits if int(h.id) != failed and int(h.id) in by_id]
             offered = [word_card(by_id[int(h.id)]) for h in hits]
+            # An English meaning shared by several glosses ("donkey" in "donkey" and
+            # "female donkey") is ambiguous: the learner may have mixed up the look-alike.
+            sharing = [] if re.search(r"[\u0600-\u06ff]", query) else [w for w in by_id.values()
+                if w.lemma_id != failed and re.search(rf"\b{re.escape(query.casefold())}\b", (w.gloss_en or "").casefold())]
+            if len(sharing) > 1:
+                failed_ar = by_id[failed].lemma_ar if failed in by_id else ""
+                sharing.sort(key=lambda w: resemblance(failed_ar, w.lemma_ar), reverse=True)
+                offered = list({c["id"]: c for c in [word_card(w) for w in sharing] + offered}.values())[:8]
             # An exact/folded unique lexical match is safe; near ties remain learner choices.
-            if not describes_failed and hits and hits[0].score >= .93 and (len(hits) == 1 or hits[0].score - hits[1].score > .02):
+            if len(sharing) <= 1 and not describes_failed and hits and hits[0].score >= .93 and (len(hits) == 1 or hits[0].score - hits[1].score > .02):
                 link_capture(db, cap, int(hits[0].id), "exact")
             else:
                 db.add(ConfusionLink(capture_id=cap.id, state="needs_confirmation", candidates_json=offered))
@@ -174,15 +215,35 @@ def import_captures(db):
 
 # Wait after each clean practice run; a run after the last step retires the pair
 # from reading practice until a new report, mixed-up mark or error reopens it.
-PRACTICE_INTERVALS = [timedelta(hours=20), timedelta(days=14), timedelta(days=60)]
+# One question per run: answering one of two meaning questions gives away the other.
+PRACTICE_INTERVALS = [timedelta(hours=20), timedelta(days=3), timedelta(days=7), timedelta(days=21), timedelta(days=60)]
 NEW_PAIRS_PER_DAY = 5
-QUESTIONS_PER_RUN = 2
+QUESTIONS_PER_RUN = 1
+
+
+def run_order(questions, pair_id):
+    """Question order for reading runs: alternate the two answers, meaning questions first.
+
+    Which word comes first varies by pair, so the learner cannot predict the answer.
+    """
+    import random
+    by_answer = {}
+    for i, q in enumerate(questions):
+        by_answer.setdefault(q.get("answer_lemma_id"), []).append(i)
+    queues = list(by_answer.values())
+    random.Random(pair_id).shuffle(queues)
+    order = []
+    while any(queues):
+        for queue in queues:
+            if queue:
+                order.append(queue.pop(0))
+    return order
 
 
 def practice_schedule(attempts, cutoff, at=None):
     """Spaced steps from clean sessions after the latest reset.
 
-    A session counts when it has at least two scored answers, all after the reset
+    A session counts when it has a scored answer, all its answers after the reset
     (so all unaided and correct), and it came once the previous wait had elapsed:
     a second clean run on the same day does not advance the pair.
     """
@@ -231,16 +292,67 @@ def pair_progress(db, pair):
     schedule = practice_schedule(attempts, cutoff)
     if resolved:
         schedule["due_now"] = False
-    count = len((pair.lesson_json or {}).get("questions", []))
-    # Each later run asks the next two questions, so reviews reach the sentence exercises.
-    schedule["practice_start"] = (QUESTIONS_PER_RUN * schedule["practice_step"]) % count if count else 0
+    order = run_order((pair.lesson_json or {}).get("questions", []), pair.id)
+    # Each later run asks the next question, so reviews reach the sentence exercises.
+    schedule["practice_start"] = order[schedule["practice_step"] % len(order)] if order else 0
     return dict(status=status, **schedule, practice_correct=len(wins), practice_attempts=len(attempts), practice_total_correct=sum(bool(a.correct) for a in attempts), clean_contexts=len({e[1] for e in evidence}), clean_days=len(days),
         reports=len(captures), last_session_id=latest_capture.session_id if latest_capture else None, last_report=last_report.isoformat() if captures else None,
         explanation="Resolved requires four unaided practice answers covering both words, then clean reading of both words after 24 hours, in at least three contexts on two days. A new report or practice error reopens the pair.")
 
 
+# Letters an English or Norwegian speaker tends to hear as one sound.
+SOUND_HINTS = {
+    "ح": "ḥ: a strong, breathy h from deep in the throat, as if fogging a mirror hard",
+    "ه": "h: an ordinary light h, as in “hat”",
+    "خ": "kh: a rough scrape at the back of the mouth, as in Scottish “loch”",
+    "ص": "ṣ: a heavy s; the tongue pulls back and the next vowel goes dark (“saw”, not “sat”)",
+    "س": "s: a light s; the next vowel stays bright (“sat”)",
+    "ث": "th: as in “think”",
+    "ط": "ṭ: a heavy t; the next vowel goes dark (“tall”)",
+    "ت": "t: a light t, as in “tap”",
+    "ض": "ḍ: a heavy d; the next vowel goes dark (“dawn”)",
+    "د": "d: a light d, as in “dad”",
+    "ظ": "ẓ: a heavy “th” as in “this”; the next vowel goes dark",
+    "ذ": "dh: a light “th” as in “this”",
+    "ز": "z: as in “zoo”",
+    "ق": "q: a k made far back, at the uvula; the next vowel goes dark (“caught”)",
+    "ك": "k: as in “kit”",
+    "ع": "ʿ: a voiced squeeze in the throat before the vowel; no English equivalent",
+    "ء": "ʾ: a short catch in the throat, like the break in “uh-oh”",
+    "غ": "gh: a voiced gargle, like a French r",
+}
+SOUND_PAIRS = {frozenset(p) for p in ["حه", "حخ", "خه", "صس", "صث", "سث", "طت", "ضد", "ضظ", "ظذ", "ظز", "ذز", "ذد", "ثت",
+                                         "قك", "عء", "غخ"]}
+DOT_HINTS = {"ب": "one dot below", "ت": "two dots above", "ث": "three dots above", "ن": "one dot above", "ي": "two dots below",
+             "ج": "a dot below", "ح": "no dot", "خ": "a dot above", "د": "no dot", "ذ": "a dot above", "ر": "no dot",
+             "ز": "a dot above", "س": "no dots", "ش": "three dots above", "ص": "no dot", "ض": "a dot above", "ط": "no dot",
+             "ظ": "a dot above", "ع": "no dot", "غ": "a dot above", "ف": "one dot above", "ق": "two dots above"}
+
+
+def letter_notes(a_ar, b_ar):
+    """How the differing letters sound, and which differ only by dots. Deterministic, no provider."""
+    from difflib import SequenceMatcher
+    from app.services.sentence_validator import strip_diacritics
+    seat = str.maketrans({"أ": "ء", "إ": "ء", "آ": "ء", "ؤ": "ء", "ئ": "ء", "ى": "ي"})
+    a, b = strip_diacritics(a_ar or "").translate(seat), strip_diacritics(b_ar or "").translate(seat)
+    notes, seen = [], set()
+    for op, i1, i2, j1, j2 in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op != "replace" or i2 - i1 != j2 - j1:
+            continue
+        for x, y in zip(a[i1:i2], b[j1:j2]):
+            if (x, y) in seen:
+                continue
+            seen.add((x, y))
+            if frozenset((x, y)) in SOUND_PAIRS:
+                notes.append(dict(kind="sound", a=x, b=y, a_hint=SOUND_HINTS[x], b_hint=SOUND_HINTS[y]))
+            if rasm(x) == rasm(y) and x in DOT_HINTS and y in DOT_HINTS:
+                notes.append(dict(kind="dots", a=x, b=y, a_hint=DOT_HINTS[x], b_hint=DOT_HINTS[y]))
+    return notes
+
+
 def serialize_pair(db, pair):
-    return dict(id=pair.id, a=word_card(db.get(Lemma, pair.lemma_a_id)), b=word_card(db.get(Lemma, pair.lemma_b_id)),
+    a, b = db.get(Lemma, pair.lemma_a_id), db.get(Lemma, pair.lemma_b_id)
+    return dict(id=pair.id, a=word_card(a), b=word_card(b), letter_notes=letter_notes(a.lemma_ar, b.lemma_ar),
         lesson=pair.lesson_json, generation_state=pair.generation_state,
         generation_error=pair.generation_error, **pair_progress(db, pair))
 

@@ -2220,7 +2220,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     return <View style={styles.container}>
       <ConfusionPractice key={`${confusionPractice.active.pair.id}:${confusionPractice.active.start}`}
         pair={confusionPractice.active.pair} start={confusionPractice.active.start} showLesson={confusionPractice.active.showLesson} sessionId={sentenceSession.session_id}
-        onClose={confusionPractice.skip} onComplete={confusionPractice.complete} />
+        onClose={confusionPractice.skip} onComplete={confusionPractice.complete} onPairChanged={confusionPractice.pairChanged} />
     </View>;
   }
 

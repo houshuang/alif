@@ -118,6 +118,31 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-11-29: Confusion pairs: one question a run, a way to correct a pair, letter notes and audio
+
+**Learner reports (2026-11-29).** (1) A pair showed حِمَار / أَبَانَ; the intended pair was
+أَبَانَ / أَتَان, "but now I have no way to fix it". (2) "We always ask first the one then the
+other, that's useless... if I answer the first correct I know the answer to the second one."
+(3) Many confused words differ by sound-alike letters (the two h's, the two s's) that the
+learner does not pronounce differently in their head.
+
+**Cause of (1).** The capture was free text "Donkey" for أَبَانَ. Intake auto-links an
+unambiguous exact gloss hit; "donkey" matched حِمَار exactly, while أَتَان ("female donkey")
+scored lower. The learner had mixed up two words that differ by one dot (ب/ت).
+
+**Changes.** English text found as a whole word in more than one gloss now asks for
+confirmation, sharing words ordered by resemblance to the failed word (dotless letter
+shapes first). "Wrong word?" on the library row and practice card replaces one member;
+all reports move to the corrected pair. Reading runs ask one question, in an order that
+alternates the two answers (meaning questions first, first word varying by pair); waits
+20 h / 3 / 7 / 21 / 60 d, retired after the sixth clean run (was 20 h / 14 d / 60 d, two
+questions a run). The shorter early waits keep total exposure similar with half the
+questions per run. Lessons and answer feedback show deterministic letter notes (how
+each sound-alike letter is said, or which dots differ) and a play button per word; that
+audio generates while `ALIF_AUDIO_ENABLED` is off, being learner-initiated and one word.
+No FSRS effect. Readout: whether pair statuses still reach "Improving" at a similar rate
+with one-question runs; check after two weeks of use. Doc: `docs/confusion-learning.md`.
+
 ## 2026-11-27: A named mix-up retires the missed-word cards for that miss
 
 **Decision (learner, 2026-11-27).** "If I mark confused on a missed word card, I don't want to

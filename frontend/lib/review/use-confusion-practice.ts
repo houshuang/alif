@@ -6,7 +6,7 @@ type ActivePractice = {pair: ConfusionPair; start: number; showLesson: boolean};
 
 /** Prepare in the background; present only at a sentence submission boundary.
  * The server decides which pairs are due (spaced runs, a daily limit on new pairs); each due
- * pair appears at most once per session as one two-question run. */
+ * pair appears at most once per session as a one-question run. */
 export function useConfusionPractice(sessionId: string | null, enabled: boolean) {
   const [active, setActive] = useState<ActivePractice | null>(null);
   const [matching, setMatching] = useState<UnresolvedConfusion | null>(null);
@@ -93,5 +93,10 @@ export function useConfusionPractice(sessionId: string | null, enabled: boolean)
     rest();
     setActive(null); since.current = 0;
   }
-  return {active, matching, submitted, complete, skip, matchSaved: () => { setMatching(null); void refresh(generation.current); }, skipMatch: () => setMatching(null)};
+  function pairChanged() {
+    // The pair was corrected to another word; the new pair is fetched and taught on its own schedule.
+    setActive(null); since.current = 0;
+    void refresh(generation.current);
+  }
+  return {active, matching, submitted, complete, skip, pairChanged, matchSaved: () => { setMatching(null); void refresh(generation.current); }, skipMatch: () => setMatching(null)};
 }
