@@ -118,6 +118,52 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-11-29 (2): Outside-view reassessment, Zone-2 Macron Book Club audio pilot, and tab bar cleanup
+
+**Reassessment (prod snapshot through 2026-11-29 15:58 UTC).** Full 10-month audit (80,875 word
+reviews, 15,915 sentence reviews, 141.7 h, 2,881 known / 2,066 firm lemmas, 1,400 commits) paired
+with learner's off-app context (two high-school textbooks behind the 413 `page_uploads`, bilingual
+storybook, off-app *Momo*, physical unvocalized Macron biography via Snap, dialect TV/TikToks, and
+quiet-setting constraint favoring 15–30 min walking podcasts over short in-app clips). Key in-app
+findings retained: clean reading speed remains 28.5 wpm (`n=187`), 92.8% (64/69) of confusion pairs
+are orthographic/phonological/pattern look-alikes, 98.3% of scheduled lemmas have `times_heard = 0`,
+present-tense verbs (`ي/ت/ن`) are 18% of verb exposures yet 19.9% red (vs nouns 6.6%), 51.9% of
+Nov 15–29 reviews went to words >book-rank 2,000, 75/156 Snap-added words remain unreviewed in
+Box 1, and dense cards inverted collateral accuracy (74.5% vs 80.8% primary). Full report:
+`research/analysis-2026-11-29-outside-view-and-listening-bridge.md`.
+
+**Listening-cliff experiments (Macron Page #24, free `edge-tts`, $0.00).** Live benchmark confirmed
+`ar-SA-HamedNeural`, `ar-SA-ZariyahNeural`, `ar-SY-LaithNeural`, `ar-AE-HamdanNeural`, and
+`ar-LB-RamiNeural` synthesize cleanly with exact `WordBoundary` timestamps (170/170 WBs, 169/170
+token alignment, 110 wpm native pace, Latin `La Providence` handled); `ar-EG-ShakirNeural` timed out
+twice. Four hands-free audio formats were ear-tested by the learner on Macron Page #24:
+1. *Snowball Buildup* (3:28, 2–3 word clusters → full sentence): promising, but intense cognitive
+   strain — nearly exhausted after 3 minutes; not viable for a 15–30 min walk.
+2. *3-Stage Graded Ladder* (4:02, simple retelling → 6 clusters → real text): learner liked the
+   simpler retelling best ("could follow quite a bit, though not all").
+3. *Interlinear Micro-Chunk* (2:41, 44-word Jesuit sentence in AR/EN/AR phrases → replay): helpful
+   for one hard sentence, too fatiguing for a long walk.
+4. *Zone-2 "Book Club Walk"* (5:07, two alternating calm voices `Zariyah` + `Hamed`, ~98% firm
+   words, zero English whiplash, high conversational redundancy, only 3 Macron words explained in
+   simple Arabic via `يعني...`, one 11-word real quote): **worked** ("can understand almost
+   everything without stretching"). Noted minor unvocalized/`-20%` TTS clipping (`نعم`, `بالضبط`).
+
+**Pilot Episode 1 published live (no DB writes).** Built and published
+`walk-macron-book-club-1-20261129-2030.mp3` (15.9 min, 89 fully vocalized turns, 1,184 running
+words covering Macron Snap pages #14–24, `-16%` rate + `0.85 s` turn pauses to fix consonant
+clipping, $0.00 `edge-tts`) directly to `/opt/alif/backend/data/podcasts/`, verified at the top of
+`/api/podcasts/feed.xml` and `/api/podcasts`.
+
+**UI cleanup.** Restored **Podcast** (`mic-outline`) to the Arabic bottom tab bar in
+`frontend/app/_layout.tsx` and moved **Parallel Reading** (`href: null`) and **Languages** (hidden
+in Arabic via `polyHref`, kept visible in Polyglot mode so switching back stays one tap) into the
+**More (`...`)** menu (`frontend/app/more.tsx`), updating `frontend/app/languages.tsx` to list all
+three languages (`ar`, `el`, `la`).
+
+**Readout.** After walking with Episode 1: check sustained comfort over 16 min, whether full
+tashkīl + `-16%` fixed the pronunciation quirks, and pacing. If positive, add `--from-snaps` and
+`--tts edge` to `backend/scripts/generate_walk_episode.py` using the existing running-text verifier.
+
 ## 2026-11-29: Confusion pairs: one question a run, a way to correct a pair, letter notes and audio
 
 **Learner reports (2026-11-29).** (1) A pair showed حِمَار / أَبَانَ; the intended pair was

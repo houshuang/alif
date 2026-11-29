@@ -223,9 +223,7 @@ function LayoutInner({ online }: { online: boolean }) {
           tabBarInactiveTintColor: colors.textSecondary,
         }}
       >
-        <Tabs.Screen name="parallel" options={{ title: "Parallel Reading", headerShown: false, tabBarLabel: "Parallel",
-          tabBarIcon: ({ color, size }) => <Ionicons name="library-outline" size={size} color={color} />,
-        }} />
+        <Tabs.Screen name="parallel" options={{ href: null, title: "Parallel Reading", headerShown: false }} />
         {/* ─── Arabic (Alif) tabs ──────────────────────────────────── */}
         <Tabs.Screen
           name="index"
@@ -261,7 +259,16 @@ function LayoutInner({ online }: { online: boolean }) {
             tabBarIcon: ({ color, size }) => <Ionicons name="ear-outline" size={size} color={color} />,
           }}
         />
-        <Tabs.Screen name="podcast" options={{ href: null, title: "Podcast", headerShown: false }} />
+        <Tabs.Screen
+          name="podcast"
+          options={{
+            href: arHref("podcast"),
+            title: "Podcast",
+            headerShown: false,
+            tabBarLabel: "Podcast",
+            tabBarIcon: ({ color, size }) => <Ionicons name="mic-outline" size={size} color={color} />,
+          }}
+        />
         <Tabs.Screen
           name="stats"
           options={{
@@ -321,13 +328,14 @@ function LayoutInner({ online }: { online: boolean }) {
           }}
         />
 
-        {/* ─── Globe (always visible) ──────────────────────────────── */}
+        {/* ─── Globe (Polyglot mode only; Arabic reaches Languages via More) ── */}
         {/* Tapping the globe opens a small popover anchored over it instead of
-            navigating to the full `languages` screen (which stays as a route
-            fallback). preventDefault stops the tab from switching. */}
+            navigating to the full `languages` screen (which Arabic reaches from
+            the More menu). preventDefault stops the tab from switching. */}
         <Tabs.Screen
           name="languages"
           options={{
+            href: polyHref("languages"),
             title: "Languages",
             tabBarLabel: "Languages",
             tabBarIcon: ({ color, size }) => <Ionicons name="globe-outline" size={size} color={color} />,
