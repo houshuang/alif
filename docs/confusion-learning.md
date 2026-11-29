@@ -53,7 +53,9 @@ These are private inputs, not committed fixtures or a production backfill.
 ## Teaching and session practice
 
 The pair library prepares a contrast lesson on request. Reading also prepares a
-pending pair in the background.
+pending pair in the background. Provider work occurs without an open database
+transaction or write lock; an atomic, 30-minute generation claim prevents duplicate
+paid work. A failed preparation is retryable and never serves unchecked teaching.
 
 The lesson and the answer feedback show **letter notes** (`letter_notes`, computed on
 every pair view, no provider): for each letter that differs between the two words, how
@@ -61,9 +63,7 @@ each sounds when they are sound-alikes for an English or Norwegian speaker (ح/�
 ت/ط, د/ض, ذ/ز/ظ, ك/ق, ء/ع, …), or which dots tell them apart when they share a shape
 (ب/ت, ج/ح/خ, …). Each word has a play button, `GET /api/confusions/{id}/audio/{lemma_id}`:
 the word spoken by the default voice, cached by text. It is learner-initiated and one
-word long, so it generates even while `ALIF_AUDIO_ENABLED` is off (`allow_paused`). Provider work occurs without an open database
-transaction or write lock; an atomic, 30-minute generation claim prevents duplicate
-paid work. A failed preparation is retryable and never serves unchecked teaching.
+word long, so it generates even while `ALIF_AUDIO_ENABLED` is off (`allow_paused`).
 
 Generation uses the existing completion gateway: distinction, specific cue for
 each word, and four short Arabic cloze exercises (two targets each). A second
