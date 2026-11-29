@@ -22,3 +22,7 @@ equalled the old commit, then `git reset -- <paths>` and `git checkout HEAD -- <
 **How to apply:** fast-forward the primary checkout first (`git merge --ff-only origin/main`,
 which leaves unrelated dirty files alone), then create the publish worktree at that commit.
 Related: [[feedback-parallel-sessions-shared-checkout]].
+
+**2026-11-27:** `eas` was no longer installed on the Mac; the script only needs an `eas` on PATH, so a
+shim `printf '#!/bin/sh\nexec npx -y eas-cli@latest "$@"\n' > $TMPDIR/easbin/eas` plus
+`PATH=$TMPDIR/easbin:$PATH scripts/publish-ios-update.sh "…"` published and verified fine.

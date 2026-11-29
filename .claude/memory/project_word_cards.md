@@ -1,6 +1,6 @@
 ---
 name: project-word-cards
-description: "Stack word panel + lazy word cards (derivation chain, form glosses, set phrases) LIVE 2026-11-25; backlog run, feedback pending"
+description: "Stack word panel + lazy word cards (chain, form glosses, phrases; meanings v2 2026-11-27, also on intro card) LIVE; meaning-varied sentences parked by Stian"
 metadata:
   node_type: memory
   type: project
@@ -22,3 +22,11 @@ mu-/‑ing forms with glosses; taller is fine if it scrolls and never covers the
 on the server (rebuild with `build_phrase_candidates.py` after vocabulary/corpus changes). Open:
 Stian's first impressions on the phone; layouts "Columns" and "Tree" were the alternatives
 ("we can adjust later"). Related: [[project-book-frequency]].
+
+**Update 2026-11-27 (PR #376, deployed + OTA):** card version 2 adds `senses` (distinct meanings,
+most common first, each with a short example containing the word; stored only if ≥2 and the gloss's
+first meaning is among them). Headline shows the most common meaning, others dimmer (Stian asked for
+that). Intro card now shows Meanings / Derivation / Phrases via `WordCardParts.tsx`; the intake pass
+writes cards for newly introduced words; cron rewrites v1 cards whose gloss has ";" (~280). Stian
+said to **wait** with spreading generated sentences across meanings (IDEAS.md entry 2026-11-27).
+

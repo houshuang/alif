@@ -1,6 +1,6 @@
 ---
 name: project-codex-switched-off
-description: "Codex routing on prod alif + polyglot: switched off 2026-11-15, switched back on 2026-11-18; where the switches live"
+description: "Codex routing on prod alif + polyglot: ON since 2026-11-26 (off 11-15 to 11-18 and 11-25 to 11-26); where the switches live"
 metadata:
   node_type: memory
   type: project
@@ -37,3 +37,7 @@ when the Claude CLI on the server hits its limit, generation stops regardless of
 in `/opt/alif/.env`, `POLYGLOT_LLM_PROVIDER=claude` in `/opt/alif/polyglot/.env`, and the same
 prefixes on the alif material, polyglot material and walk-daily cron lines. Backups
 `*.bak-20261125_142413`, `/root/crontab.bak-20261125_142413`. Switch back when Stian says Codex works.
+
+**Switched back on 2026-11-26** (Stian: Codex is back, login active): both `.env` values are `codex`
+again and the three cron prefixes are removed. Backups `*.bak-20261126_085601`,
+`/root/crontab.bak-20261126_085601`. Verified: a `claude_haiku` call logged `codex_cli/gpt-6.1-sol`.
