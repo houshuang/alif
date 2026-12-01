@@ -51,3 +51,47 @@ def test_cap_enforcement_protects_collateral_only_sentence(db_session):
     assert retired == 2
     assert s1.is_active is True, "C's only sentence must survive"
     assert s2.is_active is False and s3.is_active is False
+
+
+def _reading_support(db, lemma_id):
+    db.add(UserLemmaKnowledge(lemma_id=lemma_id, knowledge_state="known", source="study",
+                              attention_disposition="reading_support",
+                              fsrs_card_json={"due": NOW.isoformat()}))
+
+
+def test_cap_enforcement_retires_unreviewable_sentence_before_unshown_reviewable(db_session):
+    # S1 holds a reading-support word R, so it can never be shown. Its other
+    # word C is known and has no other sentence, which used to trip the
+    # last-sentence guard and keep S1 forever while S2 (reviewable, never
+    # shown) was retired instead.
+    for lid, ar in [(1, "كتاب"), (2, "قلم"), (3, "بيت"), (4, "تراث")]:
+        _lemma(db_session, lid, ar)
+    T, A, C, R = 1, 2, 3, 4
+    for lid in (T, A, C):
+        _known(db_session, lid)
+    _reading_support(db_session, R)
+    _sentence(db_session, 1, [T, C, R], T, datetime(2020, 1, 1, tzinfo=timezone.utc))
+    _sentence(db_session, 2, [T, A], T, datetime(2021, 1, 1, tzinfo=timezone.utc))
+    _sentence(db_session, 3, [T, A], T, datetime(2022, 1, 1, tzinfo=timezone.utc))
+    db_session.get(Sentence, 2).times_shown = 0
+    db_session.commit()
+
+    # max_sentences=52 → retire_target=2 → retire exactly one.
+    retired = step_enforce_cap(db_session, dry_run=False, max_sentences=52, tier_lookup={})
+
+    assert retired == 1
+    assert db_session.get(Sentence, 1).is_active is False
+    assert db_session.get(Sentence, 2).is_active is True
+    assert db_session.get(Sentence, 3).is_active is True
+
+
+def test_cap_enforcement_leaves_unreviewable_sentences_alone_under_cap(db_session):
+    for lid, ar in [(1, "كتاب"), (4, "تراث")]:
+        _lemma(db_session, lid, ar)
+    _known(db_session, 1)
+    _reading_support(db_session, 4)
+    _sentence(db_session, 1, [1, 4], 1, datetime(2020, 1, 1, tzinfo=timezone.utc))
+    db_session.commit()
+
+    assert step_enforce_cap(db_session, dry_run=False, max_sentences=100, tier_lookup={}) == 0
+    assert db_session.get(Sentence, 1).is_active is True

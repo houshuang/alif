@@ -1645,6 +1645,12 @@ Step 0 retires down to `2000 - CAP_HEADROOM` (1950) if ever triggered. Unshown b
 sentences (`source="book"`, `times_shown=0`) are exempt from both Step 0 and
 `rotate_stale_sentences.py` — they're managed by the page-based reactivation step
 (G1b) and must be shown at least once before becoming eligible for retirement.
+Since 2026-12-01 Step 0 retires sentences containing a `reading_support`/`parked` word
+first, without the per-target floor or the last-reviewable-sentence guard: they can never
+be reviewed, so retiring them lowers no word's reviewable coverage. Before that the guard
+(which reads 0 reviewable coverage for a reading-support word) kept ~600 of them, the pool
+sat at the cap, and Step 0 retired reviewable never-shown sentences that warm cache then
+regenerated (experiment-log 2026-12-01).
 
 **Warm cache** (`warm_sentence_cache()`) fills gaps for tier 1-2 words and likely
 intro candidates, but it no longer runs tier lifecycle rotation. Rotation belongs

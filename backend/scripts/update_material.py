@@ -576,6 +576,8 @@ def step_enforce_cap(
     """Retire excess sentences when over the pipeline cap.
 
     Retirement priority:
+      First: sentences with a reading-support/parked word (never reviewable;
+         no floor or coverage guard applies)
       1. Never-shown sentences (times_shown=0) — stale first (no acquiring scaffold)
       2. Shown stale sentences (no acquiring/learning scaffold words)
       3. Oldest by last_reading_shown_at as final tiebreaker
@@ -635,6 +637,14 @@ def step_enforce_cap(
     }
     coverage = reviewable_coverage_counts(db, lemma_ids=protected_ids)
 
+    # A sentence with a reading-support or parked word is never reviewable, so
+    # retiring it lowers no word's reviewable coverage. These go first and skip
+    # the floor and coverage guard, which otherwise kept them forever while
+    # reviewable never-shown sentences were retired and regenerated.
+    from app.services.attention_policy import excluded_lemma_ids
+
+    excluded = excluded_lemma_ids(db)
+
     def _covered_protected(sent) -> set[int]:
         return {
             sw.lemma_id for sw in sw_by_sentence.get(sent.id, [])
@@ -658,6 +668,10 @@ def step_enforce_cap(
             ulk = knowledge_map.get(sw.lemma_id)
             if ulk and ulk.knowledge_state in ("acquiring", "learning", "lapsed"):
                 acquiring_count += 1
+
+        if any(sw.lemma_id in excluded for sw in sws):
+            candidates.append((sent, -1))
+            continue
 
         never_shown = (sent.times_shown or 0) == 0
         is_stale = acquiring_count == 0 and len(scaffold_lemmas) >= 2
@@ -683,9 +697,14 @@ def step_enforce_cap(
     # Enforce min-active per target
     retire_count_per_target: dict[int | None, int] = {}
     retired = 0
-    for sent, _ in candidates:
+    for sent, priority in candidates:
         if retired >= excess:
             break
+        if priority < 0:
+            if not dry_run:
+                sent.is_active = False
+            retired += 1
+            continue
         target_id = sent.target_lemma_id
         already_retiring = retire_count_per_target.get(target_id, 0)
         active = existing_counts.get(target_id, 0) if target_id else orphan_count

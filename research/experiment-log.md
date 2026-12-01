@@ -118,6 +118,34 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-01: Cap enforcement retires unshowable sentences first (generate-then-discard loop)
+
+**Finding (prod, 2026-12-01).** Of 3,399 LLM sentences created in the last 14 days, 636 were
+shown and 1,754 were retired without ever being shown. Generation ran at 250–480 sentences a
+day against 18–100 sentence reviews a day, costing roughly 600–1,600 model calls a day. The
+pool sat at the 2,000 safety cap (`PIPELINE_CAP`, documented as "should never bind"): 2,355
+of the 2,441 sentences retired in 7 days were Step 0 cap enforcement, only 86 tier rotation.
+
+**Cause.** 2,046 active sentences, 1,430 reviewable. 589 of the 616 unreviewable ones contain a
+word that automatic attention has moved to `reading_support` (mostly known/lapsed/learning
+words), so `reviewable_sentence_clauses()` hides them for good. Step 0 could not retire them:
+the last-reviewable-sentence guard protects every known/learning/lapsed word whose reviewable
+coverage is ≤1, regardless of disposition, and a reading-support word's coverage is always 0.
+613 of 616 unreviewable sentences were guarded (475 also via a maintained word with low
+coverage). Retiring an unreviewable sentence never lowers any word's reviewable coverage, so
+the guard and the per-target floor protect nothing there. Step 0 retired reviewable,
+often never-shown sentences instead, and warm cache regenerated them.
+
+**Change.** Step 0 now ranks sentences containing a `reading_support`/`parked` word (via
+`excluded_lemma_ids`) first and retires them without the floor or coverage guard; all other
+sentences keep their existing rules and order. Expected: active drops from ~2,046 to ~1,460, below
+the 1,950 retire target, so Step 0 stops retiring reviewable sentences.
+
+**Readout (after a week, ~2026-12-08).** Sentences retired unshown per day; LLM sentences created
+per day; active vs reviewable counts; due-word coverage (now: 768 words due within 72 h, 499 at
+target, 136 below floor, 20 with zero). If generation does not fall toward review demand once
+the cap stops binding, the next step is generation-side (warm cache runs near every batch end).
+
 ## 2026-11-29 (2): Outside-view reassessment, Zone-2 Macron Book Club audio pilot, and tab bar cleanup
 
 **Reassessment (prod snapshot through 2026-11-29 15:58 UTC).** Full 10-month audit (80,875 word
