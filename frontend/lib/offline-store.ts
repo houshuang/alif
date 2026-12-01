@@ -51,6 +51,9 @@ const SESSION_STALENESS_MS = 30 * 60 * 1000; // 30 minutes
 interface CachedSessionEntry {
   session: SentenceReviewSession;
   cached_at: number; // Date.now() timestamp
+  // Offline reserve: downloaded together, so they repeat the same due words.
+  // Served only when no ordinary queue is left and the server is unreachable.
+  reserve?: boolean;
 }
 
 let sessionCacheLock: Promise<void> = Promise.resolve();
@@ -89,6 +92,22 @@ function normalizeSessionEntries(
       },
     };
   });
+}
+
+function remainingItems(
+  mode: ReviewMode,
+  session: SentenceReviewSession,
+  reviewed: Set<string>,
+) {
+  return session.items.filter(
+    (item) => !itemSentenceIds(item).some((sentenceId) => {
+      const sentenceAlreadyReviewed = sentenceId != null
+        && reviewed.has(sentenceReviewKey(mode, sentenceId));
+      return sentenceAlreadyReviewed
+        || reviewed.has(reviewKey(mode, sentenceId, item.primary_lemma_id))
+        || reviewed.has(legacyReviewKey(session.session_id, sentenceId, item.primary_lemma_id));
+    })
+  );
 }
 
 function reviewKey(
@@ -148,6 +167,7 @@ export async function cacheSessions(
   mode: ReviewMode,
   sessions: SentenceReviewSession[],
   activate: boolean = false,
+  reserve: boolean = false,
 ): Promise<void> {
   await withSessionCacheLock(async () => {
     const key = KEYS.sessions(mode);
@@ -158,17 +178,22 @@ export async function cacheSessions(
     const now = Date.now();
     const newEntries: CachedSessionEntry[] = sessions
       .filter((s) => !existingIds.has(s.session_id))
-      .map((s) => ({ session: s, cached_at: now }));
+      .map((s) => (reserve ? { session: s, cached_at: now, reserve: true } : { session: s, cached_at: now }));
     // Staleness controls whether an ONLINE load may consume a session; it must
     // not erase durable offline material. Previously, any later cache write
     // deleted every downloaded session older than 30 minutes, which could
     // reduce a pre-flight download to a single background-prefetched session.
     const activeId = activate ? sessions[0]?.session_id : await getJson<string>(KEYS.activeSession(mode));
     const all = [...existing, ...newEntries];
+    // The active queue and the offline reserve are never evicted; ordinary
+    // downloads that were never consumed age out first.
+    const kept = all.filter(e => e.reserve || e.session.session_id === activeId);
+    const ordinary = all.filter(e => !kept.includes(e));
+    const room = Math.max(0, MAX_CACHED_SESSIONS - kept.length);
+    const survivors = new Set([...kept, ...(room > 0 ? ordinary.slice(-room) : [])]);
     const active = all.find(e => e.session.session_id === activeId);
-    const combined = active
-      ? [active, ...all.filter(e => e !== active).slice(-(MAX_CACHED_SESSIONS - 1))]
-      : all.slice(-MAX_CACHED_SESSIONS);
+    const ordered = all.filter(e => survivors.has(e) && e !== active);
+    const combined = active ? [active, ...ordered] : ordered;
     await setJson(key, combined);
     if (activate && activeId) await setJson(KEYS.activeSession(mode), activeId);
   });
@@ -179,6 +204,7 @@ export async function getCachedSession(
   allowStale: boolean = false,
   minRemaining: number = 1,
   sessionId?: string,
+  reserveOnly: boolean = false,
 ): Promise<SentenceReviewSession | null> {
   const key = KEYS.sessions(mode);
   const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(key)) ?? [];
@@ -192,21 +218,14 @@ export async function getCachedSession(
   // abandoned tails after the user manually wrapped up.
   for (const entry of [...entries].reverse()) {
     if (sessionId && entry.session.session_id !== sessionId) continue;
+    if (!sessionId && !!entry.reserve !== reserveOnly) continue;
     // Skip stale sessions (> 30 min old) unless explicitly allowed (e.g. offline)
     if (!allowStale && entry.cached_at > 0 && now - entry.cached_at > SESSION_STALENESS_MS) {
       continue;
     }
 
     const session = entry.session;
-    const remaining = session.items.filter(
-      (item) => !itemSentenceIds(item).some((sentenceId) => {
-        const sentenceAlreadyReviewed = sentenceId != null
-          && reviewed.has(sentenceReviewKey(mode, sentenceId));
-        return sentenceAlreadyReviewed
-          || reviewed.has(reviewKey(mode, sentenceId, item.primary_lemma_id))
-          || reviewed.has(legacyReviewKey(session.session_id, sentenceId, item.primary_lemma_id));
-      })
-    );
+    const remaining = remainingItems(mode, session, reviewed);
     if (remaining.length >= minRemaining) {
       // Strip intros the user already dismissed (24h window). Otherwise a
       // session resumed after iOS suspend/restart will replay them.
@@ -223,6 +242,47 @@ export async function getCachedSession(
   // All sessions exhausted — prune stale reviewed keys in background
   pruneReviewedSet().catch(() => {});
   return null;
+}
+
+/** The offline reserve, used only when no ordinary queue is cached and the server is unreachable. */
+export async function getReserveSession(mode: ReviewMode): Promise<SentenceReviewSession | null> {
+  return getCachedSession(mode, true, 1, undefined, true);
+}
+
+/**
+ * Unreviewed reserve cards younger than maxAgeMs, excluding the active queue
+ * (a reserve queue that is being practised no longer counts as reserve).
+ */
+export async function countReserveCards(mode: ReviewMode, maxAgeMs: number): Promise<number> {
+  const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(KEYS.sessions(mode))) ?? [];
+  const activeId = await getJson<string>(KEYS.activeSession(mode));
+  const reviewed = await getReviewedSet();
+  const now = Date.now();
+  let count = 0;
+  for (const entry of normalizeSessionEntries(raw)) {
+    if (!entry.reserve || entry.session.session_id === activeId) continue;
+    if (now - entry.cached_at > maxAgeMs) continue;
+    count += remainingItems(mode, entry.session, reviewed).length;
+  }
+  return count;
+}
+
+/** Drop reserve queues that are used up or older than maxAgeMs; never the active queue. */
+export async function pruneReserve(mode: ReviewMode, maxAgeMs: number): Promise<void> {
+  await withSessionCacheLock(async () => {
+    const key = KEYS.sessions(mode);
+    const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(key)) ?? [];
+    const activeId = await getJson<string>(KEYS.activeSession(mode));
+    const reviewed = await getReviewedSet();
+    const now = Date.now();
+    const entries = normalizeSessionEntries(raw);
+    const kept = entries.filter((e) =>
+      !e.reserve
+      || e.session.session_id === activeId
+      || (now - e.cached_at <= maxAgeMs && remainingItems(mode, e.session, reviewed).length > 0)
+    );
+    if (kept.length !== entries.length) await setJson(key, kept);
+  });
 }
 
 // A durable pointer distinguishes the learner's queue from speculative downloads.

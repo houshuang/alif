@@ -67,6 +67,9 @@ import {
   cacheSessions,
   getCachedSession,
   getActiveCachedSession,
+  getReserveSession,
+  countReserveCards,
+  pruneReserve,
   markReviewed,
   unmarkReviewed,
   cacheData,
@@ -480,7 +483,7 @@ export async function fetchFreshSession(
   // NetInfo briefly overestimates reachability). The former implementation
   // always fetched and therefore stranded a perfectly valid offline cache.
   if (!netStatus.isOnline) {
-    const cached = await getCachedSession(mode, true);
+    const cached = await getCachedSession(mode, true) ?? await getReserveSession(mode);
     if (cached && cached.items.length > 0) return cached;
     throw new Error("No sessions available offline");
   }
@@ -496,7 +499,7 @@ export async function fetchFreshSession(
     backgroundPrefetch(mode);
     return session;
   } catch (error) {
-    const cached = await getCachedSession(mode, true);
+    const cached = await getCachedSession(mode, true) ?? await getReserveSession(mode);
     if (cached && cached.items.length > 0) {
       console.warn("Fresh session fetch failed, using offline cache:", error);
       return cached;
@@ -517,7 +520,11 @@ export async function getSentenceReviewSession(
     backgroundPrefetch(mode);
     return cached;
   }
-  if (!netStatus.isOnline) throw new Error("No sessions available offline");
+  if (!netStatus.isOnline) {
+    const reserve = await getReserveSession(mode);
+    if (reserve && reserve.items.length > 0) return reserve;
+    throw new Error("No sessions available offline");
+  }
 
   try {
     const data = await fetchApi<SentenceReviewSession>(
@@ -530,8 +537,8 @@ export async function getSentenceReviewSession(
     backgroundPrefetch(mode);
     return session;
   } catch (e) {
-    // On timeout or network error, fall back to stale cache
-    const stale = await getCachedSession(mode, true);
+    // On timeout or network error, fall back to the offline reserve
+    const stale = await getReserveSession(mode);
     if (stale && stale.items.length > 0) {
       console.warn("Session fetch failed, using stale cache:", e);
       return stale;
@@ -619,10 +626,33 @@ export function prefetchSessions(mode: ReviewMode, force = false): Promise<void>
   if (!force && last !== undefined && Date.now() - last < PREFETCH_REFRESH_MS) return Promise.resolve();
   const job = (async () => {
     const fetched = await deepPrefetchSessions(mode, 1, undefined, false);
-    if (fetched > 0) lastPrefetchedAt.set(mode, Date.now());
+    if (fetched === 0) return;
+    lastPrefetchedAt.set(mode, Date.now());
+    await topUpOfflineReserve(mode);
   })().finally(() => { prefetchInFlight.delete(mode); });
   prefetchInFlight.set(mode, job);
   return job;
+}
+
+// Enough downloaded cards to keep practising through a long signal loss
+// (train, flight). Replaced every few hours so it follows what is due.
+export const OFFLINE_RESERVE_TARGET_CARDS = 30;
+export const OFFLINE_RESERVE_MAX_AGE_MS = 3 * 60 * 60 * 1000;
+const OFFLINE_RESERVE_MAX_FETCHES = 5;
+
+/** Download reserve queues until it holds the target; old reserve goes only once replaced. */
+export async function topUpOfflineReserve(mode: ReviewMode): Promise<number> {
+  let fetched = 0;
+  for (let i = 0; i < OFFLINE_RESERVE_MAX_FETCHES; i++) {
+    if (!netStatus.isOnline) break;
+    if (await countReserveCards(mode, OFFLINE_RESERVE_MAX_AGE_MS) >= OFFLINE_RESERVE_TARGET_CARDS) break;
+    if (await deepPrefetchSessions(mode, 1, undefined, false, true) === 0) break;
+    fetched++;
+  }
+  if (await countReserveCards(mode, OFFLINE_RESERVE_MAX_AGE_MS) >= OFFLINE_RESERVE_TARGET_CARDS) {
+    await pruneReserve(mode, OFFLINE_RESERVE_MAX_AGE_MS);
+  }
+  return fetched;
 }
 
 export async function warmSentences(): Promise<void> {
@@ -636,6 +666,7 @@ export async function deepPrefetchSessions(
   count: number = 6,
   onProgress?: (fetched: number) => void,
   waitForLookups: boolean = true,
+  reserve: boolean = false,
 ): Promise<number> {
   // Collect sentence IDs from already-cached sessions to get diverse results
   const excludeIds = await getCachedSentenceIds(mode);
@@ -654,7 +685,7 @@ export async function deepPrefetchSessions(
       );
       if (!data.items || data.items.length === 0) break;
       const session = { ...data, session_id: data.session_id || generateSessionId() };
-      await cacheSessions(mode, [session]);
+      await cacheSessions(mode, [session], false, reserve);
       if (waitForLookups) await prefetchWordLookupsForSession(session);
       else prefetchWordLookupsForSession(session).catch(() => {});
 
@@ -718,6 +749,8 @@ export async function getWrapUpCards(
 ): Promise<WrapUpCard[]> {
   const data = await fetchApi<{ cards: WrapUpCard[] }>("/api/review/wrap-up", {
     method: "POST",
+    // A quick check blanks the screen while it loads; never wait long for it.
+    timeoutMs: checkpoint ? 6_000 : 12_000,
     body: JSON.stringify({
       seen_lemma_ids: seenLemmaIds,
       missed_lemma_ids: missedLemmaIds,

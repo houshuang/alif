@@ -1846,6 +1846,8 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   function maybeFireCheckpoint() {
     if (mode !== "reading" || !sentenceSession || sessionStopped) return;
     if (inWrapUp || checkpointFetchingRef.current) return;
+    // Offline the check cannot load; keep it queued rather than blank the screen.
+    if (!online) return;
     const now = Date.now();
     const { queue, ready } = pickReadyRetest(retestQueueRef.current, now, lastCheckpointAtRef.current);
     retestQueueRef.current = queue;
