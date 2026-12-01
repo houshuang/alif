@@ -31,7 +31,7 @@ export interface QueueEntry {
 
 // A link that is connected but passes no data (trains) would otherwise hold
 // the flush for minutes, and every later flush would wait on it.
-const SYNC_TIMEOUT_MS = 20_000;
+const SYNC_TIMEOUT_MS = 45_000;
 
 function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
   const controller = new AbortController();
