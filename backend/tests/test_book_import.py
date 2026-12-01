@@ -136,8 +136,9 @@ class TestCleanupAndSegment:
         assert len(result) == 2
         assert "ذَهَبَ" in result[0]["arabic"]
 
+    @patch("app.services.book_import_service.time.sleep")
     @patch("app.services.book_import_service.generate_completion")
-    def test_returns_empty_on_failure(self, mock_llm):
+    def test_returns_empty_on_failure(self, mock_llm, _sleep):
         mock_llm.side_effect = Exception("LLM error")
         from app.services.book_import_service import cleanup_and_segment
 

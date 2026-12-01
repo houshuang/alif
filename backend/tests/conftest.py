@@ -167,8 +167,22 @@ def pytest_terminal_summary(terminalreporter):
         )
 
 
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node, error):
+    """Under pytest-xdist, merge a worker's guard records into the controller's."""
+    report = getattr(node, "workeroutput", {}).get("provider_guard") or {}
+    PROVIDER_GUARD.attempts.extend(report.get("attempts", []))
+    PROVIDER_GUARD.backstop.extend(report.get("backstop", []))
+
+
 def pytest_sessionfinish(session, exitstatus):
     """Fail on any backstop hit, then remove the tmp test DB and logs."""
+    workeroutput = getattr(session.config, "workeroutput", None)
+    if workeroutput is not None:
+        workeroutput["provider_guard"] = {
+            "attempts": PROVIDER_GUARD.attempts,
+            "backstop": PROVIDER_GUARD.backstop,
+        }
     if PROVIDER_GUARD.backstop and session.exitstatus == pytest.ExitCode.OK:
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
     for suffix in ("", "-wal", "-shm", "-journal"):
