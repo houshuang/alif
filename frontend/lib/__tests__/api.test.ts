@@ -20,6 +20,7 @@ import {
   fetchFreshSession,
   prefetchSessions,
   topUpOfflineReserve,
+  noteNetworkResult,
   OFFLINE_RESERVE_MAX_AGE_MS,
   submitSentenceReview,
   undoSentenceReview,
@@ -70,6 +71,7 @@ beforeEach(() => {
   for (const key of Object.keys(store)) delete store[key];
   jest.requireMock("../net-status").netStatus.isOnline = true;
   jest.clearAllMocks();
+  noteNetworkResult(true);
 });
 
 // ============================================================
