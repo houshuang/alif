@@ -1856,6 +1856,10 @@ REJECT (natural=false) for any of:
 (e.g. نَضَبَ for supplies running out, بَاحَ with a memory instead of a secret)
 - Nonstandard or invented word forms (e.g. صَيَّحْتُ for صِحْتُ)
 - Nonsensical meaning (word salad, contradictory clauses, a connective that does not follow)
+- An abstract claim with no clear meaning: abstract nouns joined by "is", "is not", \
+"neither … nor" or "because" where you cannot say in plain words what is claimed \
+(e.g. "People drifting after appearances is neither taste nor awareness"). Abstract \
+statements are fine when their claim is clear.
 - Invented proper names or epithets built from content words \
 (e.g. الأميرة حب التوت "Princess Mulberry Love" — a name fabricated to satisfy a word list)
 - Catalog-style fragments: abstract nouns listed without an actor or action \
