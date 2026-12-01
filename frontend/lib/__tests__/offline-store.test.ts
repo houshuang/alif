@@ -17,6 +17,8 @@ import {
   getCachedWordLookup,
   markIntroShown,
   getShownIntroLemmaIds,
+  getReserveSession,
+  countReserveCards,
 } from "../offline-store";
 
 const store = (AsyncStorage as any)._store;
@@ -431,5 +433,38 @@ describe("durable active review queue", () => {
     expect((await getActiveCachedSession("reading"))?.session_id).toBe("next");
     await invalidateSessions();
     expect(await getActiveCachedSession("reading")).toBeNull();
+  });
+});
+
+describe("offline reserve cache", () => {
+  const mk = (id: string, sid: number) => ({
+    session_id: id,
+    items: [{ sentence_id: sid, primary_lemma_id: sid, words: [] }],
+    total_due_words: 1, covered_due_words: 1, intro_candidates: [],
+  }) as any;
+
+  it("is never evicted by ordinary downloads", async () => {
+    await cacheSessions("reading", [mk("res", 1)], false, true);
+    await cacheSessions("reading", Array.from({ length: 60 }, (_, i) => mk(`o${i}`, 100 + i)));
+    const ids = JSON.parse(store["@alif/sessions/v2/reading"]).map((e: any) => e.session.session_id);
+    expect(ids).toContain("res");
+    expect(ids).toHaveLength(50);
+  });
+
+  it("is hidden from ordinary lookups but resumes as the active queue", async () => {
+    await cacheSessions("reading", [mk("res", 1)], false, true);
+    expect(await getCachedSession("reading", true)).toBeNull();
+    const reserve = await getReserveSession("reading");
+    expect(reserve?.session_id).toBe("res");
+    await activateCachedSession("reading", reserve!);
+    expect((await getActiveCachedSession("reading"))?.session_id).toBe("res");
+    expect(await countReserveCards("reading", 60_000)).toBe(0);
+  });
+
+  it("counts only unreviewed cards", async () => {
+    await cacheSessions("reading", [mk("a", 1), mk("b", 2)], false, true);
+    expect(await countReserveCards("reading", 60_000)).toBe(2);
+    await markReviewed("a", 1, 1, "reading");
+    expect(await countReserveCards("reading", 60_000)).toBe(1);
   });
 });

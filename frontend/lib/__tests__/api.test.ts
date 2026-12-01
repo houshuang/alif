@@ -19,6 +19,8 @@ import {
   getSentenceReviewSession,
   fetchFreshSession,
   prefetchSessions,
+  topUpOfflineReserve,
+  OFFLINE_RESERVE_MAX_AGE_MS,
   submitSentenceReview,
   undoSentenceReview,
   lookupReviewWord,
@@ -404,8 +406,8 @@ describe("getSentenceReviewSession", () => {
     };
     // Main session fetch
     mockFetch.mockReturnValueOnce(mockJsonResponse(sessionData));
-    // Prefetch calls
-    mockFetch.mockReturnValue(mockJsonResponse(sessionData));
+    // Prefetch calls (an empty queue also ends the offline-reserve top-up)
+    mockFetch.mockReturnValue(mockJsonResponse({ ...sessionData, items: [] }));
 
     const session = await getSentenceReviewSession("reading");
     expect(session.session_id).toBe("api-sess-1");
@@ -856,7 +858,8 @@ describe("instant review and background preparation", () => {
   it("deduplicates preparations and excludes the visible sentence", async () => {
     store[SESSION_CACHE_KEY] = JSON.stringify([{session: cached("visible", 41), cached_at: Date.now()}]);
     let finish!: (value: unknown) => void;
-    mockFetch.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    mockFetch.mockReturnValue(mockJsonResponse({ ...cached("empty", 0), items: [] }));
+    mockFetch.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const first = prefetchSessions("reading", true);
     expect(prefetchSessions("reading", true)).toBe(first);
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -877,8 +880,10 @@ describe("instant review and background preparation", () => {
       await jest.advanceTimersByTimeAsync(12_000);
       await pending;
       mockFetch.mockReturnValueOnce(mockJsonResponse(cached("after-timeout", 61)));
+      mockFetch.mockReturnValue(mockJsonResponse({ ...cached("empty", 0), items: [] }));
       await prefetchSessions("quiz", true);
-      expect(mockFetch).toHaveBeenCalledTimes(2);
+      // The preload, then one offline-reserve download (empty, so it stops).
+      expect(mockFetch).toHaveBeenCalledTimes(3);
     } finally { jest.useRealTimers(); }
   });
   it("retries failed preparations without damaging saved content", async () => {
@@ -887,7 +892,82 @@ describe("instant review and background preparation", () => {
     await prefetchSessions("reading", true);
     expect(JSON.parse(store[SESSION_CACHE_KEY])[0].session.session_id).toBe("saved");
     mockFetch.mockReturnValueOnce(mockJsonResponse(cached("retry", 52)));
+    mockFetch.mockReturnValue(mockJsonResponse({ ...cached("empty", 0), items: [] }));
     await prefetchSessions("reading", true);
-    expect(mockFetch).toHaveBeenCalledTimes(2);
+    // Failed attempt, retry, then one offline-reserve download (empty, so it stops).
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("offline reserve", () => {
+  let nextId = 1000;
+  const batch = (id: string, n = 10) => ({
+    session_id: id,
+    items: Array.from({ length: n }, () => {
+      const sid = nextId++;
+      return { sentence_id: sid, primary_lemma_id: sid, words: [] };
+    }),
+    total_due_words: n, covered_due_words: n, intro_candidates: [],
+  });
+  const entries = () => JSON.parse(store[SESSION_CACHE_KEY] ?? "[]");
+
+  it("downloads queues until at least 30 reserve cards are cached", async () => {
+    let k = 0;
+    mockFetch.mockImplementation((url: string) =>
+      url.includes("/next-sentences") ? mockJsonResponse(batch(`r${k++}`)) : mockJsonResponse({}));
+    const fetched = await topUpOfflineReserve("reading");
+    expect(fetched).toBe(3);
+    expect(entries().filter((e: any) => e.reserve)).toHaveLength(3);
+    const urls = mockFetch.mock.calls.map(c => c[0]).filter((u: string) => u.includes("/next-sentences"));
+    expect(urls.every((u: string) => u.includes("prefetch=true"))).toBe(true);
+    // Later downloads exclude sentences already cached.
+    expect(urls[2]).toContain("exclude=");
+    expect(await topUpOfflineReserve("reading")).toBe(0);
+  });
+
+  it("keeps old reserve until a replacement is downloaded", async () => {
+    const old = Date.now() - OFFLINE_RESERVE_MAX_AGE_MS - 1000;
+    store[SESSION_CACHE_KEY] = JSON.stringify(
+      ["o1", "o2", "o3"].map(id => ({ session: batch(id), cached_at: old, reserve: true })));
+    mockFetch.mockRejectedValue(new Error("Network request failed"));
+    await topUpOfflineReserve("reading");
+    expect(entries().map((e: any) => e.session.session_id)).toEqual(["o1", "o2", "o3"]);
+
+    let k = 0;
+    mockFetch.mockImplementation((url: string) =>
+      url.includes("/next-sentences") ? mockJsonResponse(batch(`n${k++}`)) : mockJsonResponse({}));
+    await topUpOfflineReserve("reading");
+    expect(entries().map((e: any) => e.session.session_id)).toEqual(["n0", "n1", "n2"]);
+  });
+
+  it("online, an empty ordinary cache goes to the server, not the reserve", async () => {
+    store[SESSION_CACHE_KEY] = JSON.stringify([{ session: batch("reserve"), cached_at: Date.now(), reserve: true }]);
+    mockFetch.mockImplementation((url: string) =>
+      url.includes("/next-sentences") ? mockJsonResponse(batch("server")) : mockJsonResponse({}));
+    expect((await getSentenceReviewSession("reading")).session_id).toBe("server");
+  });
+
+  it("offline, the reserve is served when no ordinary queue is left", async () => {
+    store[SESSION_CACHE_KEY] = JSON.stringify([{ session: batch("reserve"), cached_at: Date.now() - 10 * 60 * 60 * 1000, reserve: true }]);
+    jest.requireMock("../net-status").netStatus.isOnline = false;
+    expect((await getSentenceReviewSession("reading")).session_id).toBe("reserve");
+    expect((await fetchFreshSession("reading")).session_id).toBe("reserve");
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("a dead connection that NetInfo calls online falls back to the reserve", async () => {
+    store[SESSION_CACHE_KEY] = JSON.stringify([{ session: batch("reserve"), cached_at: Date.now(), reserve: true }]);
+    mockFetch.mockRejectedValue(new Error("Network request failed"));
+    expect((await getSentenceReviewSession("reading")).session_id).toBe("reserve");
+    expect((await fetchFreshSession("reading")).session_id).toBe("reserve");
+  });
+
+  it("an ordinary downloaded queue is still preferred over the reserve offline", async () => {
+    store[SESSION_CACHE_KEY] = JSON.stringify([
+      { session: batch("ordinary"), cached_at: Date.now() - 60 * 60 * 1000 },
+      { session: batch("reserve"), cached_at: Date.now(), reserve: true },
+    ]);
+    jest.requireMock("../net-status").netStatus.isOnline = false;
+    expect((await getSentenceReviewSession("reading")).session_id).toBe("ordinary");
   });
 });

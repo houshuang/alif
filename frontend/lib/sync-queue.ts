@@ -29,6 +29,16 @@ export interface QueueEntry {
   attempts: number;
 }
 
+// A link that is connected but passes no data (trains) would otherwise hold
+// the flush for minutes, and every later flush would wait on it.
+const SYNC_TIMEOUT_MS = 45_000;
+
+function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 let queueLock: Promise<void> = Promise.resolve();
 let flushInFlight: Promise<{ synced: number; failed: number }> | null = null;
 
@@ -161,7 +171,7 @@ async function flushStoryEntries(
     if (!action) continue;
     const storyId = entry.payload.story_id;
     try {
-      const res = await fetch(`${BASE_URL}/api/stories/${storyId}/${action}`, {
+      const res = await fetchWithTimeout(`${BASE_URL}/api/stories/${storyId}/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -189,7 +199,7 @@ async function flushIndividualEntries(
     const action = INDIVIDUAL_ACTIONS[entry.type];
     if (!action) continue;
     try {
-      const res = await fetch(action.url(entry.payload), {
+      const res = await fetchWithTimeout(action.url(entry.payload), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(action.body(entry.payload)),
@@ -221,7 +231,7 @@ async function flushQueueInternal(): Promise<{ synced: number; failed: number }>
   // Flush review entries as batch
   if (reviewEntries.length > 0) {
     try {
-      const res = await fetch(`${BASE_URL}/api/review/sync`, {
+      const res = await fetchWithTimeout(`${BASE_URL}/api/review/sync`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
