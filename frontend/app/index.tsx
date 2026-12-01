@@ -2842,7 +2842,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
             {card.example_ar && eiSenses.length === 0 && (
               <View style={styles.eiInfoSection}>
                 <Text style={[styles.eiSectionLabel, { color: colors.textSecondary }]}>Example</Text>
-                <Text style={{ ...arabicText(18, 30), color: colors.arabic, writingDirection: "rtl", textAlign: "right" }}>{card.example_ar}</Text>
+                <Text style={{ ...arabicText(30, 52), color: colors.arabic, writingDirection: "rtl", textAlign: "right" }}>{card.example_ar}</Text>
                 {card.example_en && (
                   <Text style={{ fontSize: 14, color: colors.textSecondary, marginTop: 4 }}>{card.example_en}</Text>
                 )}
@@ -6074,7 +6074,7 @@ const styles = StyleSheet.create({
   reintroExampleAr: {
     color: colors.arabic,
     writingDirection: "rtl",
-    ...arabicText(20, 32),
+    ...arabicText(30, 52),
     textAlign: "center",
   },
   reintroExampleEn: {

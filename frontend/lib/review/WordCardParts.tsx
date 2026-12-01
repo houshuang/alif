@@ -41,11 +41,9 @@ export function SenseList({ senses }: { senses: NonNullable<WordCard["senses"]> 
     <View style={s.senses}>
       {senses.map((sense, i) => (
         <View key={`${sense.en}-${i}`} style={s.sense}>
-          <View style={s.senseText}>
-            <Text style={[s.senseEn, i === 0 && s.senseMain]}>{sense.en}</Text>
-            <Text style={s.senseExampleEn}>{sense.example_en}</Text>
-          </View>
+          <Text style={[s.senseEn, i === 0 && s.senseMain]}>{sense.en}</Text>
           <Text style={s.senseAr}>{sense.ar}</Text>
+          <Text style={s.senseExampleEn}>{sense.example_en}</Text>
         </View>
       ))}
     </View>
@@ -72,13 +70,12 @@ const s = StyleSheet.create({
   nodeEn: { color: "#b8b8cc", fontSize: 10.5, lineHeight: 13, textAlign: "center", marginTop: 1 },
   nodeTag: { color: colors.textSecondary, fontSize: 9.5, letterSpacing: 0.4, textAlign: "center" },
   arrow: { color: "#4a4a6a", fontSize: 13, paddingTop: 10 },
-  senses: { gap: 4 },
-  sense: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  senseText: { flexShrink: 1 },
+  senses: { gap: 12 },
+  sense: { alignSelf: "stretch" },
   senseEn: { color: colors.textSecondary, fontSize: 13, fontWeight: "600" },
   senseMain: { color: colors.accent },
-  senseExampleEn: { color: "#b8b8cc", fontSize: 11.5, lineHeight: 15 },
-  senseAr: { ...arabicText(19, 33), color: colors.arabic, writingDirection: "rtl", flexShrink: 1, textAlign: "right" },
+  senseExampleEn: { color: "#b8b8cc", fontSize: 14, lineHeight: 20 },
+  senseAr: { ...arabicText(30, 52), color: colors.arabic, writingDirection: "rtl", textAlign: "right" },
   phrase: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   phraseEn: { color: "#c8c8d8", fontSize: 12, flexShrink: 1 },
   phraseAr: { ...arabicText(19, 33), color: colors.text, writingDirection: "rtl", flexShrink: 1, textAlign: "right" },
