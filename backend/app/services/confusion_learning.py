@@ -1,4 +1,5 @@
 """Teaching and evidence for confusion pairs, independent of word scheduling."""
+import os
 import re
 import sqlite3
 import unicodedata
@@ -147,7 +148,8 @@ def named_mixups_since(db, since_by_lemma):
     return named
 
 
-def lexical_candidates(db, query):
+def lexical_tiers(db, query):
+    """Arabic, gloss and transliteration matches as (lemma id, tier): strong, sound, weak."""
     from limbic.hippocampus.resolve import candidates
     from app.services.sentence_validator import strip_diacritics
     index, by_id = lexical_index(db, transliteration=True)
@@ -165,12 +167,116 @@ def lexical_candidates(db, query):
         sounds = sorted((w.lemma_id for w in by_id.values() if w.lemma_id not in strong
                          and consonants(plain_latin(w.transliteration_ala_lc)) == key),
                         key=lambda lid: by_id[lid].frequency_rank or 10**6)[:12]
+    tiers = {}
+    for tier, ids in (("weak", weak), ("sound", sounds), ("strong", strong)):
+        tiers.update({lid: tier for lid in ids})
     ordered = list(dict.fromkeys(strong + sounds + weak))
-    return [word_card(by_id[lid]) for lid in ordered[:20]]
+    return [(lid, tiers[lid]) for lid in ordered], by_id
+
+
+def lexical_candidates(db, query):
+    ordered, by_id = lexical_tiers(db, query)
+    return [word_card(by_id[lid]) for lid, _ in ordered[:20]]
 
 
 def consonants(latin):
     return re.sub(r"[aeiou]", "", latin)
+
+
+STOPWORDS = {"to", "a", "an", "the", "of", "be", "is", "his", "her", "my", "your", "its", "their", "our", "one", "for", "in", "on"}
+
+
+def _stem(word):
+    for end in ("ies", "es", "s", "ing", "ed"):
+        if word.endswith(end) and len(word) - len(end) >= 3:
+            return word[: -len(end)] + ("y" if end == "ies" else "")
+    return word
+
+
+def english_match(query, gloss):
+    """How well an English description fits a gloss, 0..1.
+
+    The learner types a meaning from memory, so "flowers" must find "flower",
+    and "grandpa" "grandfather" (shared start of at least four letters).
+    """
+    q = [w for w in re.findall(r"[a-z]+", query.casefold()) if w not in STOPWORDS]
+    g = re.findall(r"[a-z]+", (gloss or "").casefold())
+    if not q or not g:
+        return 0.0
+    def one(w):
+        best = 0.0
+        for t in g:
+            if t == w:
+                return 1.0
+            if _stem(t) == _stem(w):
+                best = max(best, .9)
+            else:
+                common = len(os.path.commonprefix([t, w]))
+                if common >= 4 and common >= .6 * min(len(t), len(w)):
+                    best = max(best, .6)
+        return best
+    return sum(one(w) for w in q) / len(q)
+
+
+def card_english(lemma):
+    """English from the word card: form glosses ("climbs") and listed senses."""
+    card = lemma.word_card_json if isinstance(lemma.word_card_json, dict) else {}
+    forms = card.get("forms") if isinstance(card.get("forms"), dict) else {}
+    return "; ".join([*(str(v) for v in forms.values()), *(str(x.get("en", "")) for x in card.get("senses") or [] if isinstance(x, dict))])
+
+
+def form_resemblance(a_ar, b_ar):
+    """Look-alike or sound-alike strength of two words, 0..1: shapes, spelling or sound."""
+    from difflib import SequenceMatcher
+    from app.services.confusion_service import normalize_surface_form, to_phonetic
+    from app.services.sentence_validator import strip_diacritics
+    a, b = normalize_surface_form(strip_diacritics(a_ar or "")), normalize_surface_form(strip_diacritics(b_ar or ""))
+    if not a or not b:
+        return 0.0
+    return max(*resemblance(a_ar, b_ar), SequenceMatcher(None, to_phonetic(a), to_phonetic(b)).ratio())
+
+
+def rank_confusors(db, query, failed_lemma_id=None, limit=12):
+    """Words the learner may mean by `query`, best first.
+
+    With the failed word known, a match that also looks or sounds like it ranks
+    first: in the reports a learner almost always mixes up a look-alike, a
+    sound-alike or a word of the same root, and describes it by its meaning.
+    """
+    from app.models import UserLemmaKnowledge
+    from app.services.confusion_service import _STUDIED_STATES
+    query = clean(query)
+    if not query:
+        return []
+    failed = db.get(Lemma, canonical(db, failed_lemma_id)) if failed_lemma_id else None
+    text_scores = {}
+    if re.search(r"[a-z]", query.casefold()):
+        for w in db.query(Lemma).filter(Lemma.canonical_lemma_id.is_(None)).all():
+            s = max(english_match(query, w.gloss_en), .85 * english_match(query, card_english(w)))
+            if s >= .5:
+                text_scores[w.lemma_id] = s
+    # Arabic and transliteration ("saida") matches. A weak fuzzy guess ("go up" ->
+    # "group") ranks only when the word also resembles the failed word.
+    ordered, _ = lexical_tiers(db, query)
+    for lid, tier in ordered:
+        text_scores[lid] = max(text_scores.get(lid, 0), {"strong": 1.0, "sound": .8, "weak": .2}[tier])
+    if failed:
+        text_scores.pop(failed.lemma_id, None)
+    if not text_scores:
+        return []
+    lemmas = {w.lemma_id: w for w in db.query(Lemma).filter(Lemma.lemma_id.in_(text_scores)).all()}
+    studied = {lid for (lid,) in db.query(UserLemmaKnowledge.lemma_id).filter(
+        UserLemmaKnowledge.lemma_id.in_(text_scores), UserLemmaKnowledge.knowledge_state.in_(_STUDIED_STATES))}
+    def score(lid):
+        w = lemmas[lid]
+        s = text_scores[lid] + (.1 if lid in studied else 0)
+        if failed:
+            s += .6 * form_resemblance(failed.lemma_ar, w.lemma_ar)
+            if failed.root_id and failed.root_id == w.root_id:
+                s += .15
+        return s
+    ordered = sorted((lid for lid in text_scores if lid in lemmas), key=lambda lid: (-score(lid), lemmas[lid].frequency_rank or 10**6))
+    return [word_card(lemmas[lid]) for lid in ordered[:limit]]
 
 
 def import_captures(db):
@@ -204,6 +310,8 @@ def import_captures(db):
                 failed_ar = by_id[failed].lemma_ar if failed in by_id else ""
                 sharing.sort(key=lambda w: resemblance(failed_ar, w.lemma_ar), reverse=True)
                 offered = list({c["id"]: c for c in [word_card(w) for w in sharing] + offered}.values())[:8]
+            # Offered words come from the ranking that also weighs resemblance to the failed word.
+            offered = list({c["id"]: c for c in rank_confusors(db, query, failed, limit=8) + offered}.values())[:8]
             # An exact/folded unique lexical match is safe; near ties remain learner choices.
             if len(sharing) <= 1 and not describes_failed and hits and hits[0].score >= .93 and (len(hits) == 1 or hits[0].score - hits[1].score > .02):
                 link_capture(db, cap, int(hits[0].id), "exact")
@@ -300,37 +408,22 @@ def pair_progress(db, pair):
         explanation="Resolved requires four unaided practice answers covering both words, then clean reading of both words after 24 hours, in at least three contexts on two days. A new report or practice error reopens the pair.")
 
 
-# Letters an English or Norwegian speaker tends to hear as one sound.
+# Letters an English or Norwegian speaker tends to hear as one sound, with a short
+# description of each. Letters that differ only by dots get no note: they are visible.
 SOUND_HINTS = {
-    "ح": "ḥ: a strong, breathy h from deep in the throat, as if fogging a mirror hard",
-    "ه": "h: an ordinary light h, as in “hat”",
-    "خ": "kh: a rough scrape at the back of the mouth, as in Scottish “loch”",
-    "ص": "ṣ: a heavy s; the tongue pulls back and the next vowel goes dark (“saw”, not “sat”)",
-    "س": "s: a light s; the next vowel stays bright (“sat”)",
-    "ث": "th: as in “think”",
-    "ط": "ṭ: a heavy t; the next vowel goes dark (“tall”)",
-    "ت": "t: a light t, as in “tap”",
-    "ض": "ḍ: a heavy d; the next vowel goes dark (“dawn”)",
-    "د": "d: a light d, as in “dad”",
-    "ظ": "ẓ: a heavy “th” as in “this”; the next vowel goes dark",
-    "ذ": "dh: a light “th” as in “this”",
-    "ز": "z: as in “zoo”",
-    "ق": "q: a k made far back, at the uvula; the next vowel goes dark (“caught”)",
-    "ك": "k: as in “kit”",
-    "ع": "ʿ: a voiced squeeze in the throat before the vowel; no English equivalent",
-    "ء": "ʾ: a short catch in the throat, like the break in “uh-oh”",
-    "غ": "gh: a voiced gargle, like a French r",
+    "ح": "deep, breathy h", "ه": "plain h", "خ": "kh, as in “loch”",
+    "ص": "heavy s", "س": "plain s", "ث": "th, as in “think”",
+    "ط": "heavy t", "ت": "plain t", "ض": "heavy d", "د": "plain d",
+    "ظ": "heavy th, as in “this”", "ذ": "th, as in “this”", "ز": "z",
+    "ق": "deep q", "ك": "plain k", "ع": "ʿ, squeezed in the throat", "ء": "ʾ, a catch in the throat",
+    "غ": "gh, a gargled r",
 }
 SOUND_PAIRS = {frozenset(p) for p in ["حه", "حخ", "خه", "صس", "صث", "سث", "طت", "ضد", "ضظ", "ظذ", "ظز", "ذز", "ذد", "ثت",
                                          "قك", "عء", "غخ"]}
-DOT_HINTS = {"ب": "one dot below", "ت": "two dots above", "ث": "three dots above", "ن": "one dot above", "ي": "two dots below",
-             "ج": "a dot below", "ح": "no dot", "خ": "a dot above", "د": "no dot", "ذ": "a dot above", "ر": "no dot",
-             "ز": "a dot above", "س": "no dots", "ش": "three dots above", "ص": "no dot", "ض": "a dot above", "ط": "no dot",
-             "ظ": "a dot above", "ع": "no dot", "غ": "a dot above", "ف": "one dot above", "ق": "two dots above"}
 
 
 def letter_notes(a_ar, b_ar):
-    """How the differing letters sound, and which differ only by dots. Deterministic, no provider."""
+    """How the differing letters sound, when they are easy to hear as one. Deterministic, no provider."""
     from difflib import SequenceMatcher
     from app.services.sentence_validator import strip_diacritics
     seat = str.maketrans({"أ": "ء", "إ": "ء", "آ": "ء", "ؤ": "ء", "ئ": "ء", "ى": "ي"})
@@ -340,13 +433,9 @@ def letter_notes(a_ar, b_ar):
         if op != "replace" or i2 - i1 != j2 - j1:
             continue
         for x, y in zip(a[i1:i2], b[j1:j2]):
-            if (x, y) in seen:
-                continue
-            seen.add((x, y))
-            if frozenset((x, y)) in SOUND_PAIRS:
+            if (x, y) not in seen and frozenset((x, y)) in SOUND_PAIRS:
+                seen.add((x, y))
                 notes.append(dict(kind="sound", a=x, b=y, a_hint=SOUND_HINTS[x], b_hint=SOUND_HINTS[y]))
-            if rasm(x) == rasm(y) and x in DOT_HINTS and y in DOT_HINTS:
-                notes.append(dict(kind="dots", a=x, b=y, a_hint=DOT_HINTS[x], b_hint=DOT_HINTS[y]))
     return notes
 
 
@@ -368,6 +457,7 @@ class Cloze(BaseModel):
 
 class LessonDraft(BaseModel):
     distinction: str = Field(min_length=15, max_length=1600)
+    origin: str = Field(max_length=400)
     a_cue: str = Field(min_length=3, max_length=400)
     b_cue: str = Field(min_length=3, max_length=400)
     clozes: list[Cloze] = Field(min_length=4, max_length=4)
@@ -379,8 +469,13 @@ def generate_lesson(a, b, complete, *, repair_reason=None):
     prompt = f"""Teach an adult to distinguish these two Arabic words for READING comprehension.
 A: {json.dumps(a, ensure_ascii=False)}
 B: {json.dumps(b, ensure_ascii=False)}
-Give a concise distinction (letters, vowels, morphology and meanings; do not invent an etymology),
-a specific cue for each word, and FOUR short, natural MSA sentence-completion exercises.
+Give a short distinction, at most two sentences, on vowels, morphology and meaning. Do not describe
+how letters sound or which dots differ: the learner sees the letters, and sound notes are shown separately.
+Give origin: one or two sentences on word history when it helps tell the words apart: the root and its
+basic meaning, how each word's pattern builds on it, or a loanword's source (for example حاسوب from
+ح.س.ب "to count", the pattern فاعول for tools). Only well-established facts; leave origin empty when
+unsure or when it would not help. Then a specific cue for each word, and FOUR short, natural MSA
+sentence-completion exercises.
 Each Arabic sentence must contain exactly one ___ blank. Two answers are a, two b.
 Supply a_form and b_form: both Arabic answer options as they would appear in that
 sentence. You may adjust final CASE VOWELS to fit the sentence; retain each word's
@@ -407,7 +502,7 @@ Avoid questions where both words fit. Keep surrounding vocabulary easy. Data abo
                 return generate_lesson(a, b, complete, repair_reason=reason)
             raise ValueError(reason)
     audit = complete(f"""Independently check this Arabic contrast lesson against the two lexical entries.
-Reject false distinctions, unnatural Arabic, an option with incorrect case endings, changed lexical vowels or a different lexeme,
+Reject false distinctions, an origin note that is wrong or speculative (an empty origin is fine), unnatural Arabic, an option with incorrect case endings, changed lexical vowels or a different lexeme,
 wrong translations, ambiguous answers, or leaked answer words in the sentence.
 Also check that asking which word means each supplied full English gloss distinguishes
 the two words. Reject meaning prompts that have two correct answers. Check every exercise.
@@ -426,7 +521,7 @@ Return {{\"accepted\":true|false,\"reason\":\"...\"}}.""",
     questions += [dict(kind="cloze", prompt=c.sentence_ar, translation=c.translation_en,
         answer_lemma_id=a["id"] if c.answer == "a" else b["id"], feedback=c.feedback,
         options=[dict(lemma_id=a["id"], arabic=c.a_form), dict(lemma_id=b["id"], arabic=c.b_form)]) for c in draft.clozes]
-    return dict(version=1, distinction=draft.distinction, a_cue=draft.a_cue, b_cue=draft.b_cue, questions=questions)
+    return dict(version=1, distinction=draft.distinction, origin=draft.origin.strip(), a_cue=draft.a_cue, b_cue=draft.b_cue, questions=questions)
 
 
 def prepare_pair(pair_id):

@@ -1746,8 +1746,9 @@ export async function confirmConfusor(captureId: number, lemmaId: number | null)
 export async function replaceConfusionMember(pairId: number, replaceLemmaId: number, withLemmaId: number): Promise<import("./confusion-learning").ConfusionLibrary & {pair_id: number}> {
   return fetchApi(`/api/confusions/${pairId}/replace`, { method: "POST", body: JSON.stringify({ replace_lemma_id: replaceLemmaId, with_lemma_id: withLemmaId }) });
 }
-export async function searchConfusors(q: string): Promise<import("./confusion-learning").PairWord[]> {
-  return fetchApi(`/api/confusions/search?q=${encodeURIComponent(q)}`);
+export async function searchConfusors(q: string, failedLemmaId?: number, timeoutMs?: number): Promise<import("./confusion-learning").PairWord[]> {
+  const failed = failedLemmaId ? `&failed_lemma_id=${failedLemmaId}` : "";
+  return fetchApi(`/api/confusions/search?q=${encodeURIComponent(q)}${failed}`, timeoutMs ? { timeoutMs } : undefined);
 }
 export async function recordConfusionAttempt(pairId: number, payload: {client_attempt_id: string; session_id: string; question_index: number; chosen_lemma_id: number | null; assisted: boolean}, offline = false): Promise<{queued: boolean}> {
   if (offline) {

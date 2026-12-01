@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fontFamily } from "../theme";
 import { ConfusionAnalysis, ConfusionCaptureIn } from "../types";
 import { confusionSuggestions } from "./confusion-suggestions";
+import { searchConfusors } from "../api";
+import { PairWord } from "../confusion-learning";
 
 /** Side-icon launched popover; no persistent row in the reading dock. */
 export function ConfusionPicker({ failedLemmaId, confusionData, existing, onSave, onClear, visible, onClose }: {
@@ -17,7 +19,19 @@ export function ConfusionPicker({ failedLemmaId, confusionData, existing, onSave
 }) {
   const { width, height } = useWindowDimensions();
   const [text, setText] = useState(existing?.confused_with_text ?? "");
-  const candidates = confusionSuggestions(confusionData, failedLemmaId);
+  const [found, setFound] = useState<PairWord[]>([]);
+  // Live matches while typing; offline the typed text is still saved and matched later.
+  useEffect(() => {
+    const q = text.trim();
+    if (!visible || q.length < 2 || q === existing?.confused_with_text) { setFound([]); return; }
+    let live = true;
+    const timer = setTimeout(() => searchConfusors(q, failedLemmaId, 5000)
+      .then(words => { if (live) setFound(words.filter(w => w.id !== failedLemmaId).slice(0, 8)); })
+      .catch(() => { if (live) setFound([]); }), 300);
+    return () => { live = false; clearTimeout(timer); };
+  }, [text, visible, failedLemmaId, existing?.confused_with_text]);
+  const candidates = found.length ? found.map(w => ({ lemma_id: w.id, lemma_ar: w.arabic, gloss_en: w.gloss }))
+    : confusionSuggestions(confusionData, failedLemmaId);
   const ids = candidates.map(w => w.lemma_id);
   const close = () => { onClose(); Keyboard.dismiss(); };
   const save = (capture: ConfusionCaptureIn) => {

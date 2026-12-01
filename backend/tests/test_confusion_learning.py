@@ -109,7 +109,7 @@ def test_attempt_endpoint_is_idempotent_and_server_grades(client,db_session):
 
 
 def test_rejected_generated_lesson_never_becomes_teaching_content():
-    draft=dict(distinction="Different letters and different meanings",a_cue="first cue",b_cue="second cue",
+    draft=dict(distinction="Different letters and different meanings",origin="",a_cue="first cue",b_cue="second cue",
         clozes=[dict(sentence_ar="هَذَا ___ .",translation_en="This is a sample.",a_form="صَعِدَ",b_form="سَعِيد",answer=s,feedback="Check the different first letter.") for s in ["a","b","a","b"]])
     complete=Mock(side_effect=[draft,{"accepted":False,"reason":"Ambiguous sentences"},draft,{"accepted":False,"reason":"Ambiguous sentences"}])
     with pytest.raises(ValueError,match="Ambiguous"):
@@ -256,6 +256,41 @@ def test_search_finds_a_word_by_sound_in_plain_letters(client, db_session):
     assert found.index("صَعِدَ") < found.index("حَزِين") if "حَزِين" in found else True
 
 
+def test_search_for_the_failed_word_ranks_its_look_alikes_first(client, db_session):
+    serious = Lemma(lemma_ar="جَادّ", lemma_ar_bare="جاد", gloss_en="serious, earnest", pos="adj")
+    grandfather = Lemma(lemma_ar="جَدّ", lemma_ar_bare="جد", gloss_en="grandfather", pos="noun")
+    grandson = Lemma(lemma_ar="حَفِيد", lemma_ar_bare="حفيد", gloss_en="grandson", pos="noun")
+    aban = Lemma(lemma_ar="أَبَانَ", lemma_ar_bare="ابان", gloss_en="to explain", pos="verb")
+    donkey = Lemma(lemma_ar="حِمَار", lemma_ar_bare="حمار", gloss_en="donkey", pos="noun")
+    she_donkey = Lemma(lemma_ar="أَتَان", lemma_ar_bare="اتان", gloss_en="female donkey", pos="noun")
+    db_session.add_all([serious, grandfather, grandson, aban, donkey, she_donkey]); db_session.commit()
+    search = lambda q, failed: [w["arabic"] for w in client.get("/api/confusions/search", params={"q": q, "failed_lemma_id": failed.lemma_id}).json()]
+    # "Grandpa" is not in any gloss; the shared start finds grandfather and grandson,
+    # and the look-alike of the failed word comes first.
+    assert search("Grandpa", serious)[0] == "جَدّ"
+    assert search("Donkey", aban)[0] == "أَتَان"
+    assert "أَبَانَ" not in search("explain", aban)
+
+
+def test_free_text_intake_offers_the_look_alike_first(db_session):
+    serious = Lemma(lemma_ar="جَادّ", lemma_ar_bare="جاد", gloss_en="serious, earnest", pos="adj")
+    db_session.add_all([serious, Lemma(lemma_ar="حَفِيد", lemma_ar_bare="حفيد", gloss_en="grandson", pos="noun"),
+                        Lemma(lemma_ar="جَدّ", lemma_ar_bare="جد", gloss_en="grandfather", pos="noun")])
+    db_session.commit()
+    cap = ConfusionCapture(failed_lemma_id=serious.lemma_id, rating=1, capture_method="free_text", confused_with_text="Grandpa")
+    db_session.add(cap); db_session.commit(); import_captures(db_session); db_session.commit()
+    link = db_session.get(ConfusionLink, cap.id)
+    assert link.state == "needs_confirmation"
+    assert link.candidates_json[0]["arabic"] == "جَدّ"
+
+
+def test_lesson_keeps_the_origin_note():
+    draft=dict(distinction="Different meanings.",origin="حاسوب comes from ح.س.ب, to count.",a_cue="first cue",b_cue="second cue",
+        clozes=[dict(sentence_ar="هَذَا ___ .",translation_en="This is a sample.",a_form="صَعِدَ",b_form="سَعِيد",answer=s,feedback="Check the different first letter.") for s in ["a","b","a","b"]])
+    lesson = generate_lesson(dict(id=1,gloss="up",arabic="صَعِدَ"),dict(id=2,gloss="happy",arabic="سَعِيد"),Mock(side_effect=[draft,{"accepted":True,"reason":""}]))
+    assert lesson["origin"] == "حاسوب comes from ح.س.ب, to count."
+
+
 def test_transliteration_never_auto_links_free_text(db_session):
     a, b = words(db_session)
     b.transliteration_ala_lc = "man"
@@ -297,10 +332,10 @@ def test_replace_moves_reports_to_the_corrected_pair(client, db_session):
     assert same.status_code == 422
 
 
-def test_letter_notes_name_dots_and_sound_alikes():
+def test_letter_notes_name_sound_alikes_only():
     from app.services.confusion_learning import letter_notes
-    dots = letter_notes("أَبَانَ", "أَتَانٌ")
-    assert [(n["kind"], n["a"], n["b"]) for n in dots] == [("dots", "ب", "ت")]
+    # Dots are visible on the letters themselves; no note.
+    assert letter_notes("أَبَانَ", "أَتَانٌ") == []
     sound = letter_notes("حَزِين", "هَزِيمَة")
     assert ("sound", "ح", "ه") in [(n["kind"], n["a"], n["b"]) for n in sound]
     assert [(n["kind"], n["a"], n["b"]) for n in letter_notes("سَعِيد", "صَعِدَ")][0] == ("sound", "س", "ص")

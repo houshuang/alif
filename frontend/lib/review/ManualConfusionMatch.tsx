@@ -12,13 +12,16 @@ export default function ManualMatch({ capture, onSaved }: {capture: UnresolvedCo
   useEffect(() => {
     let live = true;
     getConfusionHelp(capture.word.id, capture.word.arabic).then(data => { if (live) setSimilar(confusionSuggestions(data, capture.word.id)); });
+    // What the learner typed, ranked with look-alikes of the failed word first.
+    if (capture.text.trim()) searchConfusors(capture.text.trim(), capture.word.id)
+      .then(found => { if (live && found.length) setOptions(found); }).catch(() => {});
     return () => { live = false; };
-  }, [capture.word.id, capture.word.arabic]);
+  }, [capture.word.id, capture.word.arabic, capture.text]);
   async function search() {
     const q = query.trim();
     if (!q || searching) return;
     setSearching(true); setError(null);
-    try { setOptions(await searchConfusors(q)); setSearched(q); }
+    try { setOptions(await searchConfusors(q, capture.word.id)); setSearched(q); }
     catch { setError("Could not search. Try again when connected."); }
     finally { setSearching(false); }
   }
