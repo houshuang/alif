@@ -286,11 +286,21 @@ If a file has 10+ commits in the last 3 months, the most likely shape of an issu
 
 ## Testing
 ```bash
-cd backend && python3 -m pytest          # fast tests only (~45 s), slow tests auto-skipped
+cd backend && python3 -m pytest -n 4     # fast suite on 4 workers (~30 s; ~75 s without -n)
+cd backend && python3 -m pytest tests/test_x.py   # while iterating: only the files you touched
 cd backend && python3 -m pytest -m slow  # slow tests only (real LLM calls, ~40 min)
 cd backend && python3 -m pytest -m ''    # all tests
 cd frontend && npm test
 ```
+
+While iterating, run the test files for the code you changed; run the full suite once before committing.
+If it fails in tests you did not touch, check `main` before investigating: it may be another session's work.
+
+Writing tests: a test must fail on a regression and only on one. Do not add tests that assert removed code
+stays removed, mock the function under test, restate what the type system guarantees, or copy the
+implementation's current output as the expected value. Test behaviour callers see, not private state or
+call order. Patch out retry sleeps. The tests behind the Hard Invariants are deliberate guards: never
+delete or loosen them to make a change pass.
 
 **The fast suite is hermetic** (`backend/tests/provider_guard.py`, installed by `conftest.py` before the app is imported). It blanks provider credentials in the environment and in `settings` (so `backend/.env` keys are ignored), replaces the Claude CLI (limbic), Codex CLI and litellm runners with stubs that raise each runner's own failure type, and disables provider-bound daemon threads via `app/services/background_threads.py`. A backstop refuses `claude`/`codex` spawns and non-loopback network; any backstop hit fails the run and names the test, because it means a provider path bypassed the runner stubs — extend the guard rather than mocking around it. Tests marked `slow` lift the guard and get real credentials back. Use the `provider_guard` fixture to assert on refused calls; set `ALIF_TEST_PROVIDER_LOG=<file.jsonl>` to log every refusal.
 
