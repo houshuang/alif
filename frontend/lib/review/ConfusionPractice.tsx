@@ -6,6 +6,7 @@ import { ConfusionPair, pairStatusLabel } from "../confusion-learning";
 import { recordConfusionAttempt } from "../api";
 import { PlayButton } from "../WordCardComponents";
 import PairFix from "./PairFix";
+import { stripDiacritics } from "./tashkeel-evidence";
 
 /** Reading asks one question per run (perRun=1): with two, the first answer gives away the second. */
 export default function ConfusionPractice({ pair, sessionId, start = 0, perRun = 1, showLesson = start === 0, onClose, onComplete, onPairChanged, continueLabel }: {
@@ -44,6 +45,11 @@ export default function ConfusionPractice({ pair, sessionId, start = 0, perRun =
     setIndex(i => i + 1); setAnswer(undefined); attemptId.current = null; setError(null);
   }
   const correctWord = q.answer_lemma_id === pair.a.id ? pair.a : pair.b;
+  // Choices are read without tashkeel, as in real text, unless that leaves two identical
+  // spellings (جَدّ / جِدّ), where only the vowels tell them apart.
+  const optionText = (id: number) => q.options?.find(o => o.lemma_id === id)?.arabic ?? (id === pair.a.id ? pair.a : pair.b).arabic;
+  const bare = order.current.map(w => stripDiacritics(optionText(w.id)));
+  const choiceText = (id: number) => answer === undefined && bare[0] !== bare[1] ? stripDiacritics(optionText(id)) : optionText(id);
   return <Modal transparent animationType="none" onRequestClose={onClose}>
     <View style={styles.overlay}>
       <View accessibilityViewIsModal style={[styles.card, { maxHeight: height * .9, width: Math.min(560, width - 24) }]}>
@@ -61,6 +67,7 @@ export default function ConfusionPractice({ pair, sessionId, start = 0, perRun =
             </View>)}
             <LetterNotes pair={pair} />
             <Text style={styles.explanation}>{ltr(pair.lesson!.distinction)}</Text>
+            {!!pair.lesson!.origin && <Text style={styles.origin}>{ltr(pair.lesson!.origin)}</Text>}
             <Pressable accessibilityRole="button" onPress={() => setStage("exercise")} style={styles.primary}><Text style={styles.primaryText}>{perRun > 1 ? "Try two short exercises" : "Try a short exercise"}</Text></Pressable>
           </> : <>
             {last - start > 1 && <Text style={styles.meta}>{index - start + 1} of {last - start}</Text>}
@@ -68,7 +75,7 @@ export default function ConfusionPractice({ pair, sessionId, start = 0, perRun =
             <View style={styles.choices}>{order.current.map(w => <Pressable key={w.id} accessibilityRole="button" accessibilityLabel={`Choose ${w.arabic}`}
               disabled={saving || answer !== undefined} onPress={() => choose(w.id)}
               style={[styles.choice, answer === w.id && { borderColor: answer === q.answer_lemma_id ? colors.good : colors.missed }]}>
-              <Text style={styles.arabic}>{q.options?.find(o => o.lemma_id === w.id)?.arabic ?? w.arabic}</Text></Pressable>)}</View>
+              <Text style={styles.arabic}>{choiceText(w.id)}</Text></Pressable>)}</View>
             {answer === undefined ? <Pressable accessibilityRole="button" disabled={saving} onPress={() => choose(null)} style={styles.secondary}><Text style={styles.meta}>{saving ? "Saving answer…" : "Show me the distinction"}</Text></Pressable> : <>
               <Text style={styles.feedback}>{answer === q.answer_lemma_id ? "Yes." : `${correctWord.arabic} — ${correctWord.gloss}`}</Text>
               {!!q.translation && <Text style={styles.text}>{ltr(q.translation)}</Text>}
@@ -86,15 +93,13 @@ export default function ConfusionPractice({ pair, sessionId, start = 0, perRun =
     </View>
   </Modal>;
 }
-/** The letters that differ: how each one sounds, or which dots tell them apart. */
+/** Letters easy to hear as one sound: a short description of each. */
 function LetterNotes({ pair }: { pair: ConfusionPair }) {
-  if (!pair.letter_notes?.length) return null;
-  return <View style={styles.notes}>{pair.letter_notes.map(n => <View key={`${n.kind}${n.a}${n.b}`} style={styles.note}>
-    <Text style={styles.noteTitle}>{n.kind === "sound" ? "Say them differently" : "Same shape, different dots"}</Text>
-    {[[n.a, n.a_hint, pair.a], [n.b, n.b_hint, pair.b]].map(([letter, hint, w]) => <View key={letter as string} style={styles.noteRow}>
-      <Text style={styles.letter}>{letter as string}</Text>
-      <Text style={styles.text}>{ltr(`${hint as string} (${(w as typeof pair.a).arabic})`)}</Text>
-    </View>)}
+  const notes = pair.letter_notes?.filter(n => n.kind === "sound") ?? [];
+  if (!notes.length) return null;
+  return <View style={styles.notes}>{notes.map(n => <View key={`${n.a}${n.b}`} style={styles.noteRow}>
+    <Text style={styles.letter}>{n.a}</Text><Text style={styles.noteText}>{ltr(n.a_hint)}</Text>
+    <Text style={styles.letter}>{n.b}</Text><Text style={styles.noteText}>{ltr(n.b_hint)}</Text>
   </View>)}</View>;
 }
 
@@ -106,13 +111,14 @@ const styles = StyleSheet.create({
   body: { padding: 16 }, meta: { color: colors.textSecondary, fontSize: 12, lineHeight: 18 },
   word: { marginTop: 16 }, wordHead: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   link: { color: colors.accent, fontSize: 15 },
-  notes: { marginTop: 12 }, note: { marginTop: 10 }, noteTitle: { color: colors.textSecondary, fontSize: 12, fontWeight: "600" },
-  noteRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: 4 },
+  notes: { marginTop: 12 }, noteRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" },
+  noteText: { color: colors.textSecondary, fontSize: 13, marginRight: 10 },
+  origin: { color: colors.textSecondary, fontSize: 14, lineHeight: 21, marginBottom: 12 },
   letter: { color: colors.arabic, ...arabicText(26, 36), width: 30, textAlign: "center" },
   arabic: { color: colors.arabic, ...arabicText(32, 46), textAlign: "center", writingDirection: "rtl" },
   meaning: { color: colors.text, fontSize: 17, fontWeight: "600", textAlign: "center", marginBottom: 4 },
   text: { color: colors.text, fontSize: 15, lineHeight: 23, marginTop: 6 },
-  explanation: { color: colors.text, fontSize: 15, lineHeight: 23, marginVertical: 16 },
+  explanation: { color: colors.text, fontSize: 15, lineHeight: 23, marginTop: 16, marginBottom: 8 },
   primary: { minHeight: 48, backgroundColor: colors.accent, borderRadius: 8, alignItems: "center", justifyContent: "center", marginTop: 12, paddingHorizontal: 12 },
   primaryText: { color: colors.bg, fontSize: 15, fontWeight: "600" },
   prompt: { color: colors.text, fontSize: 20, lineHeight: 29, marginVertical: 22 },

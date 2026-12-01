@@ -230,7 +230,7 @@ recorded as excluded without discarding the underlying review.
 
 `GET /api/confusions` lists confirmed pairs, checked lessons, computed progress
 and unresolved manual captures. `POST /api/confusions/refresh` performs idempotent
-intake; `GET /api/confusions/search?q=...` retrieves existing vocabulary choices.
+intake; `GET /api/confusions/search?q=...&failed_lemma_id=...` retrieves existing vocabulary choices, ranked by meaning and, with the failed word given, by resemblance to it (`rank_confusors`).
 `POST /api/confusions/captures/{id}/confirm` accepts `{lemma_id: number|null}`;
 null marks a non-word forgetting note. `POST /api/confusions/{id}/replace` takes
 `{replace_lemma_id, with_lemma_id}` and moves the pair's reports to (other member,

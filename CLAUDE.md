@@ -450,5 +450,7 @@ since 2026-11-29 (with two, the first answer gave away the second), waits of 20 
 after clean runs then retired, any error or report resets, at most five new pairs a day (two until
 2026-11-27). Do not go back to offering every unresolved pair each session. A wrongly matched pair is
 corrected with "Wrong word?" (`/replace`); English text found in several glosses never auto-links.
-Lessons show letter notes (sound-alike or dot-only differences) and play each word with the free
+Lessons show short sound notes for letters heard as one (no dot notes), an optional word-origin line, and
+choices without tashkeel unless the two spellings then match. "Mixed up with" search ranks matches by meaning
+and by resemblance to the failed word (`rank_confusors`), live in the reading picker. Lessons play each word with the free
 Edge voice (`tts.free_generate_and_cache`, `edge-tts`, no ElevenLabs credit, not gated by `ALIF_AUDIO_ENABLED`).

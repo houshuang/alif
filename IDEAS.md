@@ -196,6 +196,17 @@ Recorded TV episodes (Layl, Lebanese) and the Egyptian clips as single lines: bl
 
 Short real clips, drilled through Listen, Shadow, Blind and the original on TikTok, until followed at full speed without text. Word-by-word highlighting, short phrases, a Words step and 0.5× speed added after first use (too fast, hard to match speech to text). Open: a gentler on-ramp if the slowest clips stay too hard (Michel Thomas Egyptian, slowly read core-phrase sentences); move more of the remaining captioned clips in; a separate spaced deck for Egyptian chunks; feeding clip words that also exist in MSA into Alif; other dialects (Levantine, Gulf); blurred rather than covered picture in Blind (needs `expo-blur` and a native build).
 
+## Confusion-pair follow-ups — 2026-12-01
+
+- Synonym search for "mixed up with": "go up" does not find صَعِدَ "to ascend" because no
+  gloss says it. An embedding of the glosses, or a cheap model call at intake when the
+  ranking finds nothing, would close the gap.
+- Regenerate lessons made before 2026-12-01 so they get the word-origin note and the
+  shorter distinction (about 80 pairs; Claude CLI, free).
+- Use the confirmed pairs as data: the reports show learners mix up look-alikes, sound-alikes
+  and same-root words almost always, so the six default picker suggestions could be
+  reordered by which kinds this learner reports most.
+
 ## Reading automaticity and named confusion clusters — 2026-11-03
 
 [Audit and implementation](research/automaticity-2026-11-03/README.md): last-week

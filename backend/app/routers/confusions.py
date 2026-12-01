@@ -113,9 +113,13 @@ async def word_audio(pair_id: int, lemma_id: int, db: Session = Depends(get_db))
 
 
 @router.get("/search")
-def search(q: str, db: Session = Depends(get_db)):
-    from app.services.confusion_learning import lexical_candidates
-    return lexical_candidates(db, q)
+def search(q: str, failed_lemma_id: int | None = None, db: Session = Depends(get_db)):
+    """Words matching a meaning, Arabic or sound; with the failed word given, its look-alikes first."""
+    from app.services.confusion_learning import rank_confusors
+    try:
+        return rank_confusors(db, q, failed_lemma_id, limit=20)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc))
 
 
 @router.post("/{pair_id}/prepare")

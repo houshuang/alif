@@ -33,7 +33,19 @@ plain-letter transliteration ("saida" → صَعِدَ) and a consonant-only sou
 (`confusionSuggestions`: exact sound-alikes such as سعد/صعد first, then look-alikes,
 then near sound-alikes); the reading picker shows the same six. Before 2026-11-27 an
 exact sound-alike (phonetic distance 0) was dropped from `find_phonetically_similar`,
-so صَعِدَ was never offered for سَعِد. Original text and capture remain intact. Resolutions live only in the new teaching
+so صَعِدَ was never offered for سَعِد. **Ranking for the failed word** (`rank_confusors`, 2026-12-01). When the failed word is
+known (reading picker, matching view, intake), every match is scored by text and by
+resemblance to the failed word: English meaning against the gloss and the word card's form
+glosses and senses (whole word 1, same stem .9, shared start of 4+ letters .6, so "Grandpa"
+finds جَدّ "grandfather"); Arabic/transliteration tiers strong 1, sound .8, weak fuzzy .2;
+plus .6 × the best of shape, spelling and sound similarity, .15 for the same root and .1
+for a studied word. Over the 47 free-text reports on prod (1 December), the intended
+word came first in nearly every case where it was in the vocabulary (Grandpa → جَدّ, Donkey →
+أَتَان, Vegetable → خُضار, Grant → مَنَح); a pure synonym ("go up" for صَعِدَ "to ascend")
+is still not found. `GET /api/confusions/search?q=&failed_lemma_id=` uses it; the reading
+picker shows its matches live while the learner types (300 ms pause, ≥2 letters; offline it
+saves the text as before), and the matching view runs it on the typed text when it opens.
+Auto-linking is unchanged (exact unique matches only). Original text and capture remain intact. Resolutions live only in the new teaching
 link; they do not fill the legacy capture `resolved_lemma_id` consumed by sentence
 selection. This prevents intake from silently changing the ongoing trial's selector. Marked notes can
 still be searched and reassigned. Canonical self-pairs are refused with an
@@ -58,17 +70,20 @@ transaction or write lock; an atomic, 30-minute generation claim prevents duplic
 paid work. A failed preparation is retryable and never serves unchecked teaching.
 
 The lesson and the answer feedback show **letter notes** (`letter_notes`, computed on
-every pair view, no provider): for each letter that differs between the two words, how
-each sounds when they are sound-alikes for an English or Norwegian speaker (ح/ه, س/ص,
-ت/ط, د/ض, ذ/ز/ظ, ك/ق, ء/ع, …), or which dots tell them apart when they share a shape
-(ب/ت, ج/ح/خ, …). Each word has a play button, `GET /api/confusions/{id}/audio/{lemma_id}`:
+every pair view, no provider): for each differing letter pair that an English or Norwegian
+speaker hears as one sound (ح/ه, س/ص, ت/ط, د/ض, ذ/ز/ظ, ك/ق, ء/ع, …), one line with a
+short description of each ("deep, breathy h" / "plain h"). Since 2026-12-01 there are no
+notes for letters that differ only by dots: the learner sees them. Each word has a play button, `GET /api/confusions/{id}/audio/{lemma_id}`:
 the word spoken by the free Microsoft Edge neural voice `ar-SA-HamedNeural`
 (`tts.free_generate_and_cache`, package `edge-tts`, no key), cached by text. It costs
 nothing, so `ALIF_AUDIO_ENABLED` does not gate it (2026-11-29: the ElevenLabs quota ran
 out on the day the buttons shipped). It is an unofficial use of Edge's read-aloud
 service and may stop working; a failure returns 502 and the button stays silent.
 
-Generation uses the existing completion gateway: distinction, specific cue for
+Generation uses the existing completion gateway: distinction (at most two sentences, no letter
+sounds or dots since 2026-12-01), an optional `origin` note (root meaning, pattern or loanword
+source when it helps tell the words apart; the audit rejects a wrong or speculative one;
+lessons made before 2026-12-01 have none), specific cue for
 each word, and four short Arabic cloze exercises (two targets each). A second
 call independently checks Arabic, meanings, distinguishing cues, ambiguity and
 answer forms. One repair/re-audit is allowed. Claimed base-letter changes,
@@ -117,7 +132,7 @@ to Today/wrap-up/session end; the next reading timer stays held. Word checks and
 phrase follow-ups wait until the confusion card closes. Automatic batch rollover
 also waits, preserving the owning session and pending lesson; closing practice
 reconsiders the deferred check or rollover without another sentence submission.
-Choice order varies; meanings and full
+Choices show no tashkeel, as in real text, unless both words then have the same spelling (جَدّ / جِدّ); after an answer they show it. Choice order varies; meanings and full
 sentence translation appear only after an answer. Help records an assisted,
 unsuccessful attempt rather than correct recall.
 
