@@ -2297,7 +2297,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
                       style={[styles.eiChipOutline, { borderColor: "#9b59b630", backgroundColor: "#9b59b620" }]}
                       onPress={() => router.push(`/root/${wc.root_id}`)}
                     >
-                      <Text style={{ fontSize: 14, fontWeight: "600", fontFamily: fontFamily.arabic, writingDirection: "rtl", color: "#9b59b6" }}>{wc.root}</Text>
+                      <Text style={{ ...arabicText(20, 30), fontWeight: "600", writingDirection: "rtl", color: "#9b59b6" }}>{wc.root}</Text>
                       {wc.root_meaning && (
                         <Text style={{ fontSize: 12, fontWeight: "600", color: "#9b59b6", flexShrink: 1 }} numberOfLines={1}>{wc.root_meaning}</Text>
                       )}
@@ -2559,8 +2559,8 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
                       You know {knownSiblings.length} word{knownSiblings.length !== 1 ? "s" : ""} from this root:
                     </Text>
                     {knownSiblings.slice(0, 3).map((sib) => (
-                      <Text key={sib.lemma_id} style={{ color: colors.text, fontSize: 13, fontFamily: fontFamily.arabic }}>
-                        {sib.lemma_ar} <Text style={{ color: colors.textSecondary, fontFamily: undefined }}>{sib.gloss_en}</Text>
+                      <Text key={sib.lemma_id} style={{ color: colors.text, ...arabicText(20, 32) }}>
+                        {sib.lemma_ar} <Text style={{ color: colors.textSecondary, fontFamily: undefined, fontSize: 14 }}>{sib.gloss_en}</Text>
                       </Text>
                     ))}
                   </View>
@@ -2731,7 +2731,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
                   style={[styles.eiChipOutline, { borderColor: "#9b59b630", backgroundColor: "#9b59b620", maxWidth: "90%", flexShrink: 1 }]}
                   onPress={() => router.push(`/root/${card.root_id}`)}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: "600", fontFamily: fontFamily.arabic, writingDirection: "rtl", color: "#9b59b6" }}>{card.root}</Text>
+                  <Text style={{ ...arabicText(20, 30), fontWeight: "600", writingDirection: "rtl", color: "#9b59b6" }}>{card.root}</Text>
                   {card.root_meaning && (
                     <Text style={{ fontSize: 12, fontWeight: "600", color: "#9b59b6", flexShrink: 1 }} numberOfLines={1}>{card.root_meaning}</Text>
                   )}
@@ -2812,7 +2812,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
                       <Text style={{ fontSize: 11, color: "#f39c12", fontWeight: "600" }}>
                         {VERB_FORM_RELATION[card.wazn!]}
                       </Text>
-                      <Text style={{ fontSize: 14, color: colors.arabic, fontFamily: fontFamily.arabic }}>{base.lemma_ar}</Text>
+                      <Text style={{ ...arabicText(20, 32), color: colors.arabic }}>{base.lemma_ar}</Text>
                       {base.gloss_en && <Text style={{ fontSize: 11, color: colors.textSecondary }}>{base.gloss_en}</Text>}
                     </View>
                   );
@@ -2822,7 +2822,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
                     {knownSiblings.slice(0, 4).map((sib) => (
                       <View key={sib.lemma_id} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                         <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: sib.state === "known" ? "#2ecc71" : "#e67e22" }} />
-                        <Text style={{ fontSize: 15, color: colors.arabic, fontFamily: fontFamily.arabic, writingDirection: "rtl" }}>{sib.lemma_ar}</Text>
+                        <Text style={{ ...arabicText(20, 32), color: colors.arabic, writingDirection: "rtl" }}>{sib.lemma_ar}</Text>
                         {sib.wazn && <Text style={{ fontSize: 10, color: "#f39c1299", fontWeight: "600" }}>{sib.wazn.replace("form_", "F")}</Text>}
                         {sib.gloss_en && <Text style={{ fontSize: 11, color: colors.textSecondary }}>{sib.gloss_en}</Text>}
                       </View>
@@ -3126,7 +3126,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
                         alignItems: "center",
                         gap: 4,
                       }}>
-                        <Text style={{ fontSize: 13, color: colors.arabic, fontFamily: fontFamily.arabic, writingDirection: "rtl" }}>
+                        <Text style={{ ...arabicText(20, 30), color: colors.arabic, writingDirection: "rtl" }}>
                           {w.lemma_ar || w.surface_form}
                         </Text>
                         {w.gloss_en && (
