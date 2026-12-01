@@ -118,6 +118,17 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-01: Judge rejects abstract claims with no clear meaning
+
+Learner report: sentence 62107 (dense due-word card, 1 Dec) "قَالَتِ الجَدَّةُ: اِنْسِيَاقُ النَّاسِ خَلْفَ المَظْهَرِ
+لَيْسَ ذَائِقَةً وَلَا وَعْياً" ("People drifting after appearances is neither taste nor awareness") makes no
+sense. The judge passed it as "clear meaning, plausible if somewhat abstract". The 2026-11-19 language-only
+judge rejects nonsense but treated an abstract predication of forced due words (اِنْسِيَاق، مَظْهَر، ذَائِقَة، وَعْي) as
+meaningful. Change: one REJECT bullet in `review_sentences_quality` for abstract nouns joined by "is", "is
+not", "neither … nor" or "because" when the claim cannot be said in plain words; clear abstract statements
+still pass. 62107 retired by hand (backup `alif_pre_retire62107_*`). Watch: the judge's rejection share in
+`sentence_gen_*.jsonl` for the week after; a jump of more than a few points means the rule is too broad.
+
 ## 2026-12-01: Cap enforcement retires unshowable sentences first (generate-then-discard loop)
 
 **Finding (prod, 2026-12-01).** Of 3,399 LLM sentences created in the last 14 days, 636 were

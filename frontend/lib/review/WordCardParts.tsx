@@ -55,8 +55,8 @@ export function PhraseList({ phrases }: { phrases: WordCard["phrases"] }) {
     <View>
       {phrases.map((p) => (
         <View key={p.ar} style={s.phrase}>
-          <Text style={s.phraseEn}>{p.en}</Text>
           <Text style={s.phraseAr}>{p.ar}</Text>
+          <Text style={s.phraseEn}>{p.en}</Text>
         </View>
       ))}
     </View>
@@ -76,7 +76,7 @@ const s = StyleSheet.create({
   senseMain: { color: colors.accent },
   senseExampleEn: { color: "#b8b8cc", fontSize: 14, lineHeight: 20 },
   senseAr: { ...arabicText(30, 52), color: colors.arabic, writingDirection: "rtl", textAlign: "right" },
-  phrase: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  phraseEn: { color: "#c8c8d8", fontSize: 12, flexShrink: 1 },
-  phraseAr: { ...arabicText(19, 33), color: colors.text, writingDirection: "rtl", flexShrink: 1, textAlign: "right" },
+  phrase: { alignSelf: "stretch", marginBottom: 10 },
+  phraseEn: { color: "#c8c8d8", fontSize: 14, lineHeight: 20 },
+  phraseAr: { ...arabicText(30, 52), color: colors.text, writingDirection: "rtl", textAlign: "right" },
 });
