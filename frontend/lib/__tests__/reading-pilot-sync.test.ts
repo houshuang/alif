@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { enqueueReview, flushQueue, pendingCount } from "../sync-queue";
-jest.mock("../api", () => ({ BASE_URL: "http://local.test" }));
+jest.mock("../api", () => ({ BASE_URL: "http://local.test", noteNetworkResult: jest.fn() }));
 jest.mock("../sync-events", () => ({ syncEvents: { emit: jest.fn() } }));
 jest.mock("../offline-store", () => ({ invalidateDataCaches: jest.fn(), updateCachedStoryStatus: jest.fn() }));
 

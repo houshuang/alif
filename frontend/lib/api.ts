@@ -197,6 +197,22 @@ export function generateUuid(): string {
   return generateSessionId();
 }
 
+// A request that failed without reaching the server (no answer, timeout).
+// On trains the phone often reports a connection that carries nothing, so the
+// online flag alone cannot be trusted. Any later success clears this.
+const NETWORK_FAILURE_WINDOW_MS = 2 * 60 * 1000;
+let lastNetworkFailureAt = 0;
+
+export function noteNetworkResult(reachedServer: boolean): void {
+  lastNetworkFailureAt = reachedServer ? 0 : Date.now();
+}
+
+/** Offline, or a request failed to reach the server within the last two minutes. */
+export function networkUnavailable(): boolean {
+  return !netStatus.isOnline
+    || (lastNetworkFailureAt > 0 && Date.now() - lastNetworkFailureAt < NETWORK_FAILURE_WINDOW_MS);
+}
+
 async function fetchApi<T>(
   path: string,
   options?: RequestInit & { timeoutMs?: number }
@@ -212,13 +228,20 @@ async function fetchApi<T>(
   }
 
   try {
-    const res = await fetch(`${BASE_URL}${path}`, {
-      ...fetchOptions,
-      headers: {
-        "Content-Type": "application/json",
-        ...fetchOptions?.headers,
-      },
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${BASE_URL}${path}`, {
+        ...fetchOptions,
+        headers: {
+          "Content-Type": "application/json",
+          ...fetchOptions?.headers,
+        },
+      });
+    } catch (error) {
+      noteNetworkResult(false);
+      throw error;
+    }
+    noteNetworkResult(true);
     if (!res.ok) {
       const text = await res.text().catch(() => "Unknown error");
       throw new Error(`API error ${res.status}: ${text}`);
@@ -482,6 +505,13 @@ export async function fetchFreshSession(
   // but it must still consume the downloaded queue in airplane mode (or while
   // NetInfo briefly overestimates reachability). The former implementation
   // always fetched and therefore stranded a perfectly valid offline cache.
+  if (networkUnavailable()) {
+    const cached = await getCachedSession(mode, true) ?? await getReserveSession(mode);
+    if (cached && cached.items.length > 0) {
+      backgroundPrefetch(mode);
+      return cached;
+    }
+  }
   if (!netStatus.isOnline) {
     const cached = await getCachedSession(mode, true) ?? await getReserveSession(mode);
     if (cached && cached.items.length > 0) return cached;
@@ -520,10 +550,13 @@ export async function getSentenceReviewSession(
     backgroundPrefetch(mode);
     return cached;
   }
-  if (!netStatus.isOnline) {
+  if (networkUnavailable()) {
     const reserve = await getReserveSession(mode);
-    if (reserve && reserve.items.length > 0) return reserve;
-    throw new Error("No sessions available offline");
+    if (reserve && reserve.items.length > 0) {
+      backgroundPrefetch(mode);
+      return reserve;
+    }
+    if (!netStatus.isOnline) throw new Error("No sessions available offline");
   }
 
   try {

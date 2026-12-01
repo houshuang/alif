@@ -39,6 +39,7 @@ import {
   getWrapUpCards,
   getConfusionHelp,
   generateUuid,
+  networkUnavailable,
   logCardShown,
   suspendWord,
   BASE_URL,
@@ -1846,8 +1847,9 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   function maybeFireCheckpoint() {
     if (mode !== "reading" || !sentenceSession || sessionStopped) return;
     if (inWrapUp || checkpointFetchingRef.current) return;
-    // Offline the check cannot load; keep it queued rather than blank the screen.
-    if (!online) return;
+    // Offline, or a request just failed: the check cannot load. Keep it queued
+    // rather than blank the screen on every card.
+    if (!online || networkUnavailable()) return;
     const now = Date.now();
     const { queue, ready } = pickReadyRetest(retestQueueRef.current, now, lastCheckpointAtRef.current);
     retestQueueRef.current = queue;

@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL } from "./api";
+import { BASE_URL, noteNetworkResult } from "./api";
 import { syncEvents } from "./sync-events";
 import { invalidateDataCaches, updateCachedStoryStatus } from "./offline-store";
 
@@ -36,7 +36,10 @@ const SYNC_TIMEOUT_MS = 45_000;
 function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
-  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+  return fetch(url, { ...init, signal: controller.signal })
+    .then((res) => { noteNetworkResult(true); return res; },
+      (error) => { noteNetworkResult(false); throw error; })
+    .finally(() => clearTimeout(timer));
 }
 
 let queueLock: Promise<void> = Promise.resolve();
