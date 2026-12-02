@@ -19,13 +19,17 @@ import {
   getShownIntroLemmaIds,
   getReserveSession,
   countReserveCards,
+  resetOfflineMemory,
+  flushOfflineWrites,
 } from "../offline-store";
+import { storedJson, storedSessions } from "./offline-entries";
 
 const store = (AsyncStorage as any)._store;
 const REVIEWED_KEY = "@alif/reviewed/v2";
 
 beforeEach(async () => {
   for (const key of Object.keys(store)) delete store[key];
+  resetOfflineMemory();
   jest.clearAllMocks();
 });
 
@@ -33,6 +37,7 @@ describe("markReviewed / unmarkReviewed", () => {
   it("marks a sentence as reviewed", async () => {
     await markReviewed("sess-1", 10, 42, "reading");
 
+    await flushOfflineWrites();
     const raw = store[REVIEWED_KEY];
     const keys: string[] = JSON.parse(raw);
     expect(keys).toContain("reading:sentence:10");
@@ -43,7 +48,7 @@ describe("markReviewed / unmarkReviewed", () => {
   it("marks a word-only card as reviewed", async () => {
     await markReviewed("sess-1", null, 42, "reading");
 
-    const keys: string[] = JSON.parse(store[REVIEWED_KEY]);
+    const keys: string[] = await storedJson(REVIEWED_KEY);
     expect(keys).toContain("reading:word:42");
   });
 
@@ -53,7 +58,7 @@ describe("markReviewed / unmarkReviewed", () => {
 
     await unmarkReviewed("sess-1", 10, 42, "reading");
 
-    const keys: string[] = JSON.parse(store[REVIEWED_KEY]);
+    const keys: string[] = await storedJson(REVIEWED_KEY);
     expect(keys).not.toContain("reading:sentence:10");
     expect(keys).not.toContain("reading:10:42");
     expect(keys).not.toContain("sess-1:10:42");
@@ -66,12 +71,13 @@ describe("markReviewed / unmarkReviewed", () => {
     await unmarkReviewed("sess-1", 10, 42, "reading");
     await unmarkReviewed("sess-1", 10, 42, "reading");
 
-    const keys: string[] = JSON.parse(store[REVIEWED_KEY]);
+    const keys: string[] = await storedJson(REVIEWED_KEY);
     expect(keys).not.toContain("reading:10:42");
   });
 
   it("unmark on empty reviewed set does not error", async () => {
     await unmarkReviewed("sess-1", 10, 42, "reading");
+    await flushOfflineWrites();
     const raw = store[REVIEWED_KEY];
     const keys: string[] = JSON.parse(raw);
     expect(keys).toEqual([]);
@@ -230,10 +236,10 @@ describe("cacheSessions / getCachedSession", () => {
     for (let i = 1; i <= 40; i++) {
       await cacheSessions("reading", [makeSession(`flight-${i}`, [
         { sentence_id: i, primary_lemma_id: 1000 + i, words: [] },
-      ])]);
+      ])], false, true);
     }
 
-    const raw = JSON.parse(store["@alif/sessions/v2/reading"]);
+    const raw = await storedSessions();
     expect(raw).toHaveLength(40);
     expect(raw[0].session.session_id).toBe("flight-1");
     expect(raw[39].session.session_id).toBe("flight-40");
@@ -251,7 +257,7 @@ describe("cacheSessions / getCachedSession", () => {
       { sentence_id: 2, primary_lemma_id: 20, words: [] },
     ])]);
 
-    const raw = JSON.parse(store["@alif/sessions/v2/reading"]);
+    const raw = await storedSessions();
     expect(raw.map((entry: any) => entry.session.session_id)).toEqual([
       "flight-1",
       "background-later",
@@ -408,10 +414,10 @@ describe("durable active review queue", () => {
     total_due_words: 1, covered_due_words: 1, intro_candidates: [],
   });
   it("resumes an old one-card tail ahead of a newer download", async () => {
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now - 15 * 60 * 60 * 1000);
     await activateCachedSession("reading", session("unfinished", 1));
-    const entries = JSON.parse(store["@alif/sessions/v2/reading"]);
-    entries[0].cached_at = Date.now() - 15 * 60 * 60 * 1000;
-    store["@alif/sessions/v2/reading"] = JSON.stringify(entries);
+    clock.mockRestore();
     await cacheSessions("reading", [session("download", 2)]);
     expect((await getActiveCachedSession("reading"))?.session_id).toBe("unfinished");
     await markReviewed("unfinished", 1, 1, "reading");
@@ -421,7 +427,8 @@ describe("durable active review queue", () => {
     await activateCachedSession("reading", session("active", 1));
     await cacheSessions("reading", Array.from({length: 55}, (_, i) => session(`download-${i}`, i + 2)));
     expect((await getActiveCachedSession("reading"))?.session_id).toBe("active");
-    expect(JSON.parse(store["@alif/sessions/v2/reading"])).toHaveLength(50);
+    const ids = (await storedSessions()).map((e) => e.session.session_id);
+    expect(ids).toEqual(["active", "download-52", "download-53", "download-54"]);
   });
   it("dropping a tail clears its pointer without losing a concurrent download", async () => {
     await activateCachedSession("reading", session("done", 1));
@@ -446,9 +453,8 @@ describe("offline reserve cache", () => {
   it("is never evicted by ordinary downloads", async () => {
     await cacheSessions("reading", [mk("res", 1)], false, true);
     await cacheSessions("reading", Array.from({ length: 60 }, (_, i) => mk(`o${i}`, 100 + i)));
-    const ids = JSON.parse(store["@alif/sessions/v2/reading"]).map((e: any) => e.session.session_id);
-    expect(ids).toContain("res");
-    expect(ids).toHaveLength(50);
+    const ids = (await storedSessions()).map((e) => e.session.session_id);
+    expect(ids).toEqual(["res", "o57", "o58", "o59"]);
   });
 
   it("is hidden from ordinary lookups but resumes as the active queue", async () => {
@@ -466,5 +472,83 @@ describe("offline reserve cache", () => {
     expect(await countReserveCards("reading", 60_000)).toBe(2);
     await markReviewed("a", 1, 1, "reading");
     expect(await countReserveCards("reading", 60_000)).toBe(1);
+  });
+});
+
+describe("storage layout v3", () => {
+  const mk = (id: string, sid: number) => ({
+    session_id: id,
+    items: [{ sentence_id: sid, primary_lemma_id: sid, words: [] }],
+    total_due_words: 1, covered_due_words: 1, intro_candidates: [],
+  }) as any;
+
+  it("moves the single-value v2 cache to one record per queue, keeping active, reserve and the newest few", async () => {
+    const now = Date.now();
+    store["@alif/sessions/v2/reading"] = JSON.stringify([
+      { session: mk("active", 1), cached_at: now },
+      ...Array.from({ length: 30 }, (_, i) => ({ session: mk(`o${i}`, 100 + i), cached_at: now })),
+      { session: mk("res", 2), cached_at: now, reserve: true },
+    ]);
+    store["@alif/active-session/v1/reading"] = JSON.stringify("active");
+
+    expect((await getActiveCachedSession("reading"))?.session_id).toBe("active");
+    expect((await getReserveSession("reading"))?.session_id).toBe("res");
+    const ids = (await storedSessions()).map((e) => e.session.session_id);
+    expect(ids).toEqual(["active", "o27", "o28", "o29", "res"]);
+    expect(store["@alif/sessions/v2/reading"]).toBeUndefined();
+    expect(Object.keys(store).filter((k) => k.startsWith("@alif/session/v3/"))).toHaveLength(5);
+  });
+
+  it("serves a queue and marks a review from memory once loaded", async () => {
+    await cacheSessions("reading", [mk("a", 1), mk("b", 2)]);
+    await getCachedSession("reading");
+    await flushOfflineWrites();
+    (AsyncStorage.getItem as jest.Mock).mockClear();
+    (AsyncStorage.multiSet as jest.Mock).mockClear();
+
+    await markReviewed("b", 2, 2, "reading");
+    expect((await getCachedSession("reading"))?.session_id).toBe("a");
+    expect(AsyncStorage.getItem).not.toHaveBeenCalled();
+    expect(AsyncStorage.multiSet).not.toHaveBeenCalled();
+    // Written behind, once.
+    await flushOfflineWrites();
+    expect(AsyncStorage.multiSet).toHaveBeenCalledTimes(1);
+    expect(await storedJson(REVIEWED_KEY)).toContain("reading:sentence:2");
+  });
+
+  it("survives a restart: what was written is read back", async () => {
+    await activateCachedSession("reading", mk("a", 1));
+    await cacheSessions("reading", [mk("b", 2)], false, true);
+    await markReviewed("a", 1, 1, "reading");
+    await cacheWordLookup(7, { lemma_id: 7, gloss_en: "seven" } as any);
+    await flushOfflineWrites();
+    resetOfflineMemory();
+
+    expect(await getActiveCachedSession("reading")).toBeNull(); // its one card was reviewed
+    expect((await getReserveSession("reading"))?.session_id).toBe("b");
+    expect((await getCachedWordLookup(7))?.gloss_en).toBe("seven");
+  });
+
+  it("keeps word lookups as one record each and drops the old single-value cache", async () => {
+    store["@alif/word-lookups/v5"] = JSON.stringify({ 1: { data: { gloss_en: "old" }, cached_at: Date.now() } });
+    await cacheWordLookup(1, { lemma_id: 1, gloss_en: "one" } as any);
+    await cacheWordLookup(2, { lemma_id: 2, gloss_en: "two" } as any);
+    await flushOfflineWrites();
+    expect(store["@alif/word-lookups/v5"]).toBeUndefined();
+    expect(JSON.parse(store["@alif/word-lookup/v6/2"]).data.gloss_en).toBe("two");
+    expect(Object.keys(JSON.parse(store["@alif/word-lookups/v6"]))).toEqual(["1", "2"]);
+  });
+
+  it("deletes word lookups older than a week", async () => {
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now - 8 * 24 * 60 * 60 * 1000);
+    await cacheWordLookup(1, { lemma_id: 1, gloss_en: "old" } as any);
+    clock.mockReturnValue(now);
+    await cacheWordLookup(2, { lemma_id: 2, gloss_en: "new" } as any);
+    clock.mockRestore();
+    await flushOfflineWrites();
+    expect(store["@alif/word-lookup/v6/1"]).toBeUndefined();
+    expect(await getCachedWordLookup(1, true)).toBeNull();
+    expect((await getCachedWordLookup(2))?.gloss_en).toBe("new");
   });
 });

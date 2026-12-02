@@ -139,6 +139,9 @@ async function ride(kind: "off" | "dead", newScreen: boolean, seed: number): Pro
     };
 
     let ss = await load();
+    // The phone was put away once before the ride: the app went to the
+    // background, and the reserve is filled only then.
+    await timed(api.topUpOfflineReserve("reading"));
     outer: while (Date.now() - start < ONLINE_MS + LOSS_MS) {
       for (let i = 0; i < ss.items.length; i++) {
         if (lost() && signal === "up") setSignal(kind);

@@ -32,6 +32,7 @@ import {
   getTodayProgress,
   lookupReviewWord,
   prefetchSessions,
+  topUpOfflineReserve,
   warmSentences,
   getGrammarLesson,
   introduceGrammarFeature,
@@ -64,7 +65,8 @@ import {
 } from "../lib/types";
 import { posLabel, FormsRow, FormsStrip, GrammarRow, PlayButton } from "../lib/WordCardComponents";
 import { syncEvents } from "../lib/sync-events";
-import { dropCachedSession, getShownIntroLemmaIds, markIntroShown, getCachedGrammarLesson, activateCachedSession } from "../lib/offline-store";
+import { dropCachedSession, getShownIntroLemmaIds, markIntroShown, getCachedGrammarLesson, activateCachedSession, flushOfflineWrites } from "../lib/offline-store";
+import { markAnswered, recordLookupMs } from "../lib/perf-marks";
 import { flushQueue } from "../lib/sync-queue";
 import { useNetStatus } from "../lib/net-status";
 import ActionMenu from "../lib/review/ActionMenu";
@@ -731,6 +733,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     }
 
     if (target < sessionSlots.length) {
+      markAnswered();
       resetSentenceCardUi();
       checkpointBoundaryRef.current += 1;
       setCardIndex(target);
@@ -922,6 +925,12 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     const refresh = () => { prefetchSessions(mode).catch(() => {}); };
     const sub = AppState.addEventListener("change", state => {
       if (state === "active") refresh();
+      if (state === "background") {
+        // iOS may suspend the app any moment now: save first, then use the
+        // remaining seconds to fill the offline reserve.
+        flushOfflineWrites().catch(() => {});
+        topUpOfflineReserve(mode).catch(() => {});
+      }
     });
     const unsubscribe = syncEvents.on("online", refresh);
     return () => { sub.remove(); unsubscribe(); };
@@ -1240,7 +1249,9 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       addToTappedHistory(index, { surfaceForm: tappedSurface ?? "", lemmaId, result: null, markState: null, showMeaning: true, surfaceTranslit: wordTranslit });
 
       try {
+        const tapAt = Date.now();
         const result = await lookupReviewWord(lemmaId);
+        recordLookupMs(Date.now() - tapAt);
         if (lookupRequestRef.current !== requestId) return;
         setLookupResult(result);
         tappedCacheRef.current.set(index, { surfaceForm: tappedSurface ?? "", lemmaId, result, markState: null, showMeaning: true, surfaceTranslit: wordTranslit });
@@ -1381,7 +1392,9 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     });
 
     try {
+      const tapAt = Date.now();
       const result = await lookupReviewWord(lemmaId);
+      recordLookupMs(Date.now() - tapAt);
       if (lookupRequestRef.current !== requestId) return;
       setLookupResult(result);
       const knownSiblings = result.root_family.filter(
@@ -1632,41 +1645,39 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
 
     const clientReviewId = generateUuid();
 
-    try {
-      await submitSentenceReview({
-        sentence_id: item.sentence_id,
-        sentence_ids: passageSentenceIds(item),
-        primary_lemma_id: item.primary_lemma_id,
-        comprehension_signal: signal,
-        missed_lemma_ids: missedLemmaIds,
-        confused_lemma_ids: confusedLemmaIds.length > 0 ? confusedLemmaIds : undefined,
-        confusion_candidate_lemma_ids: hasConfusionCandidates ? confusionCandidateMap : undefined,
-        confusion_captures: Object.values(confusionCaptures).length > 0 ? Object.values(confusionCaptures) : undefined,
-        response_ms: responseMs,
-        reading_timing: readingTiming,
-        session_id: sentenceSession.session_id,
-        review_mode: mode,
-        audio_play_count: audioPlayCount,
-        lookup_count: lookupCount,
-        parent_card_type: isPassageCard(item) ? "passage" : "sentence",
-        rating2_prompt_shown_sentence_word_ids:
-          rating2PromptShownSentenceWordIds.size > 0
-            ? Array.from(rating2PromptShownSentenceWordIds)
-            : undefined,
-        failure_cause_prompt_shown_sentence_word_ids:
-          failureCausePromptShownSentenceWordIds.size > 0
-            ? Array.from(failureCausePromptShownSentenceWordIds)
-            : undefined,
-        word_evidence_protocol_version: mode === "reading"
-          ? WORD_REVIEW_EVIDENCE_PROTOCOL_VERSION
+    // Not awaited: the review is in memory and the upload queue at once;
+    // the next card must not wait for storage.
+    void submitSentenceReview({
+      sentence_id: item.sentence_id,
+      sentence_ids: passageSentenceIds(item),
+      primary_lemma_id: item.primary_lemma_id,
+      comprehension_signal: signal,
+      missed_lemma_ids: missedLemmaIds,
+      confused_lemma_ids: confusedLemmaIds.length > 0 ? confusedLemmaIds : undefined,
+      confusion_candidate_lemma_ids: hasConfusionCandidates ? confusionCandidateMap : undefined,
+      confusion_captures: Object.values(confusionCaptures).length > 0 ? Object.values(confusionCaptures) : undefined,
+      response_ms: responseMs,
+      reading_timing: readingTiming,
+      session_id: sentenceSession.session_id,
+      review_mode: mode,
+      audio_play_count: audioPlayCount,
+      lookup_count: lookupCount,
+      parent_card_type: isPassageCard(item) ? "passage" : "sentence",
+      rating2_prompt_shown_sentence_word_ids:
+        rating2PromptShownSentenceWordIds.size > 0
+          ? Array.from(rating2PromptShownSentenceWordIds)
           : undefined,
-        word_review_evidence: wordReviewEvidence.length > 0
-          ? wordReviewEvidence
+      failure_cause_prompt_shown_sentence_word_ids:
+        failureCausePromptShownSentenceWordIds.size > 0
+          ? Array.from(failureCausePromptShownSentenceWordIds)
           : undefined,
-      }, clientReviewId);
-    } catch (e) {
-      console.warn("sentence submit failed:", e);
-    }
+      word_evidence_protocol_version: mode === "reading"
+        ? WORD_REVIEW_EVIDENCE_PROTOCOL_VERSION
+        : undefined,
+      word_review_evidence: wordReviewEvidence.length > 0
+        ? wordReviewEvidence
+        : undefined,
+    }, clientReviewId).catch((e) => console.warn("sentence submit failed:", e));
 
     // Track seen lemma IDs for wrap-up
     setSeenLemmaIds(prev => {
@@ -1933,6 +1944,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
 
   async function handleSubmit(signal: ComprehensionSignal) {
     if (submittingReview) return;
+    markAnswered();
     checkpointBoundaryRef.current += 1;
     setSubmittingReview(true);
     try {
@@ -1992,6 +2004,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   }
 
   async function handleWrapUpAnswer(gotIt: boolean, capture?: ConfusionCaptureIn) {
+    markAnswered();
     const card = wrapUpCards[wrapUpIndex];
     wrapUpMixRequestRef.current += 1;
     setWrapUpMixOpen(false);
@@ -2008,26 +2021,24 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       followupQueueRef.current = followupQueueRef.current.filter(c => c.lemma_id !== card.lemma_id);
     }
     // A follow-up phrase is the word's scheduled review; the others are
-    // same-day word-card retries.
-    try {
-      await submitSentenceReview({
-        sentence_id: null,
-        primary_lemma_id: card.lemma_id,
-        comprehension_signal: gotIt ? "understood" : "no_idea",
-        missed_lemma_ids: gotIt ? [] : [card.lemma_id],
-        // A mix-up is a miss of this word that also names the other word.
-        confusion_captures: !gotIt && capture ? [capture] : undefined,
-        response_ms: Date.now() - showTime.current,
-        session_id: sentenceSession?.session_id ?? generateUuid(),
-        review_mode: isFollowup ? "fragment" : "quiz",
-        fragment_id: card.fragment?.id,
-        parent_card_type: isFollowup
-          ? "followup_fragment"
-          : wrapUpVariant === "checkpoint" && card.fragment
-            ? "checkpoint_fragment"
-            : wrapUpVariant,
-      });
-    } catch {}
+    // same-day word-card retries. Not awaited, like sentence reviews.
+    void submitSentenceReview({
+      sentence_id: null,
+      primary_lemma_id: card.lemma_id,
+      comprehension_signal: gotIt ? "understood" : "no_idea",
+      missed_lemma_ids: gotIt ? [] : [card.lemma_id],
+      // A mix-up is a miss of this word that also names the other word.
+      confusion_captures: !gotIt && capture ? [capture] : undefined,
+      response_ms: Date.now() - showTime.current,
+      session_id: sentenceSession?.session_id ?? generateUuid(),
+      review_mode: isFollowup ? "fragment" : "quiz",
+      fragment_id: card.fragment?.id,
+      parent_card_type: isFollowup
+        ? "followup_fragment"
+        : wrapUpVariant === "checkpoint" && card.fragment
+          ? "checkpoint_fragment"
+          : wrapUpVariant,
+    }).catch(() => {});
 
     if (wrapUpIndex < wrapUpCards.length - 1) {
       setWrapUpIndex(wrapUpIndex + 1);
@@ -3026,7 +3037,9 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
                       setLookupLemmaId(w.lemma_id);
                       addToTappedHistory(i, { surfaceForm: w.surface_form, lemmaId: w.lemma_id, result: null, markState: null, showMeaning: true });
                       try {
+                        const tapAt = Date.now();
                         const result = await lookupReviewWord(w.lemma_id!);
+                        recordLookupMs(Date.now() - tapAt);
                         if (lookupRequestRef.current !== reqId) return;
                         setLookupResult(result);
                         tappedCacheRef.current.set(i, { surfaceForm: w.surface_form, lemmaId: w.lemma_id, result, markState: null, showMeaning: true });

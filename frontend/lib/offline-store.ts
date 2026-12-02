@@ -8,19 +8,30 @@ import type {
   GrammarLesson,
 } from "./types";
 
-const SESSION_CACHE_VERSION = 2;
-const WORD_LOOKUP_CACHE_VERSION = 5;
+const LEGACY_SESSION_CACHE_VERSION = 2;
 const WORD_LOOKUP_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+// Saved word details older than this are deleted; younger stale ones still
+// serve a tap when the server cannot be reached.
+const WORD_LOOKUP_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_WORD_LOOKUPS = 800;
 // Mirror the backend's temporary delivery suspension so sessions downloaded
 // before the switch cannot keep surfacing maintenance-passage cards offline.
 const MAINTENANCE_PASSAGE_REVIEW_ENABLED = false;
 
+// Storage layout (v3, 2026-12-02). Everything the review screen reads on a
+// card or a tap is held in memory; storage is written behind, in small
+// records. One large JSON value per cache (every downloaded queue in one key,
+// every word lookup in another) was decoded and rewritten on the UI thread on
+// every save and every tap, and AsyncStorage runs its operations one at a
+// time, so taps and card changes waited behind multi-megabyte writes.
 const KEYS = {
   grammarLesson: (key: string) => `@alif/grammar-lesson/v1/${key}`,
   activeSession: (mode: ReviewMode) => `@alif/active-session/v1/${mode}`,
-  sessions: (mode: ReviewMode) => `@alif/sessions/v${SESSION_CACHE_VERSION}/${mode}`,
+  sessionIndex: (mode: ReviewMode) => `@alif/sessions/v3/${mode}`,
+  sessionBody: (sessionId: string) => `${SESSION_BODY_PREFIX}${sessionId}`,
+  sessions: (mode: ReviewMode) => `@alif/sessions/v${LEGACY_SESSION_CACHE_VERSION}/${mode}`,
   legacySessions: (mode: ReviewMode) => `@alif/sessions/${mode}`,
-  reviewed: `@alif/reviewed/v${SESSION_CACHE_VERSION}`,
+  reviewed: `@alif/reviewed/v2`,
   legacyReviewed: "@alif/reviewed",
   shownIntros: "@alif/shown-intros",
   words: "@alif/words",
@@ -32,66 +43,217 @@ const KEYS = {
   storyLookups: (storyId: number) => `@alif/story-lookups/${storyId}`,
   stories: "@alif/stories",
   storyDetail: (id: number) => `@alif/story-detail/${id}`,
-  wordLookups: `@alif/word-lookups/v${WORD_LOOKUP_CACHE_VERSION}`,
+  wordLookupIndex: "@alif/word-lookups/v6",
+  wordLookup: (lemmaId: number | string) => `${WORD_LOOKUP_PREFIX}${lemmaId}`,
+  wordLookupsV5: "@alif/word-lookups/v5",
   wordLookupsLegacy: "@alif/word-lookups",
   lastSessionWords: "@alif/last-session-words",
 };
+const SESSION_BODY_PREFIX = "@alif/session/v3/";
+const WORD_LOOKUP_PREFIX = "@alif/word-lookup/v6/";
 
 // 24h: short enough that the server's Category 2 rescue card (7-day cooldown)
 // can re-fire when we want it to; long enough to cover any plausible session
 // resume window after the app is suspended/remounted.
 const SHOWN_INTRO_TTL_MS = 24 * 60 * 60 * 1000;
 
-// The explicit "Download for Offline" action requests 40 sessions. Keep some
-// headroom for the active session and normal background prefetches so a flight
-// download is not silently truncated as soon as another session is cached.
-const MAX_CACHED_SESSIONS = 50;
+// Ordinary queues: the one being practised, the one downloaded ahead, and a
+// little slack. The offline reserve and the "Download for Offline" queues are
+// kept separately and are never evicted by ordinary downloads.
+const MAX_ORDINARY_SESSIONS = 4;
 const SESSION_STALENESS_MS = 30 * 60 * 1000; // 30 minutes
 
-interface CachedSessionEntry {
-  session: SentenceReviewSession;
-  cached_at: number; // Date.now() timestamp
-  // Offline reserve: downloaded together, so they repeat the same due words.
-  // Served only when no ordinary queue is left and the server is unreachable.
-  reserve?: boolean;
-}
+// --- Write-behind persistence --------------------------------------------
+// Callers change memory and return; the value is serialized once, shortly
+// afterwards, however many changes arrived meanwhile.
 
-let sessionCacheLock: Promise<void> = Promise.resolve();
+const WRITE_DELAY_MS = 400;
+type PendingWrite = () => unknown; // undefined = remove the key
+const pendingWrites = new Map<string, PendingWrite>();
+let writeTimer: ReturnType<typeof setTimeout> | null = null;
+let writeChain: Promise<void> = Promise.resolve();
 
-async function withSessionCacheLock<T>(fn: () => Promise<T>): Promise<T> {
-  const previous = sessionCacheLock;
-  let release!: () => void;
-  sessionCacheLock = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await previous;
-  try {
-    return await fn();
-  } finally {
-    release();
+function scheduleWrite(key: string, value: PendingWrite): void {
+  pendingWrites.set(key, value);
+  if (writeTimer == null) {
+    writeTimer = setTimeout(() => {
+      writeTimer = null;
+      void flushOfflineWrites();
+    }, WRITE_DELAY_MS);
   }
 }
 
-function normalizeSessionEntries(
-  raw: CachedSessionEntry[] | SentenceReviewSession[]
-): CachedSessionEntry[] {
-  return raw.map((item: any) => {
-    const entry = item.session
-      ? (item as CachedSessionEntry)
-      : { session: item as SentenceReviewSession, cached_at: 0 };
-    if (MAINTENANCE_PASSAGE_REVIEW_ENABLED) return entry;
-    return {
-      ...entry,
-      session: {
-        ...entry.session,
-        items: entry.session.items.filter((sessionItem) =>
-          sessionItem.card_type !== "passage"
-          && (sessionItem.passage_sentences?.length ?? 0) <= 1
-          && (sessionItem.sentence_ids?.length ?? 0) <= 1
-        ),
-      },
-    };
+/** Write every pending change now (app going to the background, tests). */
+export function flushOfflineWrites(): Promise<void> {
+  if (writeTimer != null) {
+    clearTimeout(writeTimer);
+    writeTimer = null;
+  }
+  const batch = Array.from(pendingWrites.entries());
+  pendingWrites.clear();
+  writeChain = writeChain.then(async () => {
+    if (batch.length === 0) return;
+    const sets: [string, string][] = [];
+    const removes: string[] = [];
+    for (const [key, value] of batch) {
+      const v = value();
+      if (v === undefined) removes.push(key);
+      else sets.push([key, JSON.stringify(v)]);
+    }
+    try {
+      if (sets.length > 0) await AsyncStorage.multiSet(sets);
+      if (removes.length > 0) await AsyncStorage.multiRemove(removes);
+    } catch (e) {
+      console.warn("offline-store write failed:", e);
+    }
   });
+  return writeChain;
+}
+
+// --- Downloaded review queues ----------------------------------------------
+
+/** What the session index needs to know about one card without its body. */
+type ItemKey = [sentenceIds: (number | null)[], primaryLemmaId: number];
+
+interface SessionMeta {
+  id: string;
+  cached_at: number; // Date.now() timestamp
+  // Offline reserve and "Download for Offline" queues. Served only when no
+  // ordinary queue is left and the server is unreachable.
+  reserve?: boolean;
+  items: ItemKey[];
+}
+
+interface ModeCache {
+  metas: SessionMeta[]; // oldest first
+  bodies: Map<string, SentenceReviewSession>;
+}
+
+interface LegacySessionEntry {
+  session: SentenceReviewSession;
+  cached_at: number;
+  reserve?: boolean;
+}
+
+const modeCaches = new Map<ReviewMode, Promise<ModeCache>>();
+const activeIds = new Map<ReviewMode, Promise<string | null>>();
+
+function filterSession(session: SentenceReviewSession): SentenceReviewSession {
+  if (MAINTENANCE_PASSAGE_REVIEW_ENABLED) return session;
+  return {
+    ...session,
+    items: session.items.filter((sessionItem) =>
+      sessionItem.card_type !== "passage"
+      && (sessionItem.passage_sentences?.length ?? 0) <= 1
+      && (sessionItem.sentence_ids?.length ?? 0) <= 1
+    ),
+  };
+}
+
+function metaFor(session: SentenceReviewSession, cachedAt: number, reserve: boolean): SessionMeta {
+  const meta: SessionMeta = {
+    id: session.session_id,
+    cached_at: cachedAt,
+    items: session.items.map((item) => [itemSentenceIds(item), item.primary_lemma_id]),
+  };
+  if (reserve) meta.reserve = true;
+  return meta;
+}
+
+function persistIndex(mode: ReviewMode, cache: ModeCache): void {
+  scheduleWrite(KEYS.sessionIndex(mode), () => cache.metas);
+}
+
+function loadModeCache(mode: ReviewMode): Promise<ModeCache> {
+  let pending = modeCaches.get(mode);
+  if (!pending) {
+    pending = readModeCache(mode);
+    modeCaches.set(mode, pending);
+  }
+  return pending;
+}
+
+async function readModeCache(mode: ReviewMode): Promise<ModeCache> {
+  const metas = await getJson<SessionMeta[]>(KEYS.sessionIndex(mode));
+  if (metas) return { metas, bodies: new Map() };
+  return migrateLegacySessions(mode);
+}
+
+/** One-time move from the single-value v2 cache to an index plus one record per queue. */
+async function migrateLegacySessions(mode: ReviewMode): Promise<ModeCache> {
+  const cache: ModeCache = { metas: [], bodies: new Map() };
+  const raw = await getJson<LegacySessionEntry[] | SentenceReviewSession[]>(KEYS.sessions(mode));
+  if (!raw || raw.length === 0) return cache;
+  const activeId = await getActiveId(mode);
+  const entries: LegacySessionEntry[] = raw.map((item: any) =>
+    item.session ? item : { session: item, cached_at: 0 });
+  for (const entry of entries) {
+    const session = filterSession(entry.session);
+    cache.metas.push(metaFor(session, entry.cached_at, !!entry.reserve));
+    cache.bodies.set(session.session_id, session);
+  }
+  evictOrdinary(cache, activeId);
+  for (const meta of cache.metas) {
+    const body = cache.bodies.get(meta.id);
+    scheduleWrite(KEYS.sessionBody(meta.id), () => body);
+  }
+  persistIndex(mode, cache);
+  scheduleWrite(KEYS.sessions(mode), () => undefined);
+  return cache;
+}
+
+/** Keep the active queue, the reserve and the newest few ordinary queues. */
+function evictOrdinary(cache: ModeCache, activeId: string | null): string[] {
+  const ordinary = cache.metas.filter((m) => !m.reserve && m.id !== activeId);
+  const evicted = ordinary.slice(0, Math.max(0, ordinary.length - MAX_ORDINARY_SESSIONS + 1))
+    .map((m) => m.id);
+  if (evicted.length === 0) return [];
+  const gone = new Set(evicted);
+  cache.metas = cache.metas.filter((m) => !gone.has(m.id));
+  for (const id of evicted) cache.bodies.delete(id);
+  return evicted;
+}
+
+async function loadBody(cache: ModeCache, meta: SessionMeta): Promise<SentenceReviewSession | null> {
+  const loaded = cache.bodies.get(meta.id);
+  if (loaded) return loaded;
+  const body = await getJson<SentenceReviewSession>(KEYS.sessionBody(meta.id));
+  if (!body) return null;
+  const session = filterSession(body);
+  cache.bodies.set(meta.id, session);
+  return session;
+}
+
+function getActiveId(mode: ReviewMode): Promise<string | null> {
+  let pending = activeIds.get(mode);
+  if (!pending) {
+    pending = getJson<string>(KEYS.activeSession(mode));
+    activeIds.set(mode, pending);
+  }
+  return pending;
+}
+
+function setActiveId(mode: ReviewMode, id: string | null): void {
+  activeIds.set(mode, Promise.resolve(id));
+  scheduleWrite(KEYS.activeSession(mode), () => id ?? undefined);
+}
+
+function itemReviewed(
+  mode: ReviewMode,
+  sessionId: string,
+  [sentenceIds, primaryLemmaId]: ItemKey,
+  reviewed: Set<string>,
+): boolean {
+  return sentenceIds.some((sentenceId) =>
+    (sentenceId != null && reviewed.has(sentenceReviewKey(mode, sentenceId)))
+    || reviewed.has(reviewKey(mode, sentenceId, primaryLemmaId))
+    || reviewed.has(legacyReviewKey(sessionId, sentenceId, primaryLemmaId)));
+}
+
+function remainingCount(mode: ReviewMode, meta: SessionMeta, reviewed: Set<string>): number {
+  let n = 0;
+  for (const key of meta.items) if (!itemReviewed(mode, meta.id, key, reviewed)) n++;
+  return n;
 }
 
 function remainingItems(
@@ -99,15 +261,8 @@ function remainingItems(
   session: SentenceReviewSession,
   reviewed: Set<string>,
 ) {
-  return session.items.filter(
-    (item) => !itemSentenceIds(item).some((sentenceId) => {
-      const sentenceAlreadyReviewed = sentenceId != null
-        && reviewed.has(sentenceReviewKey(mode, sentenceId));
-      return sentenceAlreadyReviewed
-        || reviewed.has(reviewKey(mode, sentenceId, item.primary_lemma_id))
-        || reviewed.has(legacyReviewKey(session.session_id, sentenceId, item.primary_lemma_id));
-    })
-  );
+  return session.items.filter((item) =>
+    !itemReviewed(mode, session.session_id, [itemSentenceIds(item), item.primary_lemma_id], reviewed));
 }
 
 function reviewKey(
@@ -169,34 +324,23 @@ export async function cacheSessions(
   activate: boolean = false,
   reserve: boolean = false,
 ): Promise<void> {
-  await withSessionCacheLock(async () => {
-    const key = KEYS.sessions(mode);
-    const existing = normalizeSessionEntries(
-      (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(key)) ?? []
-    );
-    const existingIds = new Set(existing.map((e) => e.session.session_id));
-    const now = Date.now();
-    const newEntries: CachedSessionEntry[] = sessions
-      .filter((s) => !existingIds.has(s.session_id))
-      .map((s) => (reserve ? { session: s, cached_at: now, reserve: true } : { session: s, cached_at: now }));
-    // Staleness controls whether an ONLINE load may consume a session; it must
-    // not erase durable offline material. Previously, any later cache write
-    // deleted every downloaded session older than 30 minutes, which could
-    // reduce a pre-flight download to a single background-prefetched session.
-    const activeId = activate ? sessions[0]?.session_id : await getJson<string>(KEYS.activeSession(mode));
-    const all = [...existing, ...newEntries];
-    // The active queue and the offline reserve are never evicted; ordinary
-    // downloads that were never consumed age out first.
-    const kept = all.filter(e => e.reserve || e.session.session_id === activeId);
-    const ordinary = all.filter(e => !kept.includes(e));
-    const room = Math.max(0, MAX_CACHED_SESSIONS - kept.length);
-    const survivors = new Set([...kept, ...(room > 0 ? ordinary.slice(-room) : [])]);
-    const active = all.find(e => e.session.session_id === activeId);
-    const ordered = all.filter(e => survivors.has(e) && e !== active);
-    const combined = active ? [active, ...ordered] : ordered;
-    await setJson(key, combined);
-    if (activate && activeId) await setJson(KEYS.activeSession(mode), activeId);
-  });
+  const cache = await loadModeCache(mode);
+  const existingIds = new Set(cache.metas.map((m) => m.id));
+  const now = Date.now();
+  for (const raw of sessions) {
+    if (existingIds.has(raw.session_id)) continue;
+    const session = filterSession(raw);
+    cache.metas.push(metaFor(session, now, reserve));
+    cache.bodies.set(session.session_id, session);
+    scheduleWrite(KEYS.sessionBody(session.session_id), () => session);
+  }
+  if (activate && sessions[0]) setActiveId(mode, sessions[0].session_id);
+  // Staleness controls whether an ONLINE load may consume a session; it must
+  // not erase durable offline material, so only the count bounds the cache.
+  for (const id of evictOrdinary(cache, await getActiveId(mode))) {
+    scheduleWrite(KEYS.sessionBody(id), () => undefined);
+  }
+  persistIndex(mode, cache);
 }
 
 export async function getCachedSession(
@@ -206,29 +350,28 @@ export async function getCachedSession(
   sessionId?: string,
   reserveOnly: boolean = false,
 ): Promise<SentenceReviewSession | null> {
-  const key = KEYS.sessions(mode);
-  const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(key)) ?? [];
-  const reviewed = await getReviewedSet();
-  const shownIntros = await getShownIntroLemmaIds();
+  const cache = await loadModeCache(mode);
+  const reviewed = await loadReviewed();
   const now = Date.now();
-
-  const entries = normalizeSessionEntries(raw);
 
   // Prefer the newest cached session. Older partial sessions are often
   // abandoned tails after the user manually wrapped up.
-  for (const entry of [...entries].reverse()) {
-    if (sessionId && entry.session.session_id !== sessionId) continue;
-    if (!sessionId && !!entry.reserve !== reserveOnly) continue;
+  for (const meta of [...cache.metas].reverse()) {
+    if (sessionId && meta.id !== sessionId) continue;
+    if (!sessionId && !!meta.reserve !== reserveOnly) continue;
     // Skip stale sessions (> 30 min old) unless explicitly allowed (e.g. offline)
-    if (!allowStale && entry.cached_at > 0 && now - entry.cached_at > SESSION_STALENESS_MS) {
+    if (!allowStale && meta.cached_at > 0 && now - meta.cached_at > SESSION_STALENESS_MS) {
       continue;
     }
+    if (remainingCount(mode, meta, reviewed) < minRemaining) continue;
 
-    const session = entry.session;
+    const session = await loadBody(cache, meta);
+    if (!session) continue;
     const remaining = remainingItems(mode, session, reviewed);
     if (remaining.length >= minRemaining) {
       // Strip intros the user already dismissed (24h window). Otherwise a
       // session resumed after iOS suspend/restart will replay them.
+      const shownIntros = await getShownIntroLemmaIds();
       const filteredIntros = (session.experiment_intro_cards ?? []).filter(
         (c) => !shownIntros.has(c.lemma_id),
       );
@@ -254,41 +397,44 @@ export async function getReserveSession(mode: ReviewMode): Promise<SentenceRevie
  * (a reserve queue that is being practised no longer counts as reserve).
  */
 export async function countReserveCards(mode: ReviewMode, maxAgeMs: number): Promise<number> {
-  const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(KEYS.sessions(mode))) ?? [];
-  const activeId = await getJson<string>(KEYS.activeSession(mode));
-  const reviewed = await getReviewedSet();
+  const cache = await loadModeCache(mode);
+  const activeId = await getActiveId(mode);
+  const reviewed = await loadReviewed();
   const now = Date.now();
   let count = 0;
-  for (const entry of normalizeSessionEntries(raw)) {
-    if (!entry.reserve || entry.session.session_id === activeId) continue;
-    if (now - entry.cached_at > maxAgeMs) continue;
-    count += remainingItems(mode, entry.session, reviewed).length;
+  for (const meta of cache.metas) {
+    if (!meta.reserve || meta.id === activeId) continue;
+    if (now - meta.cached_at > maxAgeMs) continue;
+    count += remainingCount(mode, meta, reviewed);
   }
   return count;
 }
 
 /** Drop reserve queues that are used up or older than maxAgeMs; never the active queue. */
 export async function pruneReserve(mode: ReviewMode, maxAgeMs: number): Promise<void> {
-  await withSessionCacheLock(async () => {
-    const key = KEYS.sessions(mode);
-    const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(key)) ?? [];
-    const activeId = await getJson<string>(KEYS.activeSession(mode));
-    const reviewed = await getReviewedSet();
-    const now = Date.now();
-    const entries = normalizeSessionEntries(raw);
-    const kept = entries.filter((e) =>
-      !e.reserve
-      || e.session.session_id === activeId
-      || (now - e.cached_at <= maxAgeMs && remainingItems(mode, e.session, reviewed).length > 0)
-    );
-    if (kept.length !== entries.length) await setJson(key, kept);
-  });
+  const cache = await loadModeCache(mode);
+  const activeId = await getActiveId(mode);
+  const reviewed = await loadReviewed();
+  const now = Date.now();
+  const dropped = cache.metas.filter((m) =>
+    m.reserve
+    && m.id !== activeId
+    && (now - m.cached_at > maxAgeMs || remainingCount(mode, m, reviewed) === 0)
+  );
+  if (dropped.length === 0) return;
+  const gone = new Set(dropped.map((m) => m.id));
+  cache.metas = cache.metas.filter((m) => !gone.has(m.id));
+  for (const id of gone) {
+    cache.bodies.delete(id);
+    scheduleWrite(KEYS.sessionBody(id), () => undefined);
+  }
+  persistIndex(mode, cache);
 }
 
 // A durable pointer distinguishes the learner's queue from speculative downloads.
 // Keep the original session identity; reviewed tracking supplies the remaining tail.
 export async function getActiveCachedSession(mode: ReviewMode): Promise<SentenceReviewSession | null> {
-  const id = await getJson<string>(KEYS.activeSession(mode));
+  const id = await getActiveId(mode);
   return id ? getCachedSession(mode, true, 1, id) : null;
 }
 
@@ -300,33 +446,49 @@ export async function dropCachedSession(
   mode: ReviewMode,
   sessionId: string,
 ): Promise<void> {
-  await withSessionCacheLock(async () => {
-    const key = KEYS.sessions(mode);
-    const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(key)) ?? [];
-    const entries = normalizeSessionEntries(raw);
-    const filtered = entries.filter((e) => e.session.session_id !== sessionId);
-    await setJson(key, filtered);
-    if (await getJson<string>(KEYS.activeSession(mode)) === sessionId) {
-      await AsyncStorage.removeItem(KEYS.activeSession(mode));
-    }
-  });
+  const cache = await loadModeCache(mode);
+  cache.metas = cache.metas.filter((m) => m.id !== sessionId);
+  cache.bodies.delete(sessionId);
+  scheduleWrite(KEYS.sessionBody(sessionId), () => undefined);
+  persistIndex(mode, cache);
+  if (await getActiveId(mode) === sessionId) setActiveId(mode, null);
 }
 
+/**
+ * Sentence ids in downloaded queues, so a new download brings different
+ * sentences. Ordinary downloads skip only ordinary queues: the reserve is not
+ * being practised, so its sentences should not push better ones out.
+ */
 export async function getCachedSentenceIds(
-  mode: ReviewMode
+  mode: ReviewMode,
+  includeReserve: boolean = true,
 ): Promise<Set<number>> {
-  const key = KEYS.sessions(mode);
-  const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(key)) ?? [];
-  const entries = normalizeSessionEntries(raw);
+  const cache = await loadModeCache(mode);
   const ids = new Set<number>();
-  for (const entry of entries) {
-    for (const item of entry.session.items) {
-      for (const sentenceId of itemSentenceIds(item)) {
+  for (const meta of cache.metas) {
+    if (meta.reserve && !includeReserve) continue;
+    for (const [sentenceIds] of meta.items) {
+      for (const sentenceId of sentenceIds) {
         if (sentenceId != null) ids.add(sentenceId);
       }
     }
   }
   return ids;
+}
+
+// --- Reviewed cards ----------------------------------------------------------
+
+let reviewedCache: Promise<Set<string>> | null = null;
+
+function loadReviewed(): Promise<Set<string>> {
+  if (!reviewedCache) {
+    reviewedCache = getJson<string[]>(KEYS.reviewed).then((arr) => new Set(arr ?? []));
+  }
+  return reviewedCache;
+}
+
+function persistReviewed(reviewed: Set<string>): void {
+  scheduleWrite(KEYS.reviewed, () => Array.from(reviewed));
 }
 
 export async function markReviewed(
@@ -336,19 +498,14 @@ export async function markReviewed(
   mode: ReviewMode = "reading",
   sentenceIds?: number[]
 ): Promise<void> {
-  const reviewed = await getReviewedSet();
+  const reviewed = await loadReviewed();
   const ids = sentenceIds?.length ? sentenceIds : [sentenceId];
   for (const id of ids) {
     if (id != null) reviewed.add(sentenceReviewKey(mode, id));
     reviewed.add(reviewKey(mode, id, lemmaId));
     reviewed.add(legacyReviewKey(sessionId, id, lemmaId));
   }
-  await setJson(KEYS.reviewed, Array.from(reviewed));
-}
-
-async function getReviewedSet(): Promise<Set<string>> {
-  const arr = (await getJson<string[]>(KEYS.reviewed)) ?? [];
-  return new Set(arr);
+  persistReviewed(reviewed);
 }
 
 // --- Shown intro tracking -----------------------------------------------
@@ -359,31 +516,31 @@ async function getReviewedSet(): Promise<Set<string>> {
 // acked lemmas. Server filters once `experiment_intro_shown_at` is set, but
 // only on FRESH responses — cached responses bypass that filter entirely.
 
+let shownIntroCache: Promise<Map<number, number>> | null = null;
+
+function loadShownIntroMap(): Promise<Map<number, number>> {
+  if (!shownIntroCache) {
+    shownIntroCache = getJson<[number, number][]>(KEYS.shownIntros)
+      .then((raw) => new Map(raw ?? []));
+  }
+  return shownIntroCache;
+}
+
 export async function markIntroShown(lemmaId: number): Promise<void> {
-  const map = await getShownIntroMap();
+  const map = await loadShownIntroMap();
   map.set(lemmaId, Date.now());
-  await persistShownIntroMap(map);
+  scheduleWrite(KEYS.shownIntros, () => {
+    const cutoff = Date.now() - SHOWN_INTRO_TTL_MS;
+    return Array.from(map.entries()).filter(([, ts]) => ts >= cutoff);
+  });
 }
 
 export async function getShownIntroLemmaIds(): Promise<Set<number>> {
-  const map = await getShownIntroMap();
-  return new Set(map.keys());
-}
-
-async function getShownIntroMap(): Promise<Map<number, number>> {
-  const raw = (await getJson<[number, number][]>(KEYS.shownIntros)) ?? [];
+  const map = await loadShownIntroMap();
   const cutoff = Date.now() - SHOWN_INTRO_TTL_MS;
-  const map = new Map<number, number>();
-  for (const [lid, ts] of raw) {
-    if (ts >= cutoff) map.set(lid, ts);
-  }
-  return map;
-}
-
-async function persistShownIntroMap(map: Map<number, number>): Promise<void> {
-  const cutoff = Date.now() - SHOWN_INTRO_TTL_MS;
-  const arr = Array.from(map.entries()).filter(([, ts]) => ts >= cutoff);
-  await setJson(KEYS.shownIntros, arr);
+  const ids = new Set<number>();
+  for (const [lid, ts] of map) if (ts >= cutoff) ids.add(lid);
+  return ids;
 }
 
 export async function unmarkReviewed(
@@ -393,55 +550,71 @@ export async function unmarkReviewed(
   mode: ReviewMode = "reading",
   sentenceIds?: number[]
 ): Promise<void> {
-  const reviewed = await getReviewedSet();
+  const reviewed = await loadReviewed();
   const ids = sentenceIds?.length ? sentenceIds : [sentenceId];
   for (const id of ids) {
     if (id != null) reviewed.delete(sentenceReviewKey(mode, id));
     reviewed.delete(reviewKey(mode, id, lemmaId));
     reviewed.delete(legacyReviewKey(sessionId, id, lemmaId));
   }
-  await setJson(KEYS.reviewed, Array.from(reviewed));
+  persistReviewed(reviewed);
 }
 
 const REVIEWED_MAX_SIZE = 1000;
 
 export async function pruneReviewedSet(): Promise<void> {
-  const reviewed = await getReviewedSet();
+  const reviewed = await loadReviewed();
   if (reviewed.size <= REVIEWED_MAX_SIZE) return;
 
   // Collect all valid keys from cached sessions across all modes
   const validKeys = new Set<string>();
   for (const mode of ["reading", "listening", "quiz"] as ReviewMode[]) {
-    const key = KEYS.sessions(mode);
-    const raw = (await getJson<CachedSessionEntry[] | SentenceReviewSession[]>(key)) ?? [];
-    const entries = normalizeSessionEntries(raw);
-    for (const entry of entries) {
-      const session = entry.session;
-      for (const item of session.items) {
-        for (const sentenceId of itemSentenceIds(item)) {
+    const cache = await loadModeCache(mode);
+    for (const meta of cache.metas) {
+      for (const [sentenceIds, primaryLemmaId] of meta.items) {
+        for (const sentenceId of sentenceIds) {
           if (sentenceId != null) {
             validKeys.add(sentenceReviewKey(mode, sentenceId));
           }
-          validKeys.add(reviewKey(mode, sentenceId, item.primary_lemma_id));
-          validKeys.add(legacyReviewKey(session.session_id, sentenceId, item.primary_lemma_id));
+          validKeys.add(reviewKey(mode, sentenceId, primaryLemmaId));
+          validKeys.add(legacyReviewKey(meta.id, sentenceId, primaryLemmaId));
         }
       }
     }
   }
 
-  // Keep only keys that match cached sessions
-  const pruned = new Set<string>();
-  for (const k of reviewed) {
-    if (validKeys.has(k)) pruned.add(k);
+  // Keep only keys that match cached sessions (same Set, so pending readers agree)
+  for (const k of Array.from(reviewed)) {
+    if (!validKeys.has(k)) reviewed.delete(k);
   }
-  await setJson(KEYS.reviewed, Array.from(pruned));
+  persistReviewed(reviewed);
+}
+
+/** Forget everything held in memory (tests, and after clearing storage). */
+export function resetOfflineMemory(): void {
+  if (writeTimer != null) clearTimeout(writeTimer);
+  writeTimer = null;
+  pendingWrites.clear();
+  modeCaches.clear();
+  activeIds.clear();
+  reviewedCache = null;
+  shownIntroCache = null;
+  wordLookupMemory.clear();
+  wordLookupIndexCache = null;
 }
 
 export async function invalidateSessions(): Promise<void> {
+  await flushOfflineWrites();
+  resetOfflineMemory();
+  const allKeys = await AsyncStorage.getAllKeys();
   await AsyncStorage.multiRemove([
+    ...allKeys.filter((k) => k.startsWith(SESSION_BODY_PREFIX) || k.startsWith(WORD_LOOKUP_PREFIX)),
     KEYS.activeSession("reading"),
     KEYS.activeSession("listening"),
     KEYS.activeSession("quiz"),
+    KEYS.sessionIndex("reading"),
+    KEYS.sessionIndex("listening"),
+    KEYS.sessionIndex("quiz"),
     KEYS.sessions("reading"),
     KEYS.sessions("listening"),
     KEYS.sessions("quiz"),
@@ -453,7 +626,8 @@ export async function invalidateSessions(): Promise<void> {
     KEYS.words,
     KEYS.stats,
     KEYS.analytics,
-    KEYS.wordLookups,
+    KEYS.wordLookupIndex,
+    KEYS.wordLookupsV5,
     KEYS.wordLookupsLegacy,
   ]);
 }
@@ -547,39 +721,88 @@ export async function updateCachedStoryStatus(id: number, status: string): Promi
   }
 }
 
-// --- Word lookup cache (versioned + TTL) ---
+// --- Word lookup cache (one record per word, memory first) ---
+// A tap reads memory; a word not yet in memory costs one small read. The
+// index ({lemma_id: cached_at}) bounds the cache and lets old records go.
 
 interface CachedWordLookupEntry {
   data: WordLookupResult;
   cached_at: number;
 }
 
+const wordLookupMemory = new Map<number, CachedWordLookupEntry>();
+let wordLookupIndexCache: Promise<Map<number, number>> | null = null;
+
+function loadWordLookupIndex(): Promise<Map<number, number>> {
+  if (!wordLookupIndexCache) {
+    wordLookupIndexCache = (async () => {
+      const raw = await getJson<Record<string, number>>(KEYS.wordLookupIndex);
+      const index = new Map<number, number>();
+      for (const [id, at] of Object.entries(raw ?? {})) index.set(Number(id), at);
+      // The single-value caches this replaces; their contents are re-fetched.
+      scheduleWrite(KEYS.wordLookupsV5, () => undefined);
+      scheduleWrite(KEYS.wordLookupsLegacy, () => undefined);
+      return index;
+    })();
+  }
+  return wordLookupIndexCache;
+}
+
+function storeWordLookups(index: Map<number, number>, lookups: [number, WordLookupResult][]): void {
+  const now = Date.now();
+  for (const [lemmaId, data] of lookups) {
+    const entry = { data, cached_at: now };
+    wordLookupMemory.set(lemmaId, entry);
+    index.set(lemmaId, now);
+    scheduleWrite(KEYS.wordLookup(lemmaId), () => entry);
+  }
+  // Drop the oldest beyond the age and count limits.
+  const cutoff = now - WORD_LOOKUP_KEEP_MS;
+  const byAge = Array.from(index.entries()).sort((a, b) => a[1] - b[1]);
+  const excess = byAge.length - MAX_WORD_LOOKUPS;
+  byAge.forEach(([id, at], i) => {
+    if (at < cutoff || i < excess) {
+      index.delete(id);
+      wordLookupMemory.delete(id);
+      scheduleWrite(KEYS.wordLookup(id), () => undefined);
+    }
+  });
+  scheduleWrite(KEYS.wordLookupIndex, () => Object.fromEntries(index));
+}
+
 export async function cacheWordLookup(lemmaId: number, data: WordLookupResult): Promise<void> {
-  const map = (await getJson<Record<string, CachedWordLookupEntry>>(KEYS.wordLookups)) ?? {};
-  map[String(lemmaId)] = { data, cached_at: Date.now() };
-  await setJson(KEYS.wordLookups, map);
+  storeWordLookups(await loadWordLookupIndex(), [[lemmaId, data]]);
+}
+
+export async function cacheWordLookupBatch(lookups: Record<number, WordLookupResult>): Promise<void> {
+  storeWordLookups(
+    await loadWordLookupIndex(),
+    Object.entries(lookups).map(([id, data]) => [Number(id), data]),
+  );
+}
+
+/** Whether the word has a saved lookup younger than the TTL (no record read). */
+export async function hasFreshWordLookup(lemmaId: number): Promise<boolean> {
+  const at = (await loadWordLookupIndex()).get(lemmaId);
+  return at !== undefined && Date.now() - at <= WORD_LOOKUP_TTL_MS;
 }
 
 export async function getCachedWordLookup(
   lemmaId: number,
   allowStale: boolean = false,
 ): Promise<WordLookupResult | null> {
-  const map = (await getJson<Record<string, CachedWordLookupEntry>>(KEYS.wordLookups)) ?? {};
-  const entry = map[String(lemmaId)];
-  if (!entry) return null;
+  let entry = wordLookupMemory.get(lemmaId);
+  if (!entry) {
+    const index = await loadWordLookupIndex();
+    if (!index.has(lemmaId)) return null;
+    entry = (await getJson<CachedWordLookupEntry>(KEYS.wordLookup(lemmaId))) ?? undefined;
+    if (!entry) return null;
+    wordLookupMemory.set(lemmaId, entry);
+  }
   if (!allowStale && Date.now() - entry.cached_at > WORD_LOOKUP_TTL_MS) {
     return null;
   }
   return entry.data;
-}
-
-export async function cacheWordLookupBatch(lookups: Record<number, WordLookupResult>): Promise<void> {
-  const map = (await getJson<Record<string, CachedWordLookupEntry>>(KEYS.wordLookups)) ?? {};
-  const now = Date.now();
-  for (const [id, data] of Object.entries(lookups)) {
-    map[id] = { data, cached_at: now };
-  }
-  await setJson(KEYS.wordLookups, map);
 }
 
 // --- Last session words (for recap) ---

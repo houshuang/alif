@@ -2688,6 +2688,10 @@ The shared letters ت-ر-ك confused the enrichment. Separate issue from decompo
 - [DONE] Clear Cache button in More screen: flushes sessions, word lookups, stats, analytics from AsyncStorage
 - [DONE] Server-side sync glitch detection: reject batches with >10 sub-500ms reviews from one session (prevents FSRS corruption from rapid-fire sync bugs, April 2026 incident)
 - [ ] Frontend debounce/guard against rapid-fire review submissions — server-side detection catches the symptom, but the root cause (a stuck gesture or auto-advance loop) is still possible
+- [DONE 2026-12-02] Memory-first offline store, small records, written behind; offline reserve filled only in the background (navigation lag fix, experiment-log 2026-12-02)
+- [ ] Trim `/api/review/next-sentences` payload (~137 KB per queue on 2026-12-02: experiment intro cards ~23 KB, follow-up fragment cards ~15 KB, ~5.5 KB of word data per card) — smaller queues download and store faster
+- [ ] Measure tap latency from the touch event's own timestamp rather than handler start, so JS-thread queueing before the handler shows up in `perf.lookup_ms`
+- [ ] Prefetch session build takes 2–2.5 s on prod (2026-12-02), above the <1 s `build_session()` target; profile it
 
 ### Deployment
 - [DONE] Backend: Hetzner Helsinki, direct docker-compose (Coolify removed — too complex for single-user app)

@@ -60,6 +60,7 @@ import {
   BookFrequencyWords,
 } from "./types";
 import { netStatus } from "./net-status";
+import { takePerfDetail } from "./perf-marks";
 import { syncEvents } from "./sync-events";
 import {
   invalidateSessions,
@@ -81,6 +82,8 @@ import {
   updateCachedStoryStatus,
   cacheWordLookup,
   getCachedWordLookup,
+  hasFreshWordLookup,
+  flushOfflineWrites,
   cacheWordLookupBatch,
   getCachedSentenceIds,
   markIntroShown,
@@ -586,7 +589,9 @@ export async function submitSentenceReview(
 ): Promise<{ word_results: WordReviewResult[]; clientReviewId: string }> {
   const clientReviewId = explicitClientReviewId || submission.client_review_id || generateUuid();
 
-  await enqueueReview("sentence", {
+  // Both start before either is awaited, so an undo issued right after this
+  // call is ordered after them (queue lock, in-memory reviewed set).
+  const queued = enqueueReview("sentence", {
     sentence_id: submission.sentence_id,
     sentence_ids: submission.sentence_ids,
     primary_lemma_id: submission.primary_lemma_id,
@@ -611,13 +616,14 @@ export async function submitSentenceReview(
     word_review_evidence: submission.word_review_evidence,
   }, clientReviewId);
 
-  await markReviewed(
+  const marked = markReviewed(
     submission.session_id,
     submission.sentence_id,
     submission.primary_lemma_id,
     submission.review_mode,
     submission.sentence_ids
   );
+  await Promise.all([queued, marked]);
 
   if (netStatus.isOnline) {
     flushQueue().catch((e) => console.warn("sync flush failed:", e));
@@ -659,9 +665,7 @@ export function prefetchSessions(mode: ReviewMode, force = false): Promise<void>
   if (!force && last !== undefined && Date.now() - last < PREFETCH_REFRESH_MS) return Promise.resolve();
   const job = (async () => {
     const fetched = await deepPrefetchSessions(mode, 1, undefined, false);
-    if (fetched === 0) return;
-    lastPrefetchedAt.set(mode, Date.now());
-    await topUpOfflineReserve(mode);
+    if (fetched > 0) lastPrefetchedAt.set(mode, Date.now());
   })().finally(() => { prefetchInFlight.delete(mode); });
   prefetchInFlight.set(mode, job);
   return job;
@@ -669,23 +673,39 @@ export function prefetchSessions(mode: ReviewMode, force = false): Promise<void>
 
 // Enough downloaded cards to keep practising through a long signal loss
 // (train, flight). Replaced every few hours so it follows what is due.
+// Filled only while the app is in the background (see topUpOfflineReserve
+// callers): downloading during practice made taps and card changes lag.
 export const OFFLINE_RESERVE_TARGET_CARDS = 30;
 export const OFFLINE_RESERVE_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 const OFFLINE_RESERVE_MAX_FETCHES = 5;
 
-/** Download reserve queues until it holds the target; old reserve goes only once replaced. */
-export async function topUpOfflineReserve(mode: ReviewMode): Promise<number> {
-  let fetched = 0;
-  for (let i = 0; i < OFFLINE_RESERVE_MAX_FETCHES; i++) {
-    if (!netStatus.isOnline) break;
-    if (await countReserveCards(mode, OFFLINE_RESERVE_MAX_AGE_MS) >= OFFLINE_RESERVE_TARGET_CARDS) break;
-    if (await deepPrefetchSessions(mode, 1, undefined, false, true) === 0) break;
-    fetched++;
-  }
-  if (await countReserveCards(mode, OFFLINE_RESERVE_MAX_AGE_MS) >= OFFLINE_RESERVE_TARGET_CARDS) {
-    await pruneReserve(mode, OFFLINE_RESERVE_MAX_AGE_MS);
-  }
-  return fetched;
+let reserveInFlight: Promise<number> | null = null;
+
+/**
+ * Download reserve queues until it holds the target; old reserve goes only
+ * once replaced. Each queue is written as soon as it arrives, because iOS may
+ * suspend the app at any moment while it is in the background. Reserve
+ * queues carry no word-detail downloads: offline, a tap shows the gloss,
+ * root and transliteration the queue already holds.
+ */
+export function topUpOfflineReserve(mode: ReviewMode): Promise<number> {
+  if (reserveInFlight) return reserveInFlight;
+  reserveInFlight = (async () => {
+    let fetched = 0;
+    for (let i = 0; i < OFFLINE_RESERVE_MAX_FETCHES; i++) {
+      if (!netStatus.isOnline) break;
+      if (await countReserveCards(mode, OFFLINE_RESERVE_MAX_AGE_MS) >= OFFLINE_RESERVE_TARGET_CARDS) break;
+      if (await deepPrefetchSessions(mode, 1, undefined, false, true) === 0) break;
+      await flushOfflineWrites();
+      fetched++;
+    }
+    if (await countReserveCards(mode, OFFLINE_RESERVE_MAX_AGE_MS) >= OFFLINE_RESERVE_TARGET_CARDS) {
+      await pruneReserve(mode, OFFLINE_RESERVE_MAX_AGE_MS);
+      await flushOfflineWrites();
+    }
+    return fetched;
+  })().finally(() => { reserveInFlight = null; });
+  return reserveInFlight;
 }
 
 export async function warmSentences(): Promise<void> {
@@ -702,7 +722,7 @@ export async function deepPrefetchSessions(
   reserve: boolean = false,
 ): Promise<number> {
   // Collect sentence IDs from already-cached sessions to get diverse results
-  const excludeIds = await getCachedSentenceIds(mode);
+  const excludeIds = await getCachedSentenceIds(mode, reserve);
   let fetched = 0;
 
   for (let i = 0; i < count; i++) {
@@ -720,7 +740,7 @@ export async function deepPrefetchSessions(
       const session = { ...data, session_id: data.session_id || generateSessionId() };
       await cacheSessions(mode, [session], false, reserve);
       if (waitForLookups) await prefetchWordLookupsForSession(session);
-      else prefetchWordLookupsForSession(session).catch(() => {});
+      else if (!reserve) prefetchWordLookupsForSession(session).catch(() => {});
 
       // Add new sentence IDs to exclusion set for next iteration
       for (const item of session.items) {
@@ -757,8 +777,7 @@ export async function prefetchWordLookupsForSession(
   for (let i = 0; i < ids.length; i += BATCH_SIZE) {
     const batch = ids.slice(i, i + BATCH_SIZE);
     const promises = batch.map(async (id) => {
-      const cached = await getCachedWordLookup(id);
-      if (cached) return;
+      if (await hasFreshWordLookup(id)) return;
       try {
         const result = await fetchApi<WordLookupResult>(`/api/review/word-lookup/${id}`);
         results[id] = result;
@@ -1155,6 +1174,7 @@ export interface CardShownPayload {
 /** Fire-and-forget: tell the backend the user is now seeing this card. */
 export function logCardShown(payload: CardShownPayload): void {
   if (!netStatus.isOnline) return;
+  const perf = takePerfDetail();
   // Window size and text scale, so a layout complaint can be checked against
   // the screen the learner actually had.
   let screen: { w: number; h: number; fs: number } | undefined;
@@ -1168,7 +1188,7 @@ export function logCardShown(payload: CardShownPayload): void {
   fetch(`${BASE_URL}/api/review/log-card-shown`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...payload, detail: { ...(payload.detail ?? {}), screen } }),
+    body: JSON.stringify({ ...payload, detail: { ...(payload.detail ?? {}), screen, ...(perf ? { perf } : {}) } }),
   }).catch(() => {});
 }
 
