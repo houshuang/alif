@@ -8,6 +8,10 @@ const AsyncStorage = {
   removeItem: jest.fn(async (key: string) => {
     delete store[key];
   }),
+  multiSet: jest.fn(async (pairs: [string, string][]) => {
+    for (const [key, value] of pairs) store[key] = value;
+  }),
+  getAllKeys: jest.fn(async () => Object.keys(store)),
   multiRemove: jest.fn(async (keys: string[]) => {
     for (const key of keys) delete store[key];
   }),

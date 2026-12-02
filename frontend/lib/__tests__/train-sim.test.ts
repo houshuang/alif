@@ -25,6 +25,7 @@ let nextSentence = 1;
 let nextSession = 1;
 const received = new Map<string, number>(); // client_review_id -> sentence
 let duplicates = 0;
+let sessionDownloads = 0;
 
 function ok(data: unknown) {
   return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(data), text: () => Promise.resolve("") });
@@ -32,6 +33,7 @@ function ok(data: unknown) {
 (global as any).fetch = jest.fn((url: string, init?: any) => {
   if (signal !== "up") return Promise.reject(new Error("Network request failed"));
   if (url.includes("/api/review/next-sentences")) {
+    sessionDownloads++;
     const items = Array.from({ length: 10 }, () => {
       const id = nextSentence++;
       return { sentence_id: id, primary_lemma_id: id, words: [] };
@@ -74,6 +76,9 @@ async function ride(lossAt: number, kind: "off" | "dead") {
     };
     let practised = 0, afterLoss = 0;
     let ss = await load();
+    // The phone was put away once before the ride: the app went to the
+    // background, and the reserve is filled only then.
+    await api.topUpOfflineReserve("reading");
     while (practised < 200) {
       for (let i = 0; i < ss.items.length; i++) {
         if (practised === lossAt) setSignal(kind);
@@ -85,7 +90,12 @@ async function ride(lossAt: number, kind: "off" | "dead") {
         practised++;
         if (signal !== "up") afterLoss++;
         // Near-end preload: index.tsx fires it when cardIndex >= totalCards - 3.
-        if (i === ss.items.length - 3) await api.prefetchSessions("reading", true).catch(() => {});
+        if (i === ss.items.length - 3) {
+          const before = sessionDownloads;
+          await api.prefetchSessions("reading", true).catch(() => {});
+          // During practice: at most the one queue ahead, never a burst.
+          expect(sessionDownloads - before).toBeLessThanOrEqual(1);
+        }
       }
       await os.dropCachedSession("reading", ss.session_id); // batch end
       try { ss = await load(); } catch { break; }           // "No sessions available offline"

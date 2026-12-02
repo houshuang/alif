@@ -38,6 +38,8 @@ import {
   flagContent,
   BASE_URL,
 } from "../api";
+import { resetOfflineMemory } from "../offline-store";
+import { storedJson, storedSessions } from "./offline-entries";
 
 // --- fetch mock ---
 
@@ -72,6 +74,7 @@ beforeEach(() => {
   jest.requireMock("../net-status").netStatus.isOnline = true;
   jest.clearAllMocks();
   noteNetworkResult(true);
+  resetOfflineMemory();
 });
 
 // ============================================================
@@ -225,7 +228,7 @@ describe("submitSentenceReview", () => {
     expect(entry.payload.comprehension_signal).toBe("understood");
 
     // Check marked as reviewed
-    const reviewed = JSON.parse(store[REVIEWED_KEY]);
+    const reviewed = await storedJson(REVIEWED_KEY);
     expect(reviewed.some((k: string) => k.includes("42"))).toBe(true);
   });
 
@@ -352,7 +355,7 @@ describe("undoSentenceReview", () => {
     expect(queue.some((e: any) => e.client_review_id === clientReviewId)).toBe(false);
 
     // Reviewed mark removed
-    const reviewed = JSON.parse(store[REVIEWED_KEY]);
+    const reviewed = await storedJson(REVIEWED_KEY);
     expect(reviewed.some((k: string) => k.includes("42"))).toBe(false);
 
     // Backend called
@@ -870,7 +873,7 @@ describe("instant review and background preparation", () => {
     expect(mockFetch.mock.calls[0][0]).toContain("exclude=41");
     finish(await mockJsonResponse(cached("prepared", 42)));
     await first;
-    expect(JSON.parse(store[SESSION_CACHE_KEY]).some((e: any) => e.session.session_id === "prepared")).toBe(true);
+    expect((await storedSessions()).some((e: any) => e.session.session_id === "prepared")).toBe(true);
   });
   it("times out a stalled preload and releases its single-flight slot", async () => {
     jest.useFakeTimers();
@@ -884,20 +887,20 @@ describe("instant review and background preparation", () => {
       mockFetch.mockReturnValueOnce(mockJsonResponse(cached("after-timeout", 61)));
       mockFetch.mockReturnValue(mockJsonResponse({ ...cached("empty", 0), items: [] }));
       await prefetchSessions("quiz", true);
-      // The preload, then one offline-reserve download (empty, so it stops).
-      expect(mockFetch).toHaveBeenCalledTimes(3);
+      // The preload only: the offline reserve is never filled during practice.
+      expect(mockFetch).toHaveBeenCalledTimes(2);
     } finally { jest.useRealTimers(); }
   });
   it("retries failed preparations without damaging saved content", async () => {
     store[SESSION_CACHE_KEY] = JSON.stringify([{session: cached("saved", 51), cached_at: Date.now()}]);
     mockFetch.mockRejectedValueOnce(new Error("Connection lost"));
     await prefetchSessions("reading", true);
-    expect(JSON.parse(store[SESSION_CACHE_KEY])[0].session.session_id).toBe("saved");
+    expect((await storedSessions())[0].session.session_id).toBe("saved");
     mockFetch.mockReturnValueOnce(mockJsonResponse(cached("retry", 52)));
     mockFetch.mockReturnValue(mockJsonResponse({ ...cached("empty", 0), items: [] }));
     await prefetchSessions("reading", true);
-    // Failed attempt, retry, then one offline-reserve download (empty, so it stops).
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    // Failed attempt and retry; the offline reserve is never filled during practice.
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -911,7 +914,7 @@ describe("offline reserve", () => {
     }),
     total_due_words: n, covered_due_words: n, intro_candidates: [],
   });
-  const entries = () => JSON.parse(store[SESSION_CACHE_KEY] ?? "[]");
+  const entries = () => storedSessions();
 
   it("downloads queues until at least 30 reserve cards are cached", async () => {
     let k = 0;
@@ -919,7 +922,7 @@ describe("offline reserve", () => {
       url.includes("/next-sentences") ? mockJsonResponse(batch(`r${k++}`)) : mockJsonResponse({}));
     const fetched = await topUpOfflineReserve("reading");
     expect(fetched).toBe(3);
-    expect(entries().filter((e: any) => e.reserve)).toHaveLength(3);
+    expect((await entries()).filter((e: any) => e.reserve)).toHaveLength(3);
     const urls = mockFetch.mock.calls.map(c => c[0]).filter((u: string) => u.includes("/next-sentences"));
     expect(urls.every((u: string) => u.includes("prefetch=true"))).toBe(true);
     // Later downloads exclude sentences already cached.
@@ -933,13 +936,13 @@ describe("offline reserve", () => {
       ["o1", "o2", "o3"].map(id => ({ session: batch(id), cached_at: old, reserve: true })));
     mockFetch.mockRejectedValue(new Error("Network request failed"));
     await topUpOfflineReserve("reading");
-    expect(entries().map((e: any) => e.session.session_id)).toEqual(["o1", "o2", "o3"]);
+    expect((await entries()).map((e: any) => e.session.session_id)).toEqual(["o1", "o2", "o3"]);
 
     let k = 0;
     mockFetch.mockImplementation((url: string) =>
       url.includes("/next-sentences") ? mockJsonResponse(batch(`n${k++}`)) : mockJsonResponse({}));
     await topUpOfflineReserve("reading");
-    expect(entries().map((e: any) => e.session.session_id)).toEqual(["n0", "n1", "n2"]);
+    expect((await entries()).map((e: any) => e.session.session_id)).toEqual(["n0", "n1", "n2"]);
   });
 
   it("online, an empty ordinary cache goes to the server, not the reserve", async () => {

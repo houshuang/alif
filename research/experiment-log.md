@@ -118,6 +118,36 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-02: Smooth navigation — memory-first offline store, reserve filled only in the background
+
+**Learner report.** Since 1 Dec the app felt sluggish: a word tap sometimes needed two or three taps,
+and card changes lagged. **Cause (server logs).** The 30-card offline reserve (#382) topped up inside
+the near-end-of-batch preload, so each batch end could fetch 6–9 queues back to back plus ~100 word
+lookups (word-lookup requests 385 on 29 Nov → 1,072 on 1 Dec). Every queue lived in one AsyncStorage
+value (~300 cached sentence ids, i.e. ~30 queues of 75–135 KB) and every word lookup in another; each
+save and each tap decoded or rewrote megabytes on the UI thread, and AsyncStorage runs one operation at
+a time, so the answer → next card path (which awaited the review save) waited behind them.
+
+**Learner decision (option B).** Offline must cost nothing during practice; keep an automatic reserve
+only if it fills while the app is in the background.
+
+**Change (frontend only).** `offline-store.ts` storage v3: memory first, written behind (400 ms,
+coalesced; flushed when the app goes to the background); a small per-mode index plus one record per
+queue; ordinary queues capped at 4 (active + ahead), reserve and "Download for Offline" queues kept
+separately ("Download for Offline" queues are pinned: kept until used or 7 days, not replaced every 3 h
+like the automatic reserve); one record per word lookup, deleted after 7 days or beyond 800. The v2
+single-value caches migrate once on first read (queues beyond the new cap kept as pinned if under a week
+old, so a pre-update download survives). Answers no longer wait for storage. During practice the preload fetches
+exactly one queue; `topUpOfflineReserve` runs on AppState `background` with no word-lookup downloads
+(offline taps use the gloss, root and transliteration in the queue). Ordinary preloads no longer
+exclude reserve sentences. `card_shown.detail.perf` now carries `transition_ms` (answer handler →
+next card committed) and `lookup_ms` (word lookup await) for the previous card.
+
+**Readout.** Compare `perf.transition_ms` / `perf.lookup_ms` over the week after deploy; there is no
+before-baseline beyond the learner's report. Watch also how often the reserve is still empty when the
+signal goes (iOS gives the background only seconds): the train-ride sims assume the app was in the
+background once before the ride.
+
 ## 2026-12-01: Judge rejects abstract claims with no clear meaning
 
 Learner report: sentence 62107 (dense due-word card, 1 Dec) "قَالَتِ الجَدَّةُ: اِنْسِيَاقُ النَّاسِ خَلْفَ المَظْهَرِ

@@ -2076,6 +2076,9 @@ Deduplication is handled server-side via `client_review_id`.
 
 The frontend pre-fetches and caches review sessions per mode in AsyncStorage
 (`lib/offline-store.ts`). Each mode (reading, listening) has its own cache.
+During practice the preload downloads one queue ahead; the 30-card offline reserve
+is filled only when the app goes to the background (2026-12-02). The cache is read
+from memory and written behind, so answers and word taps never wait for storage.
 
 **Cache staleness**: Sessions older than 30 minutes are skipped when loading from cache.
 **In-session staleness**: If the user resumes the app after 15+ minutes of inactivity
