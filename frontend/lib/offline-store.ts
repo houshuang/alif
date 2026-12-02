@@ -61,6 +61,9 @@ const SHOWN_INTRO_TTL_MS = 24 * 60 * 60 * 1000;
 // little slack. The offline reserve and the "Download for Offline" queues are
 // kept separately and are never evicted by ordinary downloads.
 const MAX_ORDINARY_SESSIONS = 4;
+// "Download for Offline" queues (pinned) are not replaced every few hours like
+// the automatic reserve; they go once used up or after a week.
+const PINNED_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SESSION_STALENESS_MS = 30 * 60 * 1000; // 30 minutes
 
 // --- Write-behind persistence --------------------------------------------
@@ -73,9 +76,16 @@ const pendingWrites = new Map<string, PendingWrite>();
 let writeTimer: ReturnType<typeof setTimeout> | null = null;
 let writeChain: Promise<void> = Promise.resolve();
 
-function scheduleWrite(key: string, value: PendingWrite): void {
+function scheduleWrite(key: string, value: PendingWrite, soon: boolean = false): void {
   pendingWrites.set(key, value);
-  if (writeTimer == null) {
+  if (soon) {
+    // Small values that must survive a crash (reviewed marks): next tick.
+    if (writeTimer != null) clearTimeout(writeTimer);
+    writeTimer = setTimeout(() => {
+      writeTimer = null;
+      void flushOfflineWrites();
+    }, 0);
+  } else if (writeTimer == null) {
     writeTimer = setTimeout(() => {
       writeTimer = null;
       void flushOfflineWrites();
@@ -105,6 +115,10 @@ export function flushOfflineWrites(): Promise<void> {
       if (removes.length > 0) await AsyncStorage.multiRemove(removes);
     } catch (e) {
       console.warn("offline-store write failed:", e);
+      // Retry what was not superseded meanwhile, on the next flush.
+      for (const [key, value] of batch) {
+        if (!pendingWrites.has(key)) scheduleWrite(key, value);
+      }
     }
   });
   return writeChain;
@@ -121,6 +135,8 @@ interface SessionMeta {
   // Offline reserve and "Download for Offline" queues. Served only when no
   // ordinary queue is left and the server is unreachable.
   reserve?: boolean;
+  // A "Download for Offline" queue: exempt from the reserve's 3-hour replacement.
+  pinned?: boolean;
   items: ItemKey[];
 }
 
@@ -150,13 +166,16 @@ function filterSession(session: SentenceReviewSession): SentenceReviewSession {
   };
 }
 
-function metaFor(session: SentenceReviewSession, cachedAt: number, reserve: boolean): SessionMeta {
+export type SessionStore = boolean | "pinned"; // false ordinary, true reserve
+
+function metaFor(session: SentenceReviewSession, cachedAt: number, reserve: SessionStore): SessionMeta {
   const meta: SessionMeta = {
     id: session.session_id,
     cached_at: cachedAt,
     items: session.items.map((item) => [itemSentenceIds(item), item.primary_lemma_id]),
   };
   if (reserve) meta.reserve = true;
+  if (reserve === "pinned") meta.pinned = true;
   return meta;
 }
 
@@ -192,6 +211,17 @@ async function migrateLegacySessions(mode: ReviewMode): Promise<ModeCache> {
     cache.metas.push(metaFor(session, entry.cached_at, !!entry.reserve));
     cache.bodies.set(session.session_id, session);
   }
+  // The old cache held "Download for Offline" queues as ordinary ones (up to
+  // 50). Keep the queues beyond the new ordinary cap as pinned offline
+  // material rather than delete a download made for a flight.
+  const ordinary = cache.metas.filter((m) => !m.reserve && m.id !== activeId);
+  const now = Date.now();
+  for (const meta of ordinary.slice(0, Math.max(0, ordinary.length - MAX_ORDINARY_SESSIONS + 1))) {
+    if (now - meta.cached_at <= PINNED_MAX_AGE_MS) {
+      meta.reserve = true;
+      meta.pinned = true;
+    }
+  }
   evictOrdinary(cache, activeId);
   for (const meta of cache.metas) {
     const body = cache.bodies.get(meta.id);
@@ -214,11 +244,16 @@ function evictOrdinary(cache: ModeCache, activeId: string | null): string[] {
   return evicted;
 }
 
-async function loadBody(cache: ModeCache, meta: SessionMeta): Promise<SentenceReviewSession | null> {
+async function loadBody(mode: ReviewMode, cache: ModeCache, meta: SessionMeta): Promise<SentenceReviewSession | null> {
   const loaded = cache.bodies.get(meta.id);
   if (loaded) return loaded;
   const body = await getJson<SentenceReviewSession>(KEYS.sessionBody(meta.id));
-  if (!body) return null;
+  if (!body) {
+    // Index and record disagree (a failed write): forget the queue.
+    cache.metas = cache.metas.filter((m) => m.id !== meta.id);
+    persistIndex(mode, cache);
+    return null;
+  }
   const session = filterSession(body);
   cache.bodies.set(meta.id, session);
   return session;
@@ -322,7 +357,7 @@ export async function cacheSessions(
   mode: ReviewMode,
   sessions: SentenceReviewSession[],
   activate: boolean = false,
-  reserve: boolean = false,
+  reserve: SessionStore = false,
 ): Promise<void> {
   const cache = await loadModeCache(mode);
   const existingIds = new Set(cache.metas.map((m) => m.id));
@@ -365,7 +400,7 @@ export async function getCachedSession(
     }
     if (remainingCount(mode, meta, reviewed) < minRemaining) continue;
 
-    const session = await loadBody(cache, meta);
+    const session = await loadBody(mode, cache, meta);
     if (!session) continue;
     const remaining = remainingItems(mode, session, reviewed);
     if (remaining.length >= minRemaining) {
@@ -404,13 +439,13 @@ export async function countReserveCards(mode: ReviewMode, maxAgeMs: number): Pro
   let count = 0;
   for (const meta of cache.metas) {
     if (!meta.reserve || meta.id === activeId) continue;
-    if (now - meta.cached_at > maxAgeMs) continue;
+    if (now - meta.cached_at > (meta.pinned ? PINNED_MAX_AGE_MS : maxAgeMs)) continue;
     count += remainingCount(mode, meta, reviewed);
   }
   return count;
 }
 
-/** Drop reserve queues that are used up or older than maxAgeMs; never the active queue. */
+/** Drop reserve queues that are used up or older than maxAgeMs (pinned: a week); never the active queue. */
 export async function pruneReserve(mode: ReviewMode, maxAgeMs: number): Promise<void> {
   const cache = await loadModeCache(mode);
   const activeId = await getActiveId(mode);
@@ -419,7 +454,8 @@ export async function pruneReserve(mode: ReviewMode, maxAgeMs: number): Promise<
   const dropped = cache.metas.filter((m) =>
     m.reserve
     && m.id !== activeId
-    && (now - m.cached_at > maxAgeMs || remainingCount(mode, m, reviewed) === 0)
+    && (now - m.cached_at > (m.pinned ? PINNED_MAX_AGE_MS : maxAgeMs)
+      || remainingCount(mode, m, reviewed) === 0)
   );
   if (dropped.length === 0) return;
   const gone = new Set(dropped.map((m) => m.id));
@@ -488,7 +524,9 @@ function loadReviewed(): Promise<Set<string>> {
 }
 
 function persistReviewed(reviewed: Set<string>): void {
-  scheduleWrite(KEYS.reviewed, () => Array.from(reviewed));
+  // The review itself is already in the upload queue; if this mark were lost
+  // in a crash the card would come back and be reviewed twice.
+  scheduleWrite(KEYS.reviewed, () => Array.from(reviewed), true);
 }
 
 export async function markReviewed(
@@ -605,8 +643,8 @@ export function resetOfflineMemory(): void {
 
 export async function invalidateSessions(): Promise<void> {
   await flushOfflineWrites();
-  resetOfflineMemory();
   const allKeys = await AsyncStorage.getAllKeys();
+  // Memory is dropped only after storage is empty, so nothing re-reads the old index.
   await AsyncStorage.multiRemove([
     ...allKeys.filter((k) => k.startsWith(SESSION_BODY_PREFIX) || k.startsWith(WORD_LOOKUP_PREFIX)),
     KEYS.activeSession("reading"),
@@ -630,6 +668,7 @@ export async function invalidateSessions(): Promise<void> {
     KEYS.wordLookupsV5,
     KEYS.wordLookupsLegacy,
   ]);
+  resetOfflineMemory();
 }
 
 export async function invalidateDataCaches(): Promise<void> {
@@ -739,9 +778,23 @@ function loadWordLookupIndex(): Promise<Map<number, number>> {
       const raw = await getJson<Record<string, number>>(KEYS.wordLookupIndex);
       const index = new Map<number, number>();
       for (const [id, at] of Object.entries(raw ?? {})) index.set(Number(id), at);
-      // The single-value caches this replaces; their contents are re-fetched.
-      scheduleWrite(KEYS.wordLookupsV5, () => undefined);
-      scheduleWrite(KEYS.wordLookupsLegacy, () => undefined);
+      if (!raw) {
+        // One-time move from the single-value v5 cache: the newest week, up to the cap.
+        const old = await getJson<Record<string, CachedWordLookupEntry>>(KEYS.wordLookupsV5);
+        const cutoff = Date.now() - WORD_LOOKUP_KEEP_MS;
+        const keep = Object.entries(old ?? {})
+          .filter(([, e]) => e?.cached_at >= cutoff && e.data)
+          .sort((a, b) => b[1].cached_at - a[1].cached_at)
+          .slice(0, MAX_WORD_LOOKUPS);
+        for (const [id, entry] of keep) {
+          index.set(Number(id), entry.cached_at);
+          wordLookupMemory.set(Number(id), entry);
+          scheduleWrite(KEYS.wordLookup(id), () => entry);
+        }
+        scheduleWrite(KEYS.wordLookupIndex, () => Object.fromEntries(index));
+        scheduleWrite(KEYS.wordLookupsV5, () => undefined);
+        scheduleWrite(KEYS.wordLookupsLegacy, () => undefined);
+      }
       return index;
     })();
   }
@@ -795,7 +848,9 @@ export async function getCachedWordLookup(
   if (!entry) {
     const index = await loadWordLookupIndex();
     if (!index.has(lemmaId)) return null;
-    entry = (await getJson<CachedWordLookupEntry>(KEYS.wordLookup(lemmaId))) ?? undefined;
+    // Loading the index may have just moved this entry into memory.
+    entry = wordLookupMemory.get(lemmaId)
+      ?? (await getJson<CachedWordLookupEntry>(KEYS.wordLookup(lemmaId))) ?? undefined;
     if (!entry) return null;
     wordLookupMemory.set(lemmaId, entry);
   }

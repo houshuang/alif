@@ -134,8 +134,10 @@ only if it fills while the app is in the background.
 **Change (frontend only).** `offline-store.ts` storage v3: memory first, written behind (400 ms,
 coalesced; flushed when the app goes to the background); a small per-mode index plus one record per
 queue; ordinary queues capped at 4 (active + ahead), reserve and "Download for Offline" queues kept
-separately; one record per word lookup, deleted after 7 days or beyond 800. The v2 single-value caches
-migrate once on first read. Answers no longer wait for storage. During practice the preload fetches
+separately ("Download for Offline" queues are pinned: kept until used or 7 days, not replaced every 3 h
+like the automatic reserve); one record per word lookup, deleted after 7 days or beyond 800. The v2
+single-value caches migrate once on first read (queues beyond the new cap kept as pinned if under a week
+old, so a pre-update download survives). Answers no longer wait for storage. During practice the preload fetches
 exactly one queue; `topUpOfflineReserve` runs on AppState `background` with no word-lookup downloads
 (offline taps use the gloss, root and transliteration in the queue). Ordinary preloads no longer
 exclude reserve sentences. `card_shown.detail.perf` now carries `transition_ms` (answer handler →

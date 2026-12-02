@@ -21,6 +21,7 @@ import {
   countReserveCards,
   resetOfflineMemory,
   flushOfflineWrites,
+  pruneReserve,
 } from "../offline-store";
 import { storedJson, storedSessions } from "./offline-entries";
 
@@ -236,7 +237,7 @@ describe("cacheSessions / getCachedSession", () => {
     for (let i = 1; i <= 40; i++) {
       await cacheSessions("reading", [makeSession(`flight-${i}`, [
         { sentence_id: i, primary_lemma_id: 1000 + i, words: [] },
-      ])], false, true);
+      ])], false, "pinned");
     }
 
     const raw = await storedSessions();
@@ -494,9 +495,59 @@ describe("storage layout v3", () => {
     expect((await getActiveCachedSession("reading"))?.session_id).toBe("active");
     expect((await getReserveSession("reading"))?.session_id).toBe("res");
     const ids = (await storedSessions()).map((e) => e.session.session_id);
-    expect(ids).toEqual(["active", "o27", "o28", "o29", "res"]);
+    // Queues beyond the ordinary cap may be a "Download for Offline": kept, pinned.
+    expect(ids).toHaveLength(32);
+    const stored = await storedSessions();
+    expect(stored.filter((e) => !e.reserve).map((e) => e.session.session_id))
+      .toEqual(["active", "o27", "o28", "o29"]);
     expect(store["@alif/sessions/v2/reading"]).toBeUndefined();
-    expect(Object.keys(store).filter((k) => k.startsWith("@alif/session/v3/"))).toHaveLength(5);
+  });
+
+  it("drops migrated queues older than a week instead of pinning them", async () => {
+    const old = Date.now() - 8 * 24 * 60 * 60 * 1000;
+    store["@alif/sessions/v2/reading"] = JSON.stringify(
+      Array.from({ length: 10 }, (_, i) => ({ session: mk(`o${i}`, 100 + i), cached_at: old })));
+    expect((await getCachedSession("reading", true))?.session_id).toBe("o9");
+    const ids = (await storedSessions()).map((e) => e.session.session_id);
+    expect(ids).toEqual(["o7", "o8", "o9"]);
+  });
+
+  it("keeps a pinned download past the reserve's 3-hour replacement, until a week", async () => {
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now - 10 * 60 * 60 * 1000);
+    await cacheSessions("reading", [mk("flight", 1)], false, "pinned");
+    await cacheSessions("reading", [mk("auto", 2)], false, true);
+    clock.mockReturnValue(now);
+    expect(await countReserveCards("reading", 3 * 60 * 60 * 1000)).toBe(1);
+    await pruneReserve("reading", 3 * 60 * 60 * 1000);
+    expect((await storedSessions()).map((e) => e.session.session_id)).toEqual(["flight"]);
+    clock.mockReturnValue(now + 7 * 24 * 60 * 60 * 1000);
+    await pruneReserve("reading", 3 * 60 * 60 * 1000);
+    clock.mockRestore();
+    expect(await storedSessions()).toEqual([]);
+  });
+
+  it("forgets a queue whose record is missing", async () => {
+    await cacheSessions("reading", [mk("res", 1)], false, true);
+    await flushOfflineWrites();
+    delete store["@alif/session/v3/res"];
+    resetOfflineMemory();
+    expect(await countReserveCards("reading", 60_000)).toBe(1);
+    expect(await getReserveSession("reading")).toBeNull();
+    expect(await countReserveCards("reading", 60_000)).toBe(0);
+  });
+
+  it("moves the newest saved word lookups from the v5 cache", async () => {
+    const now = Date.now();
+    store["@alif/word-lookups/v5"] = JSON.stringify({
+      1: { data: { lemma_id: 1, gloss_en: "kept" }, cached_at: now - 60_000 },
+      2: { data: { lemma_id: 2, gloss_en: "too old" }, cached_at: now - 8 * 24 * 60 * 60 * 1000 },
+    });
+    expect((await getCachedWordLookup(1))?.gloss_en).toBe("kept");
+    expect(await getCachedWordLookup(2, true)).toBeNull();
+    await flushOfflineWrites();
+    expect(store["@alif/word-lookups/v5"]).toBeUndefined();
+    expect(JSON.parse(store["@alif/word-lookup/v6/1"]).data.gloss_en).toBe("kept");
   });
 
   it("serves a queue and marks a review from memory once loaded", async () => {
@@ -530,7 +581,7 @@ describe("storage layout v3", () => {
   });
 
   it("keeps word lookups as one record each and drops the old single-value cache", async () => {
-    store["@alif/word-lookups/v5"] = JSON.stringify({ 1: { data: { gloss_en: "old" }, cached_at: Date.now() } });
+    store["@alif/word-lookups/v5"] = JSON.stringify({ 1: { data: { gloss_en: "old" }, cached_at: Date.now() - 8 * 24 * 60 * 60 * 1000 } });
     await cacheWordLookup(1, { lemma_id: 1, gloss_en: "one" } as any);
     await cacheWordLookup(2, { lemma_id: 2, gloss_en: "two" } as any);
     await flushOfflineWrites();

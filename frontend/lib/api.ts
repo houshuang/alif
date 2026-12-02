@@ -83,6 +83,7 @@ import {
   cacheWordLookup,
   getCachedWordLookup,
   hasFreshWordLookup,
+  type SessionStore,
   flushOfflineWrites,
   cacheWordLookupBatch,
   getCachedSentenceIds,
@@ -719,10 +720,10 @@ export async function deepPrefetchSessions(
   count: number = 6,
   onProgress?: (fetched: number) => void,
   waitForLookups: boolean = true,
-  reserve: boolean = false,
+  reserve: SessionStore = false,
 ): Promise<number> {
   // Collect sentence IDs from already-cached sessions to get diverse results
-  const excludeIds = await getCachedSentenceIds(mode, reserve);
+  const excludeIds = await getCachedSentenceIds(mode, !!reserve);
   let fetched = 0;
 
   for (let i = 0; i < count; i++) {
@@ -1173,8 +1174,9 @@ export interface CardShownPayload {
 
 /** Fire-and-forget: tell the backend the user is now seeing this card. */
 export function logCardShown(payload: CardShownPayload): void {
-  if (!netStatus.isOnline) return;
+  // Taken even offline, so timings never pile up across cards.
   const perf = takePerfDetail();
+  if (!netStatus.isOnline) return;
   // Window size and text scale, so a layout complaint can be checked against
   // the screen the learner actually had.
   let screen: { w: number; h: number; fs: number } | undefined;

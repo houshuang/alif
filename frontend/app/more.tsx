@@ -126,8 +126,9 @@ export default function MoreScreen() {
     setDownloading(true);
     setDownloadProgress(0);
     try {
-      // Kept as offline reserve: ordinary queues are capped at a few.
-      const count = await deepPrefetchSessions("reading", OFFLINE_DOWNLOAD_COUNT, (n) => setDownloadProgress(n), true, true);
+      // Pinned offline material: ordinary queues are capped at a few, and the
+      // automatic reserve is replaced every few hours.
+      const count = await deepPrefetchSessions("reading", OFFLINE_DOWNLOAD_COUNT, (n) => setDownloadProgress(n), true, "pinned");
       Alert.alert(
         "Download Complete",
         count > 0
