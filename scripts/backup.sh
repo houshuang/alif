@@ -1,8 +1,8 @@
 #!/bin/bash
 # Pull verified Alif and Koigen durable-state backups from the production host.
 #
-# Alif retention: all daily backups for 7 days, Sundays through day 30, then
-# first-of-month backups indefinitely. Koigen retention: 35 days while always
+# Alif retention: the two newest of today, the last backup of each of the
+# previous 7 days, Sundays through day 30, and the first backup of every month. Koigen retention: 35 days while always
 # keeping at least 7 verified snapshots.
 #
 # Run by ~/Library/LaunchAgents/com.alif.backup.plist at 09:00 local time. That is
@@ -268,14 +268,23 @@ import datetime as dt
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 destination = Path(sys.argv[1])
 pattern = re.compile(r"^alif_(\d{8})_(\d{6})\.db$")
+staging = re.compile(r"^\.alif_\d{8}_\d{6}\.\d+\.tmp(-wal|-shm)?$")
 today = dt.datetime.now().date()
+backups = []
 removed = 0
 for path in destination.iterdir():
     if path.is_symlink() or not path.is_file():
+        continue
+    # A run interrupted by sleep or a kill leaves its staging files behind.
+    if staging.fullmatch(path.name):
+        if time.time() - path.stat().st_mtime > 86400:
+            path.unlink()
+            removed += 1
         continue
     match = pattern.fullmatch(path.name)
     if not match:
@@ -284,15 +293,31 @@ for path in destination.iterdir():
         created = dt.datetime.strptime("".join(match.groups()), "%Y%m%d%H%M%S")
     except ValueError:
         continue
-    age_days = (today - created.date()).days
-    if age_days <= 7 or age_days < 0:
-        continue
-    if age_days <= 30 and created.weekday() == 6:  # Sunday
-        continue
-    if age_days > 30 and created.day == 1:
-        continue
-    path.unlink()
-    removed += 1
+    backups.append((created, path))
+
+# The job runs every three hours, so one day can hold eight copies. Keep the two
+# newest of today, the last copy of each of the previous seven days, the last copy
+# of each Sunday up to 30 days, and the first copy of every month.
+backups.sort()
+keep = set()
+by_day = {}
+first_of_month = {}
+for created, path in backups:
+    by_day.setdefault(created.date(), []).append(path)
+    first_of_month.setdefault((created.year, created.month), path)
+keep.update(first_of_month.values())
+for day, paths in by_day.items():
+    age_days = (today - day).days
+    if age_days < 0:
+        keep.update(paths)
+    elif age_days == 0:
+        keep.update(paths[-2:])
+    elif age_days <= 7 or (age_days <= 30 and day.weekday() == 6):
+        keep.add(paths[-1])
+for _, path in backups:
+    if path not in keep:
+        path.unlink()
+        removed += 1
 if removed:
     descriptor = os.open(destination, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     try:
@@ -325,8 +350,10 @@ main() {
 
     prepare_local_directories
     snapshot_alif_database
-    pull_koigen_snapshot
+    # Prune before Koigen: a failing Koigen pull used to stop the script here, and
+    # the retry wrapper then added an Alif copy every three hours without pruning.
     prune_alif_backups
+    pull_koigen_snapshot
     sync_optional_alif_logs
 }
 
