@@ -126,6 +126,16 @@ it("sends parallel evidence to the isolated journal endpoint and retains it on f
   expect(mockFetch).toHaveBeenLastCalledWith(expect.stringContaining("/api/books/parallel/events"), expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
 });
 
+it("keeps a queued misread mark alongside the answer it marks", async () => {
+  const answer = { client_attempt_id: "pair-answer-2", session_id: "reading-session", question_index: 1, chosen_lemma_id: 11, assisted: false };
+  await enqueueReview("confusion_attempt", { ...answer, pair_id: 7 }, answer.client_attempt_id);
+  await enqueueReview("confusion_attempt", { ...answer, misread: true, pair_id: 7 }, `${answer.client_attempt_id}-misread`);
+  mockFetch.mockResolvedValue({ ok: true, json: async () => ({ correct: false }) });
+  expect((await flushQueue()).synced).toBe(2);
+  expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining("/api/confusions/7/attempts"), expect.objectContaining({ body: JSON.stringify(answer) }));
+  expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining("/api/confusions/7/attempts"), expect.objectContaining({ body: JSON.stringify({ ...answer, misread: true }) }));
+});
+
 it("keeps pair practice durable and sends it separately from FSRS reviews", async () => {
   const answer = { client_attempt_id: "pair-answer-1", session_id: "reading-session", question_index: 2, chosen_lemma_id: 10, assisted: false };
   await enqueueReview("confusion_attempt", { ...answer, pair_id: 7 }, answer.client_attempt_id);

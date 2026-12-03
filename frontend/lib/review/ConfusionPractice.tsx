@@ -20,6 +20,7 @@ export default function ConfusionPractice({ pair, sessionId, start = 0, perRun =
   const [answer, setAnswer] = useState<number | null | undefined>(undefined);
   const [saving, setSaving] = useState(false), [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
+  const [misread, setMisread] = useState<"no" | "saving" | "yes">("no");
   const attemptId = useRef<string | null>(null);
   const order = useRef(Math.random() < .5 ? [pair.a, pair.b] : [pair.b, pair.a]);
   const q = pair.lesson!.questions[index];
@@ -39,10 +40,20 @@ export default function ConfusionPractice({ pair, sessionId, start = 0, perRun =
     } catch { setError("Your answer was not saved. Tap your choice to retry."); }
     finally { setSaving(false); }
   }
+  /** The learner read the sentence wrongly but chose the word that fits that reading: not a mix-up. */
+  async function markMisread() {
+    if (misread !== "no" || !attemptId.current || answer == null) return;
+    setMisread("saving"); setError(null);
+    try {
+      const result = await recordConfusionAttempt(pair.id, { client_attempt_id: attemptId.current,
+        session_id: sessionId, question_index: index, chosen_lemma_id: answer, assisted: false, misread: true }, pair.offline);
+      setQueued(q => q || result.queued); setMisread("yes");
+    } catch { setMisread("no"); setError("Not saved. Tap Misunderstood to retry."); }
+  }
   const last = Math.min(start + perRun, pair.lesson!.questions.length);
   async function next() {
     if (index + 1 >= last) { setSaving(true); try { await onComplete(index + 1); } finally { setSaving(false); } return; }
-    setIndex(i => i + 1); setAnswer(undefined); attemptId.current = null; setError(null);
+    setIndex(i => i + 1); setAnswer(undefined); setMisread("no"); attemptId.current = null; setError(null);
   }
   const correctWord = q.answer_lemma_id === pair.a.id ? pair.a : pair.b;
   // Choices are read without tashkeel, as in real text, unless that leaves two identical
@@ -81,6 +92,10 @@ export default function ConfusionPractice({ pair, sessionId, start = 0, perRun =
               {!!q.translation && <Text style={styles.text}>{ltr(q.translation)}</Text>}
               <Text style={styles.explanation}>{ltr(q.feedback)}</Text>
               <LetterNotes pair={pair} />
+              {q.kind === "cloze" && answer !== null && answer !== q.answer_lemma_id && (misread === "yes"
+                ? <Text style={styles.meta}>Not counted as a mix-up.</Text>
+                : <Pressable accessibilityRole="button" disabled={misread === "saving"} onPress={markMisread} style={styles.secondary}>
+                    <Text style={styles.link}>{misread === "saving" ? "Saving…" : "Misunderstood"}</Text></Pressable>)}
               {queued && <Text style={styles.meta}>Saved on this device. Progress will sync when connected.</Text>}
               <Pressable accessibilityRole="button" onPress={next} disabled={saving} style={styles.primary}><Text style={styles.primaryText}>{index + 1 >= last ? continueLabel ?? "Back to reading" : "Next exercise"}</Text></Pressable>
             </>}

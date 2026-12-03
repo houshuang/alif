@@ -118,6 +118,16 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-03: Confusion practice — "Misunderstood" leaves a misread sentence answer out
+
+**Learner report.** In a pair's sentence (cloze) question he sometimes misreads the sentence and picks
+the word that fits his reading, which is the right word for that meaning. It was graded as a mix-up:
+the pair went back to step 0 and showed as "Still confused". **Change.** After a wrong cloze answer the
+card offers "Misunderstood". It marks the stored answer `misread` (only a wrong one; the mark only
+turns on), and `pair_progress` ignores it: no reset, no clean run, no win. Meaning questions get no
+button: there is no sentence to misread. No FSRS effect (the subsystem never touches FSRS). Watch for
+overuse: if most wrong cloze answers end up marked, the button is hiding real confusion.
+
 ## 2026-12-02: Smooth navigation — memory-first offline store, reserve filled only in the background
 
 **Learner report.** Since 1 Dec the app felt sluggish: a word tap sometimes needed two or three taps,

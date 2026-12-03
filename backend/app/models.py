@@ -893,4 +893,7 @@ class ConfusionAttempt(Base):
     target_lemma_id = Column(Integer, ForeignKey("lemmas.lemma_id"), nullable=False)
     correct = Column(Boolean, nullable=False)
     assisted = Column(Boolean, nullable=False, default=False)
+    # A wrong answer the learner says came from misreading the sentence, not from mixing
+    # up the words: it neither resets nor advances the pair.
+    misread = Column(Boolean, nullable=False, default=False, server_default="0")
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)

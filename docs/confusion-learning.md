@@ -132,6 +132,13 @@ to Today/wrap-up/session end; the next reading timer stays held. Word checks and
 phrase follow-ups wait until the confusion card closes. Automatic batch rollover
 also waits, preserving the owning session and pending lesson; closing practice
 reconsiders the deferred check or rollover without another sentence submission.
+**Misunderstood** (2026-12-03). After a wrong answer to a sentence (cloze) question the card
+offers "Misunderstood": the learner misread the sentence and chose the word that fits that
+reading, so it was not a mix-up. It resends the same answer with `misread: true`; the server
+sets `confusion_attempts.misread` (only on a wrong answer, and only ever on, so the queued
+answer and the mark may sync in either order) and `pair_progress` leaves the answer out: it
+neither resets the pair nor counts as a clean run. The offline queue gives the mark its own
+entry id (`<attempt id>-misread`).
 Choices show no tashkeel, as in real text, unless both words then have the same spelling (جَدّ / جِدّ); after an answer they show it. Choice order varies; meanings and full
 sentence translation appear only after an answer. Help records an assisted,
 unsuccessful attempt rather than correct recall.

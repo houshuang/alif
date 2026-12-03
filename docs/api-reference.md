@@ -239,6 +239,7 @@ returns the member word as MP3 from the free Edge voice (no ElevenLabs credit; n
 Pair views carry `letter_notes` (`{kind: "sound"|"dots", a, b, a_hint, b_hint}`).
 `POST /api/confusions/{id}/prepare` queues
 bounded checked lesson generation. `POST /api/confusions/{id}/attempts` takes
-`{client_attempt_id,session_id,question_index,chosen_lemma_id,assisted}` and grades
+`{client_attempt_id,session_id,question_index,chosen_lemma_id,assisted,misread?}` and grades
 against the stored lesson. `question_index=-1` records unscored teaching exposure.
-Replay is idempotent; conflicting replay returns 409. See `confusion-learning.md`.
+Replay is idempotent; conflicting replay returns 409. Replaying a wrong answer with
+`misread: true` marks it as a misread sentence (422 on a correct answer). See `confusion-learning.md`.
