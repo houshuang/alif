@@ -376,7 +376,8 @@ def pair_progress(db, pair):
     captures = db.query(ConfusionCapture).join(ConfusionLink, ConfusionLink.capture_id == ConfusionCapture.id).filter(ConfusionLink.pair_id == pair.id).all()
     latest_capture = max(captures, key=lambda c: (naive(c.captured_at), c.id), default=None)
     last_report = naive(latest_capture.captured_at) if latest_capture else datetime.min
-    attempts = db.query(ConfusionAttempt).filter_by(pair_id=pair.id).filter(ConfusionAttempt.question_index >= 0).order_by(ConfusionAttempt.created_at, ConfusionAttempt.id).all()
+    # A misread answer is left out: the learner knew the words but misread the sentence.
+    attempts = db.query(ConfusionAttempt).filter_by(pair_id=pair.id, misread=False).filter(ConfusionAttempt.question_index >= 0).order_by(ConfusionAttempt.created_at, ConfusionAttempt.id).all()
     last_error = max((naive(a.created_at) for a in attempts if not a.correct or a.assisted), default=datetime.min)
     recent_marks = db.query(WordReviewEvidence).filter(WordReviewEvidence.canonical_lemma_id.in_([pair.lemma_a_id, pair.lemma_b_id]), WordReviewEvidence.created_at > last_report, WordReviewEvidence.rating < 3).all()
     latest_mark = max((naive(e.created_at) for e in recent_marks if "mixed_up" in (e.failure_causes_json or [])), default=datetime.min)

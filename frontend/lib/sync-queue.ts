@@ -135,7 +135,7 @@ const INDIVIDUAL_ACTIONS: Record<string, {
   confusion_attempt: {
     url: (p) => `${BASE_URL}/api/confusions/${p.pair_id}/attempts`,
     body: (p) => ({ client_attempt_id: p.client_attempt_id, session_id: p.session_id,
-      question_index: p.question_index, chosen_lemma_id: p.chosen_lemma_id, assisted: p.assisted }),
+      question_index: p.question_index, chosen_lemma_id: p.chosen_lemma_id, assisted: p.assisted, ...(p.misread === true ? { misread: true } : {}) }),
   },
   introduce_word: {
     url: () => `${BASE_URL}/api/learn/introduce`,

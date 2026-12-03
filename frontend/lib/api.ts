@@ -1772,10 +1772,12 @@ export async function searchConfusors(q: string, failedLemmaId?: number, timeout
   const failed = failedLemmaId ? `&failed_lemma_id=${failedLemmaId}` : "";
   return fetchApi(`/api/confusions/search?q=${encodeURIComponent(q)}${failed}`, timeoutMs ? { timeoutMs } : undefined);
 }
-export async function recordConfusionAttempt(pairId: number, payload: {client_attempt_id: string; session_id: string; question_index: number; chosen_lemma_id: number | null; assisted: boolean}, offline = false): Promise<{queued: boolean}> {
+export async function recordConfusionAttempt(pairId: number, payload: {client_attempt_id: string; session_id: string; question_index: number; chosen_lemma_id: number | null; assisted: boolean; misread?: boolean}, offline = false): Promise<{queued: boolean}> {
+  // The misread mark resends the same answer; its queue entry needs its own id so syncing one does not drop the other.
+  const queueId = payload.misread ? `${payload.client_attempt_id}-misread` : payload.client_attempt_id;
   if (offline) {
     const { enqueueReview } = await import("./sync-queue");
-    await enqueueReview("confusion_attempt", { ...payload, pair_id: pairId }, payload.client_attempt_id);
+    await enqueueReview("confusion_attempt", { ...payload, pair_id: pairId }, queueId);
     return { queued: true };
   }
   try {
@@ -1784,7 +1786,7 @@ export async function recordConfusionAttempt(pairId: number, payload: {client_at
   } catch (error) {
     if (error instanceof Error && /API error (400|404|409|422)/.test(error.message)) throw error;
     const { enqueueReview } = await import("./sync-queue");
-    await enqueueReview("confusion_attempt", { ...payload, pair_id: pairId }, payload.client_attempt_id);
+    await enqueueReview("confusion_attempt", { ...payload, pair_id: pairId }, queueId);
     return { queued: true };
   }
 }

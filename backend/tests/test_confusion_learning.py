@@ -355,3 +355,35 @@ def test_pair_audio_uses_the_free_voice_and_caches(client, db_session, monkeypat
         assert r.status_code == 200 and r.content == b"ID3fake"
     assert calls == [(a.lemma_ar, tts.FREE_VOICE)]
     assert client.get(f"/api/confusions/{p.id}/audio/999999").status_code == 404
+
+
+def test_misread_answer_neither_resets_nor_counts(client,db_session):
+    p,a,b=fixture_pair(db_session); wins(db_session,p,a,b)
+    before=pair_progress(db_session,p)
+    body=dict(client_attempt_id="misread-answer",session_id="later",question_index=0,chosen_lemma_id=b.lemma_id)
+    marked=dict(body,misread=True)
+    # The mark may reach the server before the queued answer itself.
+    assert client.post(f"/api/confusions/{p.id}/attempts",json=marked).status_code==200
+    assert client.post(f"/api/confusions/{p.id}/attempts",json=body).status_code==200
+    assert db_session.query(ConfusionAttempt).filter_by(client_attempt_id="misread-answer").one().misread is True
+    progress=pair_progress(db_session,p)
+    assert progress["status"]==before["status"] and progress["practice_correct"]==before["practice_correct"]
+    assert progress["practice_step"]==before["practice_step"]
+
+
+def test_wrong_answer_reopens_until_marked_misread(client,db_session):
+    p,a,b=fixture_pair(db_session); wins(db_session,p,a,b)
+    before=pair_progress(db_session,p)["status"]
+    body=dict(client_attempt_id="wrong-then-misread",session_id="later",question_index=0,chosen_lemma_id=b.lemma_id)
+    client.post(f"/api/confusions/{p.id}/attempts",json=body)
+    assert pair_progress(db_session,p)["status"]=="active"
+    assert client.post(f"/api/confusions/{p.id}/attempts",json=dict(body,misread=True)).status_code==200
+    db_session.expire_all()
+    assert pair_progress(db_session,p)["status"]==before
+
+
+def test_correct_answer_cannot_be_marked_misread(client,db_session):
+    p,a,b=fixture_pair(db_session)
+    body=dict(client_attempt_id="right-answer-id",session_id="session",question_index=0,chosen_lemma_id=a.lemma_id)
+    assert client.post(f"/api/confusions/{p.id}/attempts",json=body).json()["correct"] is True
+    assert client.post(f"/api/confusions/{p.id}/attempts",json=dict(body,misread=True)).status_code==422

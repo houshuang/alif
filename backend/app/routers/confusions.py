@@ -143,6 +143,8 @@ class AttemptIn(BaseModel):
     question_index: int = Field(ge=-1, le=20)  # -1 records teaching exposure, never a scored answer
     chosen_lemma_id: int | None = None
     assisted: bool = False
+    # Sent again with the same client_attempt_id after a wrong answer ("Misunderstood").
+    misread: bool = False
 
 
 @router.post("/{pair_id}/attempts")
@@ -152,14 +154,22 @@ def attempt(pair_id: int, body: AttemptIn, db: Session = Depends(get_db)):
     if previous:
         if (previous.pair_id, previous.question_index, previous.session_id, previous.chosen_lemma_id, previous.assisted) != (pair_id, body.question_index, body.session_id, body.chosen_lemma_id, body.assisted):
             raise HTTPException(409, "This answer identifier was already used for another answer")
+        # The mark only ever turns on, so the queued original and the mark may sync in either order.
+        if body.misread and not previous.misread:
+            if previous.correct: raise HTTPException(422, "Only a wrong answer can be marked as misread")
+            previous.misread = True
+            db.commit()
         return dict(correct=previous.correct, progress=pair_progress(db, pair))
     questions = (pair.lesson_json or {}).get("questions", [])
     if body.question_index >= len(questions): raise HTTPException(422, "Exercise no longer exists")
     if body.chosen_lemma_id not in (None, pair.lemma_a_id, pair.lemma_b_id): raise HTTPException(422, "Choose one of this pair's words")
     if body.question_index == -1 and (body.chosen_lemma_id is not None or not body.assisted):
         raise HTTPException(422, "Teaching exposure is unscored and must be marked assisted")
+    if body.misread and (body.question_index < 0 or body.assisted):
+        raise HTTPException(422, "Only a chosen answer can be marked as misread")
     target = pair.lemma_a_id if body.question_index == -1 else questions[body.question_index]["answer_lemma_id"]
     correct = body.question_index >= 0 and body.chosen_lemma_id == target and not body.assisted
+    if body.misread and correct: raise HTTPException(422, "Only a wrong answer can be marked as misread")
     db.add(ConfusionAttempt(pair_id=pair_id, **body.model_dump(), target_lemma_id=target, correct=correct))
     db.commit()
     return dict(correct=correct, progress=pair_progress(db, pair))

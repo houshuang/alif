@@ -98,4 +98,6 @@ checked lesson and generation claim), `confusion_links` (one resolution per
 capture, with delete cascade for undo), and `confusion_attempts` (idempotent
 session/question/choice/assistance/server-grade events). Index -1 is unscored
 teaching exposure. Progress is computed from reports and current clean review
-evidence rather than a second SRS state. See `confusion-learning.md`.
+evidence rather than a second SRS state. Migration `b1c2d3e4f5a6` adds
+`confusion_attempts.misread` (a wrong cloze answer the learner marked as a misread
+sentence; left out of progress). See `confusion-learning.md`.
