@@ -1,14 +1,13 @@
-import { answersFor, flushOutbox, mergeQueue, stageAfterTranslation, LadderCard, LadderReview } from "../listening-ladder";
+import { flushOutbox, mergeQueue, outcomeFor, LadderCard, LadderReview } from "../listening-ladder";
 
 const card = (id: number) => ({ item_id: id } as LadderCard);
 const review = (id: number) => ({ item_id: id, client_review_id: `r${id}` } as LadderReview);
 
-test("translation from audio keeps a by-ear answer; after reading it does not", () => {
-  expect(stageAfterTranslation("listen")).toBe("check");
-  expect(answersFor("check").map(a => a.outcome)).toContain("ear_checked");
-  expect(stageAfterTranslation("arabic")).toBe("check_after_text");
-  expect(answersFor("check_after_text").map(a => a.outcome)).not.toContain("ear_checked");
-  expect(answersFor("check_after_text").map(a => a.outcome)).not.toContain("ear");
+test("had it after a check is still by ear; partly and missed are not", () => {
+  expect(outcomeFor("had", false)).toBe("ear");
+  expect(outcomeFor("had", true)).toBe("ear_checked");
+  expect(outcomeFor("partly", true)).toBe("partial");
+  expect(outcomeFor("missed", true)).toBe("none");
 });
 
 test("queue merge skips cards already queued", () => {

@@ -1,41 +1,48 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Audio } from "expo-av";
 import { router } from "expo-router";
-import { getLadderNext, getLadderStats, submitLadderReview } from "../lib/api";
+import { getLadderNext, getLadderStats, lookupReviewWord, submitLadderReview } from "../lib/api";
 import {
-  answersFor,
   flushOutbox,
   LadderCard,
-  LadderOutcome,
-  LadderStage,
+  LadderChoice,
   loadOutbox,
   mergeQueue,
   newReviewId,
+  outcomeFor,
   saveOutbox,
-  stageAfterTranslation,
 } from "../lib/listening-ladder";
 import { warmSpeech } from "../lib/review/hear-first";
-import { arabicText, colors } from "../lib/theme";
+import WordInfoCard from "../lib/review/WordInfoCard";
+import { arabicText, colors, fontFamily, fonts } from "../lib/theme";
+import { WordLookupResult } from "../lib/types";
+
+type Lookup = { index: number; surface: string; result: WordLookupResult | null; loading: boolean };
 
 export default function LadderScreen() {
   const [queue, setQueue] = useState<LadderCard[]>([]);
   const [error, setError] = useState(false);
-  const [stage, setStage] = useState<LadderStage>("listen");
+  const [showArabic, setShowArabic] = useState(false);
+  const [showEnglish, setShowEnglish] = useState(false);
   const [missed, setMissed] = useState<Set<number>>(new Set());
+  const [lookup, setLookup] = useState<Lookup | null>(null);
+  const [lookupMinimized, setLookupMinimized] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [today, setToday] = useState<number | null>(null);
   const [byEar, setByEar] = useState<number | null>(null);
   const sound = useRef<Audio.Sound | null>(null);
   const playId = useRef(0);
+  const lookupId = useRef(0);
   const replays = useRef(0);
   const shownAt = useRef(Date.now());
   const fetching = useRef(false);
   // Outbox updates run one at a time, so two quick answers cannot overwrite each other.
   const outboxChain = useRef<Promise<void>>(Promise.resolve());
   const card = queue[0];
+  const revealed = showArabic || showEnglish;
 
   const refill = useCallback(async (current: LadderCard[]) => {
     if (fetching.current) return;
@@ -88,8 +95,12 @@ export default function LadderScreen() {
 
   useEffect(() => {
     if (!card) return;
-    setStage("listen");
+    setShowArabic(false);
+    setShowEnglish(false);
     setMissed(new Set());
+    lookupId.current += 1;
+    setLookup(null);
+    setLookupMinimized(false);
     replays.current = 0;
     shownAt.current = Date.now();
     play(card);
@@ -105,14 +116,14 @@ export default function LadderScreen() {
     play(card);
   };
 
-  const answer = (outcome: LadderOutcome) => {
+  const answer = (choice: LadderChoice) => {
     if (!card) return;
     const review = {
       item_id: card.item_id,
-      outcome,
+      outcome: outcomeFor(choice, revealed),
       rate: card.rate,
       replays: replays.current,
-      missed_lemma_ids: [...missed],
+      missed_lemma_ids: [...new Set([...missed].map(i => card.words[i]?.lemma_id).filter((id): id is number => id != null))],
       response_ms: Date.now() - shownAt.current,
       client_review_id: newReviewId(),
     };
@@ -123,18 +134,31 @@ export default function LadderScreen() {
       .catch(() => {});
   };
 
-  const toggleMissed = (lemmaId: number | null) => {
-    if (lemmaId == null) return;
-    setMissed(prev => {
-      const next = new Set(prev);
-      if (next.has(lemmaId)) next.delete(lemmaId);
-      else next.add(lemmaId);
-      return next;
-    });
+  // As in reading review: the first tap marks the word as not caught and opens its card,
+  // a second tap on the same word clears both.
+  const tapWord = async (index: number) => {
+    if (!card) return;
+    const word = card.words[index];
+    if (missed.has(index)) {
+      setMissed(prev => { const next = new Set(prev); next.delete(index); return next; });
+      if (lookup?.index === index) { lookupId.current += 1; setLookup(null); }
+      return;
+    }
+    setMissed(prev => new Set(prev).add(index));
+    setLookupMinimized(false);
+    if (word.lemma_id == null) {
+      setLookup(null);
+      return;
+    }
+    const id = ++lookupId.current;
+    setLookup({ index, surface: word.surface, result: null, loading: true });
+    try {
+      const result = await lookupReviewWord(word.lemma_id);
+      if (id === lookupId.current) setLookup({ index, surface: word.surface, result, loading: false });
+    } catch {
+      if (id === lookupId.current) setLookup(null);
+    }
   };
-
-  const showArabic = stage !== "listen" && stage !== "check";
-  const showEnglish = stage === "check" || stage === "check_after_text";
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -151,60 +175,101 @@ export default function LadderScreen() {
       {!card && error && <Text style={styles.error}>Sentences could not load</Text>}
 
       {card && (
-        <View style={styles.card}>
-          <View style={styles.textArea}>
-            {showArabic ? (
-              <View style={styles.words}>
+        <>
+          <ScrollView contentContainerStyle={styles.sentenceArea}>
+            <Pressable onPress={replay} style={revealed ? styles.smallReplay : styles.bigReplay}
+              accessibilityRole="button" accessibilityLabel="Play the sentence again">
+              <Ionicons name={playing ? "volume-high" : "play-circle-outline"} size={revealed ? 34 : 76} color={colors.listening} />
+            </Pressable>
+            {showArabic && (
+              <Text style={styles.arabic}>
                 {card.words.map((w, i) => (
-                  <Pressable key={i} onPress={() => toggleMissed(w.lemma_id)} hitSlop={4}>
-                    <Text style={[styles.arabic, w.lemma_id != null && missed.has(w.lemma_id) && styles.missedWord]}>
-                      {w.surface}
-                    </Text>
-                  </Pressable>
+                  <Text key={i}>
+                    {i > 0 ? " " : null}
+                    <Text onPress={() => tapWord(i)} style={missed.has(i) ? styles.missedWord : undefined}>{w.surface}</Text>
+                  </Text>
                 ))}
-              </View>
-            ) : (
-              <Pressable onPress={replay} style={styles.bigReplay} accessibilityLabel="Replay">
-                <Ionicons name={playing ? "volume-high" : "play-circle-outline"} size={72} color={colors.listening} />
-              </Pressable>
+              </Text>
             )}
             {showEnglish && <Text style={styles.english}>{card.english_text}</Text>}
-          </View>
+            {revealed && (
+              <View style={styles.revealLinks}>
+                {!showArabic && (
+                  <Pressable onPress={() => setShowArabic(true)} hitSlop={8}>
+                    <Text style={styles.revealLink}>Show Arabic</Text>
+                  </Pressable>
+                )}
+                {!showEnglish && (
+                  <Pressable onPress={() => setShowEnglish(true)} hitSlop={8}>
+                    <Text style={styles.revealLink}>Show translation</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
+          </ScrollView>
 
-          <View style={styles.actions}>
-            {showArabic && (
-              <Pressable onPress={replay} style={styles.secondary}>
-                <Ionicons name="refresh" size={18} color={colors.text} />
-                <Text style={styles.secondaryText}>Replay</Text>
-              </Pressable>
+          {lookup && (
+            <View style={styles.wordDock}>
+              {lookupMinimized ? (
+                <Pressable onPress={() => setLookupMinimized(false)} style={styles.restore}>
+                  <Ionicons name="chevron-up" size={18} color={colors.textSecondary} />
+                  <Text style={styles.restoreText}>{lookup.surface}</Text>
+                </Pressable>
+              ) : (
+                <ScrollView style={styles.wordDockScroll} nestedScrollEnabled>
+                  <WordInfoCard
+                    minimal
+                    result={lookup.result}
+                    loading={lookup.loading}
+                    surfaceForm={lookup.surface}
+                    markState="missed"
+                    showMeaning
+                    reserveSpace={false}
+                    onMinimize={() => setLookupMinimized(true)}
+                    onOpenDetails={() => lookup.result && router.push(`/word/${lookup.result.lemma_id}`)}
+                    onNavigateToDetail={(id) => router.push(`/word/${id}`)}
+                    onNavigateToPattern={(wazn) => router.push(`/pattern/${encodeURIComponent(wazn)}`)}
+                    onNavigateToRoot={(rootId) => router.push(`/root/${rootId}`)}
+                  />
+                </ScrollView>
+              )}
+            </View>
+          )}
+
+          <View style={styles.actionRow}>
+            {revealed ? (
+              <>
+                <Pressable style={[styles.actionButton, styles.missButton]} onPress={() => answer("missed")}>
+                  <Text style={styles.missText}>Missed</Text>
+                </Pressable>
+                <Pressable style={[styles.actionButton, styles.partlyButton]} onPress={() => answer("partly")}>
+                  <Text style={styles.actionText}>Partly</Text>
+                </Pressable>
+                <Pressable style={[styles.actionButton, styles.gotItButton]} onPress={() => answer("had")}>
+                  <Text style={styles.actionText}>Had it</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <Pressable style={[styles.actionButton, styles.revealButton]} onPress={() => setShowArabic(true)}>
+                  <Text style={styles.revealText}>Show Arabic</Text>
+                </Pressable>
+                <Pressable style={[styles.actionButton, styles.partlyButton]} onPress={() => setShowEnglish(true)}>
+                  <Text style={styles.actionText}>Translation</Text>
+                </Pressable>
+                <Pressable style={[styles.actionButton, styles.gotItButton]} onPress={() => answer("had")}>
+                  <Text style={styles.actionText}>Understood</Text>
+                </Pressable>
+              </>
             )}
-            {stage === "listen" && (
-              <Pressable onPress={() => setStage("arabic")} style={styles.secondary}>
-                <Text style={styles.secondaryText}>Show Arabic</Text>
-              </Pressable>
-            )}
-            {(stage === "listen" || stage === "arabic") && (
-              <Pressable onPress={() => setStage(stageAfterTranslation(stage))} style={styles.secondary}>
-                <Text style={styles.secondaryText}>Show translation</Text>
-              </Pressable>
-            )}
-            {stage === "check" && (
-              <Pressable onPress={() => setStage("check_after_text")} style={styles.secondary}>
-                <Text style={styles.secondaryText}>Show Arabic</Text>
-              </Pressable>
-            )}
-            {answersFor(stage).map(a => (
-              <Pressable key={a.outcome} onPress={() => answer(a.outcome)} style={[styles.primary, a.outcome === "none" && styles.primaryMiss]}>
-                <Text style={styles.primaryText}>{a.label}</Text>
-              </Pressable>
-            ))}
           </View>
-        </View>
+        </>
       )}
     </SafeAreaView>
   );
 }
 
+// Button colours and sizes follow the reading review (app/index.tsx actionRow/actionButton).
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 8 },
@@ -219,26 +284,31 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   error: { color: colors.textSecondary, textAlign: "center", marginTop: 40 },
-  card: { flex: 1, margin: 14, justifyContent: "space-between" },
-  textArea: { flex: 1, justifyContent: "center", alignItems: "center", gap: 20 },
+  sentenceArea: { flexGrow: 1, justifyContent: "center", alignItems: "center", gap: 18, padding: 20 },
   bigReplay: { padding: 24 },
-  words: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "center", gap: 8 },
-  arabic: { ...arabicText(30), color: colors.arabic },
-  missedWord: { color: colors.missed },
-  english: { color: colors.textSecondary, fontSize: 17, textAlign: "center", lineHeight: 24 },
-  actions: { gap: 10, paddingBottom: 12 },
-  secondary: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+  smallReplay: { padding: 6 },
+  arabic: {
+    ...arabicText(fonts.arabicSentence, 64),
+    fontFamily: fontFamily.arabic,
+    color: colors.arabic,
+    writingDirection: "rtl",
+    textAlign: "center",
   },
-  secondaryText: { color: colors.text, fontSize: 15 },
-  primary: { minHeight: 48, borderRadius: 10, justifyContent: "center", alignItems: "center", backgroundColor: colors.listening },
-  primaryMiss: { backgroundColor: colors.surfaceLight },
-  primaryText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  missedWord: { color: colors.missed, textDecorationLine: "underline", textDecorationColor: colors.missed },
+  english: { fontSize: 20, color: colors.text, fontWeight: "600", textAlign: "center" },
+  revealLinks: { flexDirection: "row", gap: 24 },
+  revealLink: { color: colors.accent, fontSize: 15 },
+  wordDock: { maxHeight: "40%", borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 12, paddingTop: 4 },
+  wordDockScroll: { flexGrow: 0 },
+  restore: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, justifyContent: "center" },
+  restoreText: { color: colors.textSecondary, fontSize: 16, fontFamily: fontFamily.arabic },
+  actionRow: { flexDirection: "row", gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 12 },
+  actionButton: { flex: 1, minHeight: 52, paddingVertical: 10, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  actionText: { color: "#fff", fontSize: 15, fontWeight: "600" },
+  gotItButton: { backgroundColor: colors.gotIt },
+  partlyButton: { backgroundColor: colors.accent },
+  revealButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accent + "66" },
+  revealText: { color: colors.accent, fontSize: 15, fontWeight: "600" },
+  missButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.missed + "66" },
+  missText: { color: colors.missed, fontSize: 15, fontWeight: "600" },
 });
