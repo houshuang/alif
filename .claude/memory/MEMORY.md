@@ -66,6 +66,7 @@ Index of durable memories — one line per file in this directory, grouped by in
 - [Audit a "translation" complaint = check glosses too](feedback_audit_translation_check_glosses_too.md) — check BOTH `sentences.translation_en` AND `lemmas.gloss_en` (the lookup-card surface).
 
 ## Active / in-flight projects
+- [Hear first (LIVE 2026-12-04)](project_hear_first.md) — speaker toggle in reading review, Reveal by tap, free Edge voice; readout via `audio_first` timing tag.
 - [Smooth navigation (LIVE OTA 2026-12-02, readout ~12-09)](project_smooth_navigation.md) — memory-first offline store; reserve fills only in background (Stian chose option B); check card_shown perf timings.
 - [Cap churn fix (LIVE 2026-12-01, readout ~12-08)](project_cap_churn_fix.md) — pool pinned at 2,000 cap → 1,754 sentences retired unshown in 14 d; Step 0 now retires unshowable (reading-support) sentences first; re-measure generation vs use.
 - [Snap word sheet + gloss safety (backend LIVE 2026-11-26)](project_snap_word_sheet.md) — missed-word card + reasons in Snap, general glosses on Add, 24 imported words repaired; OTA, background page parsing and translation-first still open.
