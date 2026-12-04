@@ -190,6 +190,59 @@ class DialectLineState(Base):
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
+class ListeningItem(Base):
+    """A sentence written for the Listening Ladder, from words the learner knows well.
+
+    Its own table, not `sentences`: these never enter reading review, and the lane never
+    touches lemmas, FSRS or acquisition. `words_json` holds the verified token mapping,
+    `features_json` the static difficulty features (see `listening_ladder.py`).
+    """
+    __tablename__ = "listening_items"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    arabic_text = Column(Text, nullable=False, unique=True)
+    english_text = Column(Text, nullable=False)
+    words_json = Column(JSON, nullable=False)
+    features_json = Column(JSON, nullable=False)
+    feature_version = Column(Integer, nullable=False, default=1, server_default="1")
+    batch = Column(String(40), nullable=True)
+    times_heard = Column(Integer, nullable=False, default=0, server_default="0")
+    last_heard_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    retired_at = Column(DateTime, nullable=True)
+
+
+class ListeningReview(Base):
+    """One Listening Ladder card: what was played, what the model predicted, what happened."""
+    __tablename__ = "listening_reviews"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    item_id = Column(Integer, ForeignKey("listening_items.id"), nullable=False, index=True)
+    client_review_id = Column(String(64), nullable=True, unique=True)
+    reviewed_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    outcome = Column(String(20), nullable=False)  # ear / ear_checked / partial / text / none
+    score = Column(Float, nullable=False)
+    rate = Column(Integer, nullable=False)
+    replays = Column(Integer, nullable=False, default=0, server_default="0")
+    missed_lemma_ids_json = Column(JSON, nullable=True)
+    theta_before = Column(Float, nullable=False)
+    theta_after = Column(Float, nullable=False)
+    difficulty = Column(Float, nullable=False)
+    predicted_p = Column(Float, nullable=False)
+    features_json = Column(JSON, nullable=False)
+    response_ms = Column(Integer, nullable=True)
+
+
+class ListeningState(Base):
+    """The learner's Listening Ladder level (a single row, id 1)."""
+    __tablename__ = "listening_state"
+
+    id = Column(Integer, primary_key=True)
+    theta = Column(Float, nullable=False)
+    reviews = Column(Integer, nullable=False, default=0, server_default="0")
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
 class FrequencyCoreEntry(Base):
     __tablename__ = "frequency_core_entries"
 

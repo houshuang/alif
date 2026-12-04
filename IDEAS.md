@@ -1,5 +1,9 @@
 # Alif — Master Ideas File
 
+## 🟢 [BUILT 2026-12-04] Easy Listening: a listening ladder kept near 80% understood by ear
+
+Own stock of short sentences from words with stability ≥30 days; a per-sentence difficulty model (words, syllables, word strength, form changes, clitics, waṣl and sun-letter junctions, pauses, repetition, speech rate) and a learner level; cards near 80% predicted by ear; length first, then speed; no scheduling effect. Open: refit the weights from `listening_reviews` once there are a few hundred; per-feature diagnosis (which junctions or forms cost most); natural voices at full speed as a top rung; a "missed by ear" word list fed to Hear first; short two-sentence pairs and mini-dialogues as the next rungs after 10-word sentences; offline stock for the walk.
+
 ## 🟢 [BUILT 2026-12-04] Hear-first toggle in sentence review (free Edge voice)
 
 Learner idea after understanding a slow fusha video by ear (experiment log 2026-12-04). The aim is to

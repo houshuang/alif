@@ -74,6 +74,10 @@ decision. Identity-QA parked rows remain excluded. New reading-relevant words ca
 receive an encountered staging row; reconciliation never changes existing memory
 fields. Audit transitions are stored as `activity_log.event_type=automatic_attention`.
 
+## Listening Ladder (`listening_items`, `listening_reviews`, `listening_state`)
+
+`listening_items`: sentences written for the ladder from well-known words: `arabic_text` (unique), `english_text`, `words_json` (`[{surface, lemma_id, lemma_bare, status: firm|function|name}]`), `features_json` (static difficulty features, `feature_version`), `batch`, `times_heard`, `last_heard_at`, `retired_at`. `listening_reviews`: one row per card: `item_id`, `client_review_id` (unique), `outcome` (ear / ear_checked / partial / text / none), `score`, `rate`, `replays`, `missed_lemma_ids_json`, `theta_before`/`theta_after`, `difficulty`, `predicted_p`, full `features_json` at review time, `response_ms`. `listening_state`: one row (id 1) with the learner's level `theta` and review count. None of these link to FSRS, ULK or acquisition.
+
 ## DialectLineState (`dialect_line_state`)
 
 Listening state for one Dialect Lines line: `line_id` (primary key, e.g. `layl30-0012`, `eg-<clip id>-03`), `hard`, counters `plays`, `arabic_reveals`, `english_reveals`, and `updated_at`. Lines themselves live in `data/dialect/lines.json`, outside the repo. It has no link to lemmas, FSRS or acquisition.
