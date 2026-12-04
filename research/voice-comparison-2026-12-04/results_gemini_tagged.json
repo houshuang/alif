@@ -1,0 +1,98 @@
+[
+ {
+  "system": "gemini-teacher",
+  "sid": "62287",
+  "seconds": 12.2,
+  "heard": "بِسَبَبِ تَقْلِيدِ الْقِرْدِ لِلنَّادِلْ، طَرُفَ مَشْهَدُ الْمُسَلْسَلِ الْفُكَاهِيْ.",
+  "clarity": "CLARITY 4/5: Very slow pace with crisp, highly distinct consonants and vowels that are easy for a beginner to follow, though the noticeable pauses between every word make the delivery sound choppy and unnatural.",
+  "words": 8,
+  "skeleton_ok": 8,
+  "internal_ok": 8,
+  "final_ok": 6,
+  "final_n": 7
+ },
+ {
+  "system": "gemini-teacher",
+  "sid": "43568",
+  "seconds": 5.9,
+  "heard": "أَدَارَ الرَّجُلُ رَأْسَهُ نَحْوَ الصَّوْتِ فِي السَّاحَةْ",
+  "clarity": "CLARITY 4/5: Slow, deliberate pace with very distinct consonants and clear vowels that are easy for a beginner to follow, though the phrasing sounds slightly stiff with an unnatural pause before \"فِي السَّاحَةْ\" and a brief click at the end.",
+  "words": 7,
+  "skeleton_ok": 7,
+  "internal_ok": 7,
+  "final_ok": 6,
+  "final_n": 6
+ },
+ {
+  "system": "gemini-teacher",
+  "sid": "59552",
+  "seconds": 13.7,
+  "heard": "بَعْدَ عَدَاوَةٍ سَالَمَ الطَّالِبُ الْخَطِيبَ وَتَبَادَلَا تَحِيَّةً حَضَارِيَّةً فِي الْبَلْدَةْ",
+  "clarity": "CLARITY 4/5: Slow, beginner-friendly pace with very crisp articulation of consonants, emphatics, and vowels, though the delivery has a slightly choppy, robotic cadence.",
+  "words": 10,
+  "skeleton_ok": 10,
+  "internal_ok": 10,
+  "final_ok": 9,
+  "final_n": 9
+ },
+ {
+  "system": "gemini-teacher",
+  "sid": "60923",
+  "seconds": 11.5,
+  "heard": "بَدَأَتْ جَلْسَةُ الْجَمْعِيَّةِ مُبَكِّرًا، وَوَقَفَ الْعُضْوُ مُتَفَحِّصًا الرَّسَائِلَ عَلَى هَاتِفِهْ.",
+  "clarity": "CLARITY 4/5: Very slow, deliberate pacing with crisp, distinct consonants and vowels that make it easy for a beginner to follow, though the prosody is slightly stiff and unnatural (such as pronouncing the full tanween on مُبَكِّرًا right before a pause).",
+  "words": 10,
+  "skeleton_ok": 10,
+  "internal_ok": 9,
+  "final_ok": 8,
+  "final_n": 9
+ },
+ {
+  "system": "gemini-murattal",
+  "sid": "62287",
+  "seconds": 9.2,
+  "heard": "بِسَبَبِ تَقْلِيدِ الْقِرْدِ لِلنَّادِلْ، طَرُفَ مَشْهَدُ الْمُسَلْسَلِ الْفُكَاهِيّْ",
+  "clarity": "CLARITY 4/5: Slow pace with very distinct consonants and vowels, though the slightly robotic intonation and a minor roughness on \"مَشْهَدُ\" reduce naturalness.",
+  "words": 8,
+  "skeleton_ok": 8,
+  "internal_ok": 8,
+  "final_ok": 6,
+  "final_n": 7
+ },
+ {
+  "system": "gemini-murattal",
+  "sid": "43568",
+  "seconds": 6.8,
+  "heard": "أَدَارَ الرَّجُلُ رَأْسَهُ نَحْوَ الصَّوْتِ فِي السَّاحَةْ",
+  "clarity": "CLARITY 4/5: Very slow, deliberate pacing with highly distinct consonants, vowels, and case endings that are easy for a beginner to follow, though the cadence sounds slightly robotic with unnatural lengthening on \"رَأْسَهُ\" and an abrupt static click at the end.",
+  "words": 7,
+  "skeleton_ok": 7,
+  "internal_ok": 7,
+  "final_ok": 6,
+  "final_n": 6
+ },
+ {
+  "system": "gemini-murattal",
+  "sid": "59552",
+  "seconds": 15.2,
+  "heard": "بَعْدَ عَدَاوَةٍ سَالَمَ الطَّالِبُ الْخَطِيبَ وَتَبَادَلَا تَحِيَّةً حَضَارِيَّةً فِي الْبَلْدَةْ",
+  "clarity": "CLARITY 4/5: Very slow pace with highly distinct consonants, emphatic sounds, and case endings, making it easy for beginners to follow, though the delivery sounds somewhat robotic with slightly unnatural intonation and pauses.",
+  "words": 10,
+  "skeleton_ok": 10,
+  "internal_ok": 10,
+  "final_ok": 9,
+  "final_n": 9
+ },
+ {
+  "system": "gemini-murattal",
+  "sid": "60923",
+  "seconds": 13.1,
+  "heard": "بَدَأَتْ جَلْسَةُ الْجَمْعِيَّةِ مُبَكِّرًا وَوَقَفَ الْعُضْوُ مُتَفَحِّصًا الرَّسَائِلَ عَلَى هَاتِفِهْ",
+  "clarity": "CLARITY 4/5: Slow, deliberate pace with crisp, well-enunciated consonants and vowels that are very easy for a beginner to follow, though the cadence sounds slightly mechanical and ends with an abrupt audio click.",
+  "words": 10,
+  "skeleton_ok": 10,
+  "internal_ok": 9,
+  "final_ok": 8,
+  "final_n": 9
+ }
+]

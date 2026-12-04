@@ -209,9 +209,9 @@ async def generate_and_cache(
 # Microsoft Edge "Read aloud" neural voice: free, no key. It is an unofficial use of
 # that service, so it may stop working; callers treat a failure as "no audio".
 FREE_VOICE = "ar-SA-HamedNeural"
-# The default rate was too fast for review (learner, 2026-12-04); -16% was clear for the
-# walk episodes, and -20% started to clip consonants.
-FREE_RATE = "-15%"
+# The default rate was too fast for review (learner, 2026-12-04). At -35% a round-trip
+# check (research/voice-comparison-2026-12-04) found consonants crisp and endings kept.
+FREE_RATE = "-35%"
 
 
 def free_cache_key(text: str, voice: str = FREE_VOICE) -> str:

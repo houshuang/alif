@@ -118,14 +118,17 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
-## 2026-12-04 (4): Free voice slowed to -15%; the "wrong" sounds were connected speech
+## 2026-12-04 (4): Free voice slowed to -35%; the "wrong" sounds were connected speech
 
 **Learner report.** Sentence 62287 (بِسَبَبِ تَقْلِيدِ الْقِرْدِ لِلنَّادِلِ، طَرُفَ مَشْهَدُ الْمُسَلْسَلِ الْفُكَاهِيِّ)
 sounded like "itaqlid", "ilqird", "ilnadil", with no "al" in musalsal, and very fast. **Check.**
 `gemini-4-neon` transcribed the clip as *bi-sababi taqlīdi-l-qirdi lin-nādil, ṭarufa mašhadu-l-musalsali-l-fukāhī*
 and found nothing clipped: the heard forms are hamzat al-waṣl elision and sun-letter
 assimilation (لِلنَّادِلِ = *lin-nādil*), i.e. correct fusha. **Change.** The free voice now speaks at
-`FREE_RATE = "-15%"` (cache key includes the rate, so old clips are not reused).
+`FREE_RATE = "-35%"` (cache key includes the rate, so old clips are not reused). A comparison of
+free and paid voices (Edge Hamed/Zariyah, Gemini 3.8 Flash TTS with style tags, OpenAI
+gpt-4o-mini-tts with instructions) is in `research/voice-comparison-2026-12-04/README.md`; the
+learner is choosing by ear.
 
 ## 2026-12-04 (3): Hear first — Reveal by tap; record answers from audio alone
 

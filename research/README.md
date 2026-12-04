@@ -293,5 +293,6 @@ Published benchmarks are inflated by data leakage (34.6% of a standard test set 
 
 ### Walk audio (2026-11)
 
+- `voice-comparison-2026-12-04/README.md` — slower, clearer review audio: free Edge voices at −30/−35% against Gemini and OpenAI instruction-following TTS; word-by-word rejected (drops case endings); connected-speech forms explained; Quran-style options.
 - `edge-voice-quality-2026-12-04/README.md` — round-trip check that the free Edge voice reads Alif's tashkeel (98% of in-word vowels, 90% of case endings, minimal pairs all correct); basis for Hear first.
 - `walk-audio-2026-11/README.md` — why a second audio attempt, learner data, listening research with sources, the walk-episode design and pilot.
