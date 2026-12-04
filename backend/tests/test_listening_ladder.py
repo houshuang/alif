@@ -72,15 +72,16 @@ def test_spoken_style_drops_case_endings_on_content_words_only():
     words = [_w("قَرَأَ", 1, "قرأ"), _w("الطَّالِبُ", 2, "طالب"), _w("فِي", None, None, "function"),
              _w("كِتَابِهِ", 3, "كتاب"), _w("أَيْضًا", 4, "أيضا"), _w("حَقٌّ.", 5, "حق")]
     item = ListeningItem(id=7, arabic_text="قَرَأَ الطَّالِبُ فِي كِتَابِهِ أَيْضًا حَقٌّ.", english_text="", words_json=words, features_json={})
-    assert ladder.spoken_text(item) == "قَرَأْ الطَّالِبْ فِي كِتَابِهْ أَيْضًا حَقّ."
-    assert ladder.speech_text(item, "full") == item.arabic_text
+    # Before al- and on al- words the ending stays; -an stays; the last word is pausal.
+    assert ladder.speech_text(item, "spoken") == "قَرَأَ الطَّالِبُ فِي كِتَابِهْ أَيْضاً حَقّْ."
+    assert ladder.speech_text(item, "full") == "قَرَأَ الطَّالِبُ فِي كِتَابِهِ أَيْضاً حَقّْ."
 
 
-def test_spoken_style_keeps_verb_person_endings():
+def test_spoken_style_keeps_verb_person_and_gender_endings():
     words = [_w("ذَهَبْتُ", 1, "ذهب"), _w("إِلَى", None, None, "function"), _w("بَيْتِ", 2, "بيت"),
-             _w("قَالَتِ", 3, "قال"), _w("الْأُمُّ", 4, "أم")]
-    item = ListeningItem(id=8, arabic_text="ذَهَبْتُ إِلَى بَيْتِ قَالَتِ الْأُمُّ", english_text="", words_json=words, features_json={})
-    assert ladder.spoken_text(item) == "ذَهَبْتُ إِلَى بَيْتْ قَالَتِ الْأُمّ"
+             _w("زَمِيلَتِكِ", 3, "زميلة"), _w("أَحَبَّ", 4, "أحب"), _w("صَدِيقًا", 5, "صديق")]
+    item = ListeningItem(id=8, arabic_text="ذَهَبْتُ إِلَى بَيْتِ زَمِيلَتِكِ أَحَبَّ صَدِيقًا", english_text="", words_json=words, features_json={})
+    assert ladder.speech_text(item, "spoken") == "ذَهَبْتُ إِلَى بَيْتْ زَمِيلَتِكِ أَحَبَّ صَدِيقاً"
 
 
 def test_difficulty_rises_with_length_weak_words_and_rate_and_falls_with_repetition():

@@ -294,6 +294,7 @@ Published benchmarks are inflated by data leakage (34.6% of a standard test set 
 ### Walk audio (2026-11)
 
 - `listening-phonology-2026-12/` — reference page with audio: how Arabic words join when spoken (waṣl, helping vowels, sun letters, pausal forms, endings to predict); live at https://arabic-sound-joins.pages.dev
+- `listening-ladder-2026-12/voice-text/README.md` — what the Edge voice actually says vs the text (blind gemini-4-neon check), the respelling rules in `arabic_voice.py`, harness to re-measure.
 - `listening-ladder-2026-12/README.md` — Easy Listening design: own firm-word sentences, difficulty features and logit model, Elo-style level targeting 80% understood by ear, outcomes and readouts.
 - `voice-comparison-2026-12-04/README.md` — slower, clearer review audio: free Edge voices at −30/−35% against Gemini and OpenAI instruction-following TTS; word-by-word rejected (drops case endings); connected-speech forms explained; Quran-style options.
 - `edge-voice-quality-2026-12-04/README.md` — round-trip check that the free Edge voice reads Alif's tashkeel (98% of in-word vowels, 90% of case endings, minimal pairs all correct); basis for Hear first.

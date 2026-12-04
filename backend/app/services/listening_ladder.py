@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from app.models import ListeningItem, ListeningReview, ListeningState, UserLemmaKnowledge
+from app.services import arabic_voice
 from app.services.interaction_logger import log_interaction
 
 FEATURE_VERSION = 1
@@ -190,21 +191,47 @@ def _drop_case(token: str, lemma_bare: str | None = None) -> str:
     return word + tail
 
 
+def _keeps_vowel(word: str, lemma_bare: str | None) -> bool:
+    """-ka / -ki "you" carry gender in their vowel; a final shadda (أَحَبَّ) without its vowel is misheard."""
+    if lemma_bare and _bare(word).endswith("ك") and not _bare(lemma_bare).endswith("ك"):
+        return True
+    return word.rstrip(_FINAL_CASE_MARKS + "\u064b").endswith("\u0651")
+
+
+_FINAL_CASE_MARKS = "\u064c\u064d\u064e\u064f\u0650"
+
+
 def spoken_text(item: ListeningItem) -> str:
-    """The sentence with case endings dropped on content words; particles keep their vowels."""
+    """The sentence with case endings dropped on content words; particles keep their vowels.
+
+    Endings stay on al- words and on a word before al-: the voice cannot drop them without
+    restarting the al- word with a glottal stop (istamaʿa ʾaṭ-ṭabīb), and fluent speakers link
+    into al- with the vowel anyway. Measured in research/listening-ladder-2026-12/voice-text.md.
+    """
     words = item.words_json
+    tokens = item.arabic_text.split()
     out, index = [], 0
-    for token in item.arabic_text.split():
+    for position, token in enumerate(tokens):
         if re.search("[\u0621-\u064a]", token):
-            if index < len(words) and words[index].get("status") in ("firm", "known"):
-                token = _drop_case(token, words[index].get("lemma_bare"))
+            info = words[index] if index < len(words) else {}
+            word, tail = arabic_voice.split_tail(token)
+            following = tokens[position + 1] if position + 1 < len(tokens) else ""
+            if (
+                info.get("status") in ("firm", "known")
+                and not (arabic_voice.has_article(word) or word.startswith("لِل"))
+                and not following.startswith("ال")
+                and not _keeps_vowel(word, info.get("lemma_bare"))
+                and _drop_case(word, info.get("lemma_bare")) != word
+            ):
+                token = arabic_voice.pausal(word) + tail
             index += 1
         out.append(token)
     return " ".join(out)
 
 
 def speech_text(item: ListeningItem, style: str) -> str:
-    return spoken_text(item) if style == "spoken" else item.arabic_text
+    """The text sent to the voice: the style's endings, then pausal forms and tanwīn respelled."""
+    return arabic_voice.for_voice(spoken_text(item) if style == "spoken" else item.arabic_text)
 
 
 def card_style(item: ListeningItem) -> str:

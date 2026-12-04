@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from ..services import arabic_voice
 from ..services.tts import (
     AUDIO_DIR,
     DEFAULT_VOICE_ID as TTS_DEFAULT_VOICE_ID,
@@ -108,8 +109,11 @@ async def speak(text: str):
     cached = get_cached_path(ck)
     use_paid = cached is not None or (audio_generation_enabled() and elevenlabs_key_configured())
     voice = "elevenlabs" if use_paid else "edge"
+    # The free voice gets pausal forms and fixed tanwīn (app/services/arabic_voice.py); single
+    # words are left alone so word audio keeps its full form.
+    free_text = arabic_voice.for_voice(text) if len(text.split()) >= 3 else text
     if not use_paid:
-        cached = get_cached_path(free_cache_key(text))
+        cached = get_cached_path(free_cache_key(free_text))
 
     t0 = time.monotonic()
     try:
@@ -117,7 +121,7 @@ async def speak(text: str):
             is_sentence = len(text.split()) >= 3
             path = await generate_and_cache(text, voice_id, cache_key=ck, slow_mode=is_sentence)
         else:
-            path = await free_generate_and_cache(text)
+            path = await free_generate_and_cache(free_text)
     except TTSError as e:
         log_interaction(
             event="tts_request",
