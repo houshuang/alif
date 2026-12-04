@@ -33,6 +33,8 @@ export default function LadderScreen() {
   const replays = useRef(0);
   const shownAt = useRef(Date.now());
   const fetching = useRef(false);
+  // Outbox updates run one at a time, so two quick answers cannot overwrite each other.
+  const outboxChain = useRef<Promise<void>>(Promise.resolve());
   const card = queue[0];
 
   const refill = useCallback(async (current: LadderCard[]) => {
@@ -53,7 +55,9 @@ export default function LadderScreen() {
     Audio.setAudioModeAsync({ playsInSilentModeIOS: true }).catch(() => {});
     refill([]);
     getLadderStats().then(s => { setToday(s.today); setByEar(s.by_ear_recent); }).catch(() => {});
-    loadOutbox().then(items => flushOutbox(items, submitLadderReview)).then(saveOutbox).catch(() => {});
+    outboxChain.current = outboxChain.current
+      .then(async () => saveOutbox(await flushOutbox(await loadOutbox(), submitLadderReview)))
+      .catch(() => {});
     return () => {
       playId.current += 1;
       sound.current?.unloadAsync().catch(() => {});
@@ -101,7 +105,7 @@ export default function LadderScreen() {
     play(card);
   };
 
-  const answer = async (outcome: LadderOutcome) => {
+  const answer = (outcome: LadderOutcome) => {
     if (!card) return;
     const review = {
       item_id: card.item_id,
@@ -114,8 +118,9 @@ export default function LadderScreen() {
     };
     setToday(t => (t ?? 0) + 1);
     setQueue(q => q.slice(1));
-    const pending = [...(await loadOutbox()), review];
-    saveOutbox(await flushOutbox(pending, submitLadderReview));
+    outboxChain.current = outboxChain.current
+      .then(async () => saveOutbox(await flushOutbox([...(await loadOutbox()), review], submitLadderReview)))
+      .catch(() => {});
   };
 
   const toggleMissed = (lemmaId: number | null) => {
