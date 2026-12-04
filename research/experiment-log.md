@@ -118,6 +118,14 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (9): Spoken style kept the wrong vowel off verbs; phonology reference page
+
+A blind listening check (gemini-4-neon) of the new "no endings" style heard ذَهَبْتُ as dhahabt: the
+case-ending rule also removed the -tu person ending, making "I went" sound like "she went". Fixed:
+a final ت that the dictionary form lacks is a verb ending and keeps its vowel. Also built a listening
+reference page (`research/listening-phonology-2026-12/`, https://arabic-sound-joins.pages.dev) with
+audio for waṣl, helping vowels, sun letters, pausal forms and the endings worth predicting.
+
 ## 2026-12-04 (8): Listening Ladder — spoken (no case endings) vs full style; repeat fix
 
 The learner noticed both connected-speech junctions and case endings he does not usually attend to,

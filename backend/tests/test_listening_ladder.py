@@ -76,6 +76,13 @@ def test_spoken_style_drops_case_endings_on_content_words_only():
     assert ladder.speech_text(item, "full") == item.arabic_text
 
 
+def test_spoken_style_keeps_verb_person_endings():
+    words = [_w("ذَهَبْتُ", 1, "ذهب"), _w("إِلَى", None, None, "function"), _w("بَيْتِ", 2, "بيت"),
+             _w("قَالَتِ", 3, "قال"), _w("الْأُمُّ", 4, "أم")]
+    item = ListeningItem(id=8, arabic_text="ذَهَبْتُ إِلَى بَيْتِ قَالَتِ الْأُمُّ", english_text="", words_json=words, features_json={})
+    assert ladder.spoken_text(item) == "ذَهَبْتُ إِلَى بَيْتْ قَالَتِ الْأُمّ"
+
+
 def test_difficulty_rises_with_length_weak_words_and_rate_and_falls_with_repetition():
     base = {"n_syllables": 10, "n_weak": 0, "n_new": 0, "times_heard": 0, "rate": -30}
     d = ladder.difficulty(base)

@@ -172,10 +172,14 @@ _FINAL_CASE = re.compile("[\u064c\u064d\u064e\u064f\u0650]$")
 _TRAILING_NON_ARABIC = re.compile("[^\u0600-\u06ff]+$|[\u060c\u061b\u061f\u06d4]+$")
 
 
-def _drop_case(token: str) -> str:
+def _drop_case(token: str, lemma_bare: str | None = None) -> str:
     match = _TRAILING_NON_ARABIC.search(token)
     word, tail = (token[: match.start()], match.group(0)) if match else (token, "")
     if word.endswith(("\u064b", "\u064bا", "ا\u064b")):  # -an (أَيْضًا, كِتَابًا) is kept in speech
+        return token
+    # A final ت the dictionary form lacks is a verb ending: -tu "I", -ta/-ti "you", -at(i) "she".
+    # Its vowel carries person and stays (ذَهَبْتُ is not ذَهَبْتْ); a noun's own ت (بَيْتُ) does not.
+    if lemma_bare and _bare(word).endswith("ت") and not _bare(lemma_bare).endswith(("ت", "ة")):
         return token
     if len(word) > 1 and word.endswith("\u0651") and _FINAL_CASE.search(word[:-1]):
         return word[:-2] + "\u0651" + tail  # case mark written before the shadda (حَقٌّ)
@@ -188,12 +192,12 @@ def _drop_case(token: str) -> str:
 
 def spoken_text(item: ListeningItem) -> str:
     """The sentence with case endings dropped on content words; particles keep their vowels."""
-    content = [w.get("status") in ("firm", "known") for w in item.words_json]
+    words = item.words_json
     out, index = [], 0
     for token in item.arabic_text.split():
         if re.search("[\u0621-\u064a]", token):
-            if index < len(content) and content[index]:
-                token = _drop_case(token)
+            if index < len(words) and words[index].get("status") in ("firm", "known"):
+                token = _drop_case(token, words[index].get("lemma_bare"))
             index += 1
         out.append(token)
     return " ".join(out)
