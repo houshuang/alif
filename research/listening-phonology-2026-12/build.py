@@ -23,14 +23,45 @@ RATES = {"slow": "-30%", "normal": "+0%"}
 AUDIO = HERE / "audio"
 
 
-def spoken(text: str) -> str:
-    """Case endings dropped on every word but particles, as in spontaneous speech."""
-    from app.services.listening_ladder import _drop_case
+FINAL_MARKS = "\u064c\u064d\u064e\u064f\u0650"  # -un -in -a -u -i (not -an \u064b)
 
-    particles = {"إِلَى", "فِي", "مِنْ", "عَنْ", "وَ"}
-    # Dictionary forms for the verbs in the spoken examples, so person endings are kept as in the app.
-    lemmas = {"ذَهَبْتُ": "ذهب", "وَاشْتَرَيْتُ": "اشترى"}
-    return " ".join(t if t in particles else _drop_case(t, lemmas.get(t)) for t in text.split())
+
+def pausal(text: str) -> str:
+    """The voice reads a full final vowel unless told otherwise: put the last word in pause.
+
+    Its final -u/-i/-a/-un/-in becomes sukun (ة then reads -ah, -hu/-hi read -h); -an is kept,
+    as the page says, except on ة, where pause gives -a(h).
+    """
+    words = text.split()
+    last = words[-1]
+    tail = ""
+    while last and not ("\u0621" <= last[-1] <= "\u0652"):
+        tail, last = last[-1] + tail, last[:-1]
+    shadda = last.endswith("\u0651")
+    if shadda:  # mark typed before the shadda (حَقَّ stored as ق َ ّ)
+        last = last[:-1]
+    marks = FINAL_MARKS + ("\u064b" if last[-2:-1] == "ة" else "")
+    if last and last[-1] in marks:
+        last = last[:-1] + ("" if shadda or last[-2] == "\u0651" else "\u0652")
+    if last.rstrip("\u0652").endswith("ة"):  # the voice reads ةْ as -at; هْ gives the pausal -ah
+        last = last.rstrip("\u0652")[:-1] + "هْ"
+    if shadda:
+        last += "\u0651\u0652"  # a bare final shadda is read with -a
+    words[-1] = last + tail
+    return " ".join(words)
+
+
+def voice_text(text: str) -> str:
+    """Respell the text for the voice so it says the junctions the page describes.
+
+    Measured 2026-12-04 by transcribing clips with gemini-4-neon: Zariyah puts a glottal stop
+    before a waṣl alif after a helping vowel (ʿan ʾaṭ-ṭarīq) and before a form-I imperative
+    (qāla ʾidhhab), and garbles -ًّا (jidannā). Moving the tanwīn after the alif fixes the
+    last everywhere; dropping the alif fixes the others but breaks junctions the voice already
+    gets right, so examples that need it carry their own "voice" text. The page always shows
+    the real spelling.
+    """
+    return pausal(text).replace("\u064b\u0651ا", "\u0651ا\u064b").replace("\u064bا", "ا\u064b")
 
 
 def clip_name(text: str, rate: str) -> str:
@@ -56,17 +87,21 @@ async def build() -> None:
         rules_html = []
         for rule in section["rules"]:
             examples_html = []
-            for arabic, heard, english in rule["examples"]:
+            for arabic, heard, english, *extra in rule["examples"]:
                 buttons = []
+                opts = extra[0] if extra else {}
                 for label, rate in RATES.items():
-                    src = await make_clip(arabic, rate)
+                    src = await make_clip(opts.get("voice") or voice_text(arabic), rate)
                     buttons.append(f'<button data-src="{src}">{label}</button>')
-                if section["id"] == "speech":
-                    src = await make_clip(spoken(arabic), RATES["slow"])
+                spoken_line = ""
+                if "spoken" in opts:
+                    tts, spoken_heard = opts["spoken"]
+                    src = await make_clip(tts, RATES["slow"])
                     buttons.append(f'<button data-src="{src}">no endings</button>')
+                    spoken_line = f'<div class="heard">no endings: {html.escape(spoken_heard)}</div>'
                 examples_html.append(
                     f'<div class="ex"><div class="ar" lang="ar" dir="rtl">{html.escape(arabic)}</div>'
-                    f'<div class="heard">{html.escape(heard)}</div>'
+                    f'<div class="heard">{html.escape(heard)}</div>{spoken_line}'
                     f'<div class="en">{html.escape(english)}</div>'
                     f'<div class="btns">{"".join(buttons)}</div></div>'
                 )
