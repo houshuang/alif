@@ -68,6 +68,14 @@ def test_accusative_tanwin_alif_is_not_a_form_change():
     assert ladder.static_features(words, "كِتَاباً جَدِيداً")["n_form_changes"] == 0
 
 
+def test_spoken_style_drops_case_endings_on_content_words_only():
+    words = [_w("قَرَأَ", 1, "قرأ"), _w("الطَّالِبُ", 2, "طالب"), _w("فِي", None, None, "function"),
+             _w("كِتَابِهِ", 3, "كتاب"), _w("أَيْضًا", 4, "أيضا"), _w("حَقٌّ.", 5, "حق")]
+    item = ListeningItem(id=7, arabic_text="قَرَأَ الطَّالِبُ فِي كِتَابِهِ أَيْضًا حَقٌّ.", english_text="", words_json=words, features_json={})
+    assert ladder.spoken_text(item) == "قَرَأْ الطَّالِبْ فِي كِتَابِهْ أَيْضًا حَقّ."
+    assert ladder.speech_text(item, "full") == item.arabic_text
+
+
 def test_difficulty_rises_with_length_weak_words_and_rate_and_falls_with_repetition():
     base = {"n_syllables": 10, "n_weak": 0, "n_new": 0, "times_heard": 0, "rate": -30}
     d = ladder.difficulty(base)
@@ -154,14 +162,16 @@ def test_api_flow(client, db_session, tmp_path, monkeypatch):
     db_session.commit()
     nxt = client.get("/api/listening-ladder/next?limit=3").json()
     card = nxt["cards"][0]
-    assert card["item_id"] == item.id and card["audio_url"].endswith(f"rate={card['rate']}")
+    assert card["item_id"] == item.id and card["audio_url"].endswith(f"rate={card['rate']}&style={card['style']}")
     monkeypatch.setattr(tts, "AUDIO_DIR", tmp_path)
     with patch("app.services.tts._edge_synthesize", AsyncMock(return_value=b"mp3")) as edge:
         assert client.get(card["audio_url"]).content == b"mp3"
         assert edge.await_args.kwargs["rate"] == "-30%"
+        assert edge.await_args.args[0] == ladder.speech_text(item, card["style"])
     assert client.get(f"/api/listening-ladder/audio/{item.id}?rate=7").status_code == 400
+    assert client.get(f"/api/listening-ladder/audio/{item.id}?style=sung").status_code == 400
     r = client.post("/api/listening-ladder/review", json={
-        "item_id": item.id, "outcome": "ear", "rate": card["rate"], "client_review_id": "c1"})
+        "item_id": item.id, "outcome": "ear", "rate": card["rate"], "client_review_id": "c1", "style": card["style"]})
     assert r.status_code == 200
     assert client.post("/api/listening-ladder/review", json={
         "item_id": item.id, "outcome": "bogus", "rate": -30}).status_code == 422

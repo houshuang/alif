@@ -12,6 +12,8 @@ export type LadderCard = {
   difficulty: number;
   predicted_p: number;
   audio_url: string;
+  /** "spoken" = played without case endings on content words. */
+  style?: "full" | "spoken";
 };
 
 export type LadderNext = {
@@ -31,6 +33,7 @@ export type LadderReview = {
   missed_lemma_ids: number[];
   response_ms: number | null;
   client_review_id: string;
+  style: "full" | "spoken";
 };
 
 /** "Had it" after checking the Arabic or the translation still counts as understood
@@ -45,10 +48,11 @@ export function outcomeFor(choice: LadderChoice, revealed: boolean): LadderOutco
   return choice === "partly" ? "partial" : "none";
 }
 
-/** Append fresh cards, skipping any already queued. */
-export function mergeQueue(queue: LadderCard[], incoming: LadderCard[]): LadderCard[] {
+/** Append fresh cards, skipping any already queued or answered in this session (the server
+ * may not have stored a just-given answer when the next fetch arrives). */
+export function mergeQueue(queue: LadderCard[], incoming: LadderCard[], answered: Set<number> = new Set()): LadderCard[] {
   const seen = new Set(queue.map(c => c.item_id));
-  return [...queue, ...incoming.filter(c => !seen.has(c.item_id))];
+  return [...queue, ...incoming.filter(c => !seen.has(c.item_id) && !answered.has(c.item_id))];
 }
 
 export function newReviewId(now: number = Date.now(), rand: () => number = Math.random): string {

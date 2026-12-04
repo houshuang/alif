@@ -39,6 +39,7 @@ export default function LadderScreen() {
   const replays = useRef(0);
   const shownAt = useRef(Date.now());
   const fetching = useRef(false);
+  const answered = useRef<Set<number>>(new Set());
   // Outbox updates run one at a time, so two quick answers cannot overwrite each other.
   const outboxChain = useRef<Promise<void>>(Promise.resolve());
   const card = queue[0];
@@ -48,8 +49,8 @@ export default function LadderScreen() {
     if (fetching.current) return;
     fetching.current = true;
     try {
-      const next = await getLadderNext(current.map(c => c.item_id));
-      setQueue(q => mergeQueue(q, next.cards));
+      const next = await getLadderNext([...current.map(c => c.item_id), ...[...answered.current].slice(-100)]);
+      setQueue(q => mergeQueue(q, next.cards, answered.current));
       setError(false);
     } catch {
       setError(true);
@@ -126,7 +127,9 @@ export default function LadderScreen() {
       missed_lemma_ids: [...new Set([...missed].map(i => card.words[i]?.lemma_id).filter((id): id is number => id != null))],
       response_ms: Date.now() - shownAt.current,
       client_review_id: newReviewId(),
+      style: card.style ?? "full",
     };
+    answered.current.add(card.item_id);
     setToday(t => (t ?? 0) + 1);
     setQueue(q => q.slice(1));
     outboxChain.current = outboxChain.current
@@ -166,6 +169,7 @@ export default function LadderScreen() {
         <Text style={styles.title}>Easy Listening</Text>
         {today != null && <Text style={styles.pill}>{today} today</Text>}
         {byEar != null && <Text style={styles.pill}>{Math.round(byEar * 100)}% by ear</Text>}
+        {card?.style === "spoken" && <Text style={styles.pill}>no endings</Text>}
       </View>
 
       {!card && !error && <ActivityIndicator style={{ marginTop: 40 }} color={colors.accent} />}
@@ -257,7 +261,7 @@ export default function LadderScreen() {
                 <Pressable style={[styles.actionButton, styles.revealButton]} onPress={() => setShowArabic(true)}>
                   <Text style={styles.revealText}>Show Arabic</Text>
                 </Pressable>
-                <Pressable style={[styles.actionButton, styles.partlyButton]} onPress={() => setShowEnglish(true)}>
+                <Pressable style={[styles.actionButton, styles.partlyButton]} onPress={() => { setShowArabic(true); setShowEnglish(true); }}>
                   <Text style={styles.actionText}>Translation</Text>
                 </Pressable>
                 <Pressable style={[styles.actionButton, styles.gotItButton]} onPress={() => answer("had")}>

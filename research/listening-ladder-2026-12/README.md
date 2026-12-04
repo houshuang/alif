@@ -72,6 +72,14 @@ readout can test whether the difficulty model holds away from the target and whe
 right target. Every review stores `predicted_p`. Generated lengths spread from two words below the
 current level to four above.
 
+## Two speech styles
+
+Cards alternate per item and hearing between `full` (every case ending, as in news reading and
+audiobooks) and `spoken` (content words lose their final case vowel and tanwin, keeping -an
+adverbs/accusatives; particles unchanged — as in MSA interviews, talk shows and podcasts). The
+`spoken` feature has weight 0 until the refit says whether it is easier (fewer syllables) or harder
+(unfamiliar). Connected-speech junctions occur in both styles.
+
 ## Supply
 
 The 3-hourly material cron runs the generator with `--if-used-days 3 --if-below 40 --count 80`:

@@ -25,24 +25,30 @@ class ListeningReviewIn(BaseModel):
     missed_lemma_ids: list[int] = Field(default_factory=list, max_length=40)
     response_ms: int | None = Field(default=None, ge=0, le=3_600_000)
     client_review_id: str | None = Field(default=None, max_length=64)
+    style: Literal["full", "spoken"] = "full"
 
 
 @router.get("/next")
 def next_cards(limit: int = Query(5, ge=1, le=20), exclude: list[int] = Query(default=[]), db: Session = Depends(get_db)):
     out = ladder.select_cards(db, limit=limit, exclude=set(exclude))
     for card in out["cards"]:
-        card["audio_url"] = f"/api/listening-ladder/audio/{card['item_id']}?rate={card['rate']}"
+        card["audio_url"] = f"/api/listening-ladder/audio/{card['item_id']}?rate={card['rate']}&style={card['style']}"
     return out
 
 
 @router.get("/audio/{item_id}")
-async def card_audio(item_id: int, rate: int = Query(ladder.RATES[0]), db: Session = Depends(get_db)):
-    if rate not in ladder.RATES:
-        raise HTTPException(status_code=400, detail="Unknown rate")
+async def card_audio(
+    item_id: int,
+    rate: int = Query(ladder.RATES[0]),
+    style: str = Query("full"),
+    db: Session = Depends(get_db),
+):
+    if rate not in ladder.RATES or style not in ladder.STYLES:
+        raise HTTPException(status_code=400, detail="Unknown rate or style")
     item = db.get(ListeningItem, item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
-    text = item.arabic_text
+    text = ladder.speech_text(item, style)
     db.close()  # the voice call can take seconds; hold no session meanwhile
     try:
         path = await free_generate_and_cache(text, rate=f"{rate:+d}%")
@@ -57,7 +63,7 @@ def submit_review(body: ListeningReviewIn, db: Session = Depends(get_db)):
         out = ladder.record_review(
             db, item_id=body.item_id, outcome=body.outcome, rate=body.rate, replays=body.replays,
             missed_lemma_ids=body.missed_lemma_ids, response_ms=body.response_ms,
-            client_review_id=body.client_review_id,
+            client_review_id=body.client_review_id, style=body.style,
         )
     except LookupError:
         raise HTTPException(status_code=404, detail="Item not found")

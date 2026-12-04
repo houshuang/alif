@@ -13,6 +13,7 @@ test("had it after a check is still by ear; partly and missed are not", () => {
 
 test("queue merge skips cards already queued", () => {
   expect(mergeQueue([card(1), card(2)], [card(2), card(3)]).map(c => c.item_id)).toEqual([1, 2, 3]);
+  expect(mergeQueue([card(2)], [card(1), card(3)], new Set([1])).map(c => c.item_id)).toEqual([2, 3]);
 });
 
 test("outbox keeps order on a network failure and drops rejected reviews", async () => {
