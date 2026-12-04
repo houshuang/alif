@@ -66,6 +66,8 @@ Index of durable memories — one line per file in this directory, grouped by in
 - [Audit a "translation" complaint = check glosses too](feedback_audit_translation_check_glosses_too.md) — check BOTH `sentences.translation_en` AND `lemmas.gloss_en` (the lookup-card surface).
 
 ## Active / in-flight projects
+- [Smooth navigation (LIVE OTA 2026-12-02, readout ~12-09)](project_smooth_navigation.md) — memory-first offline store; reserve fills only in background (Stian chose option B); check card_shown perf timings.
+- [Cap churn fix (LIVE 2026-12-01, readout ~12-08)](project_cap_churn_fix.md) — pool pinned at 2,000 cap → 1,754 sentences retired unshown in 14 d; Step 0 now retires unshowable (reading-support) sentences first; re-measure generation vs use.
 - [Snap word sheet + gloss safety (backend LIVE 2026-11-26)](project_snap_word_sheet.md) — missed-word card + reasons in Snap, general glosses on Add, 24 imported words repaired; OTA, background page parsing and translation-first still open.
 - [Stack word panel + word cards (LIVE; meanings v2 2026-11-27)](project_word_cards.md) — derivation chain, set phrases, forms, meanings (most common first) in the dock and on the intro card; meaning-varied sentences parked by Stian.
 - [Book-frequency steering (LIVE 2026-11-25)](project_book_frequency.md) — Stian's goal: all high-frequency book words firm and fast, band by band; what is live, baseline, readouts 12-09 / 12-23, agreed next steps (missing lemmas, participle split, speed measure, ACTFL test).

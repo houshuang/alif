@@ -110,3 +110,10 @@ polyglot/data/textbooks/
 # Wiktionary extract and the gloss-gate index built from it (scripts/build_wiktionary_index.py)
 backend/data/wiktionary_arabic.jsonl.gz
 backend/data/wiktionary_index.json.gz
+
+# Server-local files kept out of Git: env backups, third-party dialect/clip media, archived checkpoints
+.env.bak*
+.env.before-*
+backend/data/clips/
+backend/data/dialect/
+polyglot/data/_archived_checkpoints/
