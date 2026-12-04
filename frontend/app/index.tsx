@@ -1477,6 +1477,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     if (!sentenceSession) return;
     const item = sentenceSession.items[sentenceItemIndex];
     const responseMs = Date.now() - showTime.current;
+    if (mode === "reading" && cardState === "front" && audioGate) readingTimingRef.current?.audioOnly();
     const readingTiming = mode === "reading" ? readingTimingRef.current?.finish() : undefined;
 
     const missedLemmaIds: number[] = [];
@@ -2075,6 +2076,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       else if (cardState === "arabic") setCardState("answer");
     } else {
       if (cardState === "front") {
+        if (audioGate) readingTimingRef.current?.audioOnly();
         readingTimingRef.current?.finish();
         setCardState("back");
         setLookupShowMeaning(true);

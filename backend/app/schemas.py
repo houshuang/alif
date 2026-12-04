@@ -667,8 +667,8 @@ class ReadingTimingIn(BaseModel):
     elapsed_ms: int | None = Field(default=None, ge=0, le=86_400_000, strict=True)
     exclusions: list[Literal[
         "manual", "background", "navigation", "clock_gap", "clock_error",
-        "assistance", "marked_word", "not_started", "audio_first",
-    ]] = Field(default_factory=list, max_length=9)
+        "assistance", "marked_word", "not_started", "audio_first", "audio_only",
+    ]] = Field(default_factory=list, max_length=10)
 
 
 class SentenceReviewSubmitIn(BaseModel):

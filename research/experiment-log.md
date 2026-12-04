@@ -118,6 +118,16 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (3): Hear first — Reveal by tap; record answers from audio alone
+
+**Learner request.** Keep the Arabic hidden until he taps Reveal (time to think, listen twice),
+with Replay before and after (#393). Then: track when he understands everything from audio
+alone, and let Show Translation work straight from the audio. **Change.** Show Translation already
+turned the card to its back (Arabic and translation together) from the hidden state; now a card
+answered or turned while the Arabic is hidden carries the reading-timing tag `audio_only`.
+`scripts/hear_first_report.py` counts heard-first, audio-only and read-only cards and their
+comprehension. No scheduling effect. Expect audio-only "understood" to be rare at first.
+
 ## 2026-12-04 (2): Hear first in reading review; free voice behind /api/tts/speak
 
 **Why.** Follow-up to the listening milestone entry below: bring listening and reading together

@@ -68,7 +68,10 @@ Hold Replay for 0.6× speed. After Reveal a small play icon in the toggle row re
 lets the audio finish; a new card stops it. The
 next three cards' audio is requested ahead so playback starts at once. Ratings, FSRS and
 evidence are unchanged; the timing payload carries the exclusion `audio_first`, which also
-marks these presentations for later analysis. Audio comes from `/api/tts/speak`, which uses
+marks these presentations for later analysis. A card answered, or turned to its translation
+with Show Translation, while the Arabic is still hidden also carries `audio_only`: with the
+rating, that records "understood from audio alone". `scripts/hear_first_report.py` counts both
+by day and compares comprehension with ordinary reading cards. Audio comes from `/api/tts/speak`, which uses
 the free Edge voice while ElevenLabs is off. Turning it on mid-card hides and plays the
 current card if it is still on its front side.
 
