@@ -182,3 +182,27 @@ def test_generator_pairs_tokens_and_rejects_words_outside_the_vocabulary():
     assert not acceptable([{"surface": "x", "lemma_id": None, "status": "unmapped"}])
     plan = length_plan(50, {3: 1.0, 9: 0.0001}, random.Random(1))
     assert len(plan) == 50 and plan.count(3) > 45
+
+
+def test_each_group_mixes_an_easier_check_and_a_harder_stretch(db_session):
+    items = [_item(db_session, " ".join(["كَلِمَةٌ"] * n) + f" {n}", [_w("كَلِمَةٌ")] * n) for n in range(2, 16)]
+    db_session.add(ListeningState(id=1, theta=4.0, reviews=40))
+    db_session.commit()
+    cards = ladder.select_cards(db_session, limit=5, now=NOW)["cards"]
+    assert [c["slot_target"] for c in cards] == list(ladder.SLOT_TARGETS)
+    at_target = [c["predicted_p"] for c in cards if c["slot_target"] == 0.8]
+    easy = next(c["predicted_p"] for c in cards if c["slot_target"] == 0.92)
+    hard = next(c["predicted_p"] for c in cards if c["slot_target"] == 0.6)
+    assert easy > max(at_target) and hard < min(at_target)
+    assert len({c["item_id"] for c in cards}) == 5 and len(items) == 14
+
+
+def test_generator_runs_only_after_recent_use(db_session):
+    from scripts.generate_listening_sentences import used_recently
+
+    item = _item(db_session, "كَتَبَ", [_w("كَتَبَ")])
+    db_session.commit()
+    assert not used_recently(db_session, 3, now=NOW)
+    ladder.record_review(db_session, item_id=item.id, outcome="ear", rate=-30, now=NOW - timedelta(days=2))
+    assert used_recently(db_session, 3, now=NOW)
+    assert not used_recently(db_session, 1, now=NOW)

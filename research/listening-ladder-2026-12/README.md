@@ -64,6 +64,20 @@ the target `theta − logit(0.8)`, so about 80% are understood by ear; the slowe
 items heard in the last two days are skipped while others exist. Theta starts low, so the first
 cards are the easiest sentences.
 
+## Variety
+
+Each group of five cards has three at the 80% target, one easier check (92%) and one harder
+stretch (60%), in that slot order (`SLOT_TARGETS`). The spread covers the success curve, so the
+readout can test whether the difficulty model holds away from the target and whether 80% is the
+right target. Every review stores `predicted_p`. Generated lengths spread from two words below the
+current level to four above.
+
+## Supply
+
+The 3-hourly material cron runs the generator with `--if-used-days 3 --if-below 40 --count 80`:
+nothing is written unless a card was answered in the last three days and fewer than 40 unheard
+sentences sit near the level.
+
 ## Outcomes
 
 - **By ear:** "Understood" without seeing anything (`ear`), or "Had it" after checking the Arabic or the translation (`ear_checked`; the learner decides whether the check confirmed what he heard; changed 2026-12-04 after first use).

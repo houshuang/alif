@@ -118,6 +118,17 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (7): Listening Ladder — difficulty variety and usage-gated supply
+
+After first use the learner asked for variety in difficulty, to find his ideal level. Cards now come
+in groups of five with slot targets 0.8 / 0.92 / 0.8 / 0.6 / 0.8 (`SLOT_TARGETS`) instead of all at
+0.8, so reviews span the success curve; `predicted_p` per review allows a calibration curve and a
+test of whether 80% is the right target. Same day: "Had it" after checking text still counts by ear,
+but only for understanding by ear; new `too_hard` outcome (not understood even reading) retires the
+sentence without moving the level. Supply: the material cron tops up only when a card was answered
+within 3 days and fewer than 40 sentences sit near the level; batch lengths spread −2…+4 words around
+the level. **Readout:** calibration by predicted-p band after ~300 reviews.
+
 ## 2026-12-04 (6): Listening Ladder — easy pure-listening lane with a difficulty model
 
 **Why.** Hear first showed that understanding by ear is a larger step than expected; the learner wants
