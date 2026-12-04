@@ -38,7 +38,7 @@ FIRM_DAYS = 30.0
 KNOWN_DAYS = 7.0
 PER_CALL = 30
 # Initial spread of sentence lengths (words): mostly short, so the ladder can start easy.
-INITIAL_LENGTHS = {3: 0.12, 4: 0.16, 5: 0.17, 6: 0.15, 7: 0.12, 8: 0.1, 9: 0.08, 10: 0.05, 12: 0.05}
+INITIAL_LENGTHS = {2: 0.06, 3: 0.12, 4: 0.16, 5: 0.17, 6: 0.15, 7: 0.12, 8: 0.1, 9: 0.08, 10: 0.05, 12: 0.05}
 _ARABIC_LETTER = re.compile(r"[ء-ي]")
 
 SYSTEM_PROMPT = """You write single spoken sentences for a private Arabic listening programme. One \
@@ -83,7 +83,8 @@ def lengths_near_level(db, count: int, rng: random.Random) -> list[int]:
     # Wide enough for the easier checks and harder stretches in each group of cards.
     weights: dict[int, float] = {}
     for step, w in ((-2, 0.08), (-1, 0.14), (0, 0.24), (1, 0.22), (2, 0.16), (3, 0.1), (4, 0.06)):
-        weights[max(3, middle + step)] = weights.get(max(3, middle + step), 0) + w
+        length = max(2, middle + step)  # two-word sentences keep easy checks possible at a low level
+        weights[length] = weights.get(length, 0) + w
     return length_plan(count, weights, rng)
 
 
