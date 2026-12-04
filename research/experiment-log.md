@@ -118,6 +118,15 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (11): Voice text validated on fresh sentences and a second judge; review fixes
+
+The 2026-12-04 (10) rules were tuned and scored on the same 60 sentences. On 60 other live
+sentences, old text → new text: 88 → 15 clips flagged (gemini-4-neon) and 88 → 14 (gemini-4-argon).
+Hear first's reading sentences: 57/60 → 16–24. A Claude Fable review found rule errors the samples
+barely contained (X-of-Y ة said -ah, -āt plurals kept, نَسِيتُ lost -tu, مَقْهًى read maqhan, وَالِدٌ
+taken for وَ + al-); fixed without changing the sample scores. Details:
+`research/listening-ladder-2026-12/voice-text/README.md`.
+
 ## 2026-12-04 (10): Easy Listening voice text respelled so the audio matches the text
 
 A blind check (gemini-4-neon comparing each clip with its vowelled text, 60 live sentences × 2

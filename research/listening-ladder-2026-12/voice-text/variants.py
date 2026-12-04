@@ -142,3 +142,27 @@ def v4(item, style):
 
 def final(item, style):
     return v4(item, style)
+
+def prod(item, style):
+    t = L.speech_text(item, style); return t, t
+
+def old(item, style):
+    """Easy Listening text before PR #404."""
+    if style != "spoken":
+        return item.arabic_text, item.arabic_text
+    words = item.words_json; out = []; idx = 0
+    for tok in item.arabic_text.split():
+        if re.search("[ء-ي]", tok):
+            if idx < len(words) and words[idx].get("status") in ("firm", "known"):
+                tok = L._drop_case(tok, words[idx].get("lemma_bare"))
+            idx += 1
+        out.append(tok)
+    t = " ".join(out); return t, t
+
+
+def raw(item, style):
+    return item.arabic_text, item.arabic_text
+
+def voice(item, style):
+    from app.services.arabic_voice import for_voice
+    t = for_voice(item.arabic_text); return t, t

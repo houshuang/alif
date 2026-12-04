@@ -2,16 +2,16 @@
 usage: harness.py VARIANT_NAME [--rate -30] [--repeat 1]
 Variant = function(item, style) -> (expected_text, voice_text) defined in variants.py."""
 import asyncio, base64, json, sys, os, hashlib, argparse
-sys.path.insert(0, "/Users/stian/src/alif/backend"); sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.environ.get("ALIF_BACKEND", "/Users/stian/src/alif/backend")); sys.path.insert(0, os.path.dirname(__file__))
 import httpx, edge_tts
 from app.config import settings
 from app.models import ListeningItem
 import variants
 ap = argparse.ArgumentParser(); ap.add_argument("variant"); ap.add_argument("--rate", default="-30"); ap.add_argument("--repeat", type=int, default=1)
-ap.add_argument("--limit", type=int, default=60); ap.add_argument("--styles", default="full,spoken")
+ap.add_argument("--limit", type=int, default=60); ap.add_argument("--model", default="gemini-4-neon"); ap.add_argument("--items", default="items.json"); ap.add_argument("--tag", default=""); ap.add_argument("--styles", default="full,spoken")
 a = ap.parse_args()
 D = os.path.dirname(__file__); CL = f"{D}/clips"; os.makedirs(CL, exist_ok=True)
-rows = json.load(open(f"{D}/items.json"))[: a.limit]
+rows = json.load(open(os.path.join(D, a.items)))[: a.limit]
 items = [ListeningItem(id=r["id"], arabic_text=r["arabic_text"], english_text=r["english_text"], words_json=json.loads(r["words_json"]), features_json={}, times_heard=0) for r in rows]
 fn = getattr(variants, a.variant)
 rate = f"{int(a.rate):+d}%"
@@ -35,7 +35,7 @@ async def judge(cl, batch):
         parts += [{"text": f"CLIP {n}: {exp}"}, {"inline_data": {"mime_type": "audio/mpeg", "data": base64.b64encode(open(p, "rb").read()).decode()}}]
     for attempt in range(3):
         try:
-            r = await cl.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent", params={"key": settings.gemini_key},
+            r = await cl.post(f"https://generativelanguage.googleapis.com/v1beta/models/{a.model}:generateContent", params={"key": settings.gemini_key},
                           json={"contents": [{"parts": parts}], "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}, timeout=600)
         except httpx.HTTPError:
             await asyncio.sleep(5); continue
@@ -59,8 +59,10 @@ async def main():
             res = await asyncio.gather(*[judge(cl, b) for b in batches])
             out.append([f for r in res for f in r])
     from collections import Counter
+    if any(f.get("kind") == "judge_error" for fs in out for f in fs):
+        raise SystemExit("judge failed: no result")
     for rep, fs in enumerate(out):
         bad = {f["n"] for f in fs}
         print(f"run {rep}: {len(bad)}/{len(cases)} clips flagged; kinds {dict(Counter(f.get('kind') for f in fs))}")
-    json.dump({"cases": cases, "findings": out}, open(f"{D}/result_{a.variant}_{a.rate}.json", "w"), ensure_ascii=False, indent=1)
+    json.dump({"cases": cases, "findings": out}, open(f"{D}/result_{a.variant}_{a.rate}{a.tag}.json", "w"), ensure_ascii=False, indent=1)
 asyncio.run(main())
