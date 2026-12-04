@@ -21,7 +21,7 @@ export type LadderNext = {
   cards: LadderCard[];
 };
 
-export type LadderOutcome = "ear" | "ear_checked" | "partial" | "text" | "none";
+export type LadderOutcome = "ear" | "ear_checked" | "partial" | "text" | "none" | "too_hard";
 
 export type LadderReview = {
   item_id: number;
@@ -35,9 +35,12 @@ export type LadderReview = {
 
 /** "Had it" after checking the Arabic or the translation still counts as understood
  * by ear: the learner decides whether the check confirmed what they heard. */
-export type LadderChoice = "had" | "partly" | "missed";
+export type LadderChoice = "had" | "partly" | "missed" | "too_hard";
 
+/** "Too hard" = not understood even when reading: the server retires the sentence and
+ * leaves the listening level alone. */
 export function outcomeFor(choice: LadderChoice, revealed: boolean): LadderOutcome {
+  if (choice === "too_hard") return "too_hard";
   if (choice === "had") return revealed ? "ear_checked" : "ear";
   return choice === "partly" ? "partial" : "none";
 }

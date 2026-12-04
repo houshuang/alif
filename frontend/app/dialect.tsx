@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Audio, AVPlaybackStatus, PitchCorrectionQuality } from "expo-av";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -105,7 +106,16 @@ function SourceList({ catalogue, onOpen }: { catalogue: DialectCatalogue; onOpen
 
   return (
     <ScrollView contentContainerStyle={styles.listContent}>
-      <Text style={styles.h1}>Dialect Lines</Text>
+      <View style={styles.listHeader}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/more"))}
+          hitSlop={12}
+          accessibilityLabel="Back"
+        >
+          <Ionicons name="chevron-back" size={22} color={colors.textSecondary} />
+        </Pressable>
+        <Text style={styles.h1}>Dialect Lines</Text>
+      </View>
       {hardIds.length > 0 && (
         <Pressable
           style={styles.row}
@@ -474,7 +484,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   error: { color: colors.missed, textAlign: "center", marginTop: 16 },
   listContent: { padding: 16, paddingBottom: 60 },
-  h1: { color: colors.text, fontSize: 21, fontWeight: "600", marginBottom: 12 },
+  h1: { color: colors.text, fontSize: 21, fontWeight: "600" },
+  listHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
   meta: { color: colors.textSecondary, fontSize: 13 },
   row: {
     flexDirection: "row",

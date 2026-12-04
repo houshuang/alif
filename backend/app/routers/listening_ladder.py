@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/listening-ladder", tags=["listening-ladder"])
 
 class ListeningReviewIn(BaseModel):
     item_id: int
-    outcome: Literal["ear", "ear_checked", "partial", "text", "none"]
+    outcome: Literal["ear", "ear_checked", "partial", "text", "none", "too_hard"]
     rate: int
     replays: int = Field(default=0, ge=0, le=100)
     missed_lemma_ids: list[int] = Field(default_factory=list, max_length=40)

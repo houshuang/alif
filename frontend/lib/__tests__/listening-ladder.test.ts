@@ -8,6 +8,7 @@ test("had it after a check is still by ear; partly and missed are not", () => {
   expect(outcomeFor("had", true)).toBe("ear_checked");
   expect(outcomeFor("partly", true)).toBe("partial");
   expect(outcomeFor("missed", true)).toBe("none");
+  expect(outcomeFor("too_hard", true)).toBe("too_hard");
 });
 
 test("queue merge skips cards already queued", () => {
