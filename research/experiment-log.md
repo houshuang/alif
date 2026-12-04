@@ -118,6 +118,18 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (10): Easy Listening voice text respelled so the audio matches the text
+
+A blind check (gemini-4-neon comparing each clip with its vowelled text, 60 live sentences × 2
+styles) flagged 89 of 120 Easy Listening clips: ة read -at at a pause and in the no-endings
+style, glottal stops on al- after a word whose ending was removed, extra vowels after a final
+shadda, جِدًّا read "jidannā", and a no-endings bug that dropped the -ki of "your (f.)".
+`app/services/arabic_voice.py` now respells what the voice gets (pausal last word, ة → هْ,
+shadda + sukun, bare pausal al- word, tanwīn after the alif); the no-endings style keeps endings
+on al- words and before al-. Flagged clips 89 → 25 at −30% and 86 → 24 at normal speed; the rest
+are mostly natural pauses. Hear first's free-voice sentences get the same pausal/tanwīn rules.
+Evidence and harness: `research/listening-ladder-2026-12/voice-text/README.md`.
+
 ## 2026-12-04 (9): Spoken style kept the wrong vowel off verbs; phonology reference page
 
 A blind listening check (gemini-4-neon) of the new "no endings" style heard ذَهَبْتُ as dhahabt: the
