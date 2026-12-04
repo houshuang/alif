@@ -11,6 +11,10 @@ Easy Listening = pure-listening lane on own sentences (`listening_items`) from w
 
 **Supply (automatic since 2026-12-04, PR #400):** the 3-hourly material cron runs the generator with `--if-used-days 3 --if-below 40 --count 80` — writes only while he uses it. Batches include 2-word sentences. Cards come in groups of five: 0.8/0.92/0.8/0.6/0.8 (`SLOT_TARGETS`) for a calibration curve.
 
+**Two styles (2026-12-04, #401/#402):** cards alternate `full` / `spoken` (case endings dropped on content words; verb person endings like -tu kept, -an kept). `spoken` feature weight 0 until refit; readout = by-ear share by style at matched difficulty. Repeats of just-answered cards fixed client-side.
+
+**Phonology page:** https://arabic-sound-joins.pages.dev (source `research/listening-phonology-2026-12/`, Cloudflare Pages project `arabic-sound-joins`). Built from `content.py` by `build.py`; rebuild + redeploy steps in its README.
+
 **Known model floor:** with hand-set bias −1.0, even a 2-word sentence predicts only ~76% at theta 0.64, so the "easy" slot cannot reach 92% at a low level. Expect the refit (after ~300 reviews) to move the bias; don't hand-tune it from a handful of answers.
 
 **Why:** Stian found understanding by ear a bigger step than expected and asked to "start easy and quickly expand complexity". Old Listening Mode used dense due-word reading sentences (only 23 of 1,960 were all-firm-word).
