@@ -1,0 +1,307 @@
+"""Listening Ladder: pure listening on sentences of well-known words, kept near 80% understood by ear.
+
+Design and readouts: research/listening-ladder-2026-12/README.md. The lane is scheduling-inert:
+it reads FSRS stability to judge how well words are known, and never writes lemmas, ULK, FSRS,
+acquisition or sentence rows.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy.orm import Session
+
+from app.models import ListeningItem, ListeningReview, ListeningState, UserLemmaKnowledge
+from app.services.interaction_logger import log_interaction
+
+FEATURE_VERSION = 1
+
+# Edge speech rates offered, slowest first; the slower rate wins a tie.
+RATES = (-30, -20, -10, 0)
+TARGET_P = 0.8
+TARGET_OFFSET = math.log(TARGET_P / (1 - TARGET_P))
+INITIAL_THETA = 1.0
+RECENT_DAYS = 2
+WEAK_DAYS = 60.0
+NEW_DAYS = 30.0
+
+# Hand-set version-1 weights on the logit scale; refit from listening_reviews once there is data.
+DIFFICULTY_WEIGHTS = {
+    "bias": -1.0,
+    "n_syllables": 0.09,
+    "n_weak": 0.30,
+    "n_new": 0.50,
+    "n_form_changes": 0.15,
+    "n_clitics": 0.08,
+    "n_wasl": 0.15,
+    "n_sun": 0.05,
+    "n_pauses": -0.05,
+    "log_times_heard": -0.35,
+    "rate_steps": 0.40,  # per 10 percentage points faster than the slowest rate
+}
+
+OUTCOME_SCORES = {"ear": 1.0, "ear_checked": 1.0, "partial": 0.5, "text": 0.0, "none": 0.0}
+
+_SHORT_VOWELS = re.compile("[ً-ِٰ]")
+_DIACRITICS = re.compile("[ً-ٰٟـ]")
+_PUNCT_INSIDE = re.compile("[،,؛;:]")
+_SUN = set("تثدذرزسشصضطظلن")
+_PREFIXES = "وفبلك"
+_PRONOUN_SUFFIXES = ("هما", "كما", "هم", "هن", "كم", "كن", "نا", "ها", "ه", "ك", "ي")
+_VOWEL_END = re.compile("[ً-ِ]$")
+
+
+def _bare(text: str) -> str:
+    text = _DIACRITICS.sub("", text)
+    text = re.sub("[^ء-ي]", "", text)
+    return re.sub("[أإآٱ]", "ا", text).replace("ى", "ي")
+
+
+def _split_clitics(bare: str, lemma_bare: str) -> tuple[int, str, int]:
+    """(prefix count, stem, pronoun suffix count) for a bare token, guided by its lemma."""
+    lemma = _bare(lemma_bare)
+    prefixes = 0
+    stem = bare
+    if stem.startswith("لل") and not lemma.startswith("ل"):  # لِلْ = li- + al- with the alif dropped
+        stem = stem[2:]
+        prefixes = 1
+    while len(stem) > 2 and stem[0] in _PREFIXES and not stem.startswith(lemma) and prefixes < 2:
+        rest = stem[1:]
+        # A real prefix leaves al- or the lemma's first letter near the start (after any
+        # imperfect/participle prefix); otherwise the letter belongs to the word (بُيُوت).
+        if not (rest.startswith("ال") or (lemma and lemma[0] in rest[:3])):
+            break
+        stem = rest
+        prefixes += 1
+    if stem.startswith("ال") and not lemma.startswith("ال"):
+        stem = stem[2:]
+    suffixes = 0
+    for suffix in _PRONOUN_SUFFIXES:
+        if stem.endswith(suffix) and len(stem) - len(suffix) >= 2 and not stem == lemma:
+            base = stem[: -len(suffix)]
+            if base == lemma or base.endswith("ت") and base[:-1] + "ة" == lemma or base.startswith(lemma[:-1]):
+                stem = base
+                suffixes = 1
+            break
+    return prefixes, stem, suffixes
+
+
+def static_features(words: list[dict], arabic_text: str) -> dict:
+    """Features fixed by the sentence itself; `words` as stored in ListeningItem.words_json."""
+    n_form_changes = n_clitics = n_wasl = n_sun = n_content = 0
+    previous_surface = None
+    for word in words:
+        surface = word["surface"]
+        bare = _bare(surface)
+        if word.get("status") in ("firm", "known") and word.get("lemma_bare"):
+            n_content += 1
+            prefixes, stem, suffixes = _split_clitics(bare, word["lemma_bare"])
+            n_clitics += prefixes + suffixes
+            lemma = _bare(word["lemma_bare"])
+            if stem.endswith("ا") and stem[:-1] in (lemma, lemma.replace("ة", "ت")):
+                stem = stem[:-1]  # accusative tanwin alif: كِتَاباً is still the citation form
+            if stem != lemma and stem != lemma.replace("ة", "ت"):
+                n_form_changes += 1
+        unvowelled_start = _DIACRITICS.sub("", surface)
+        if previous_surface is not None and unvowelled_start.startswith("ا"):
+            if _VOWEL_END.search(re.sub("[^؀-ۿ]", "", previous_surface)):
+                n_wasl += 1
+        start = bare
+        while len(start) > 3 and start[0] in _PREFIXES and start[1:].startswith(("ال", "ل")):
+            start = start[1:]
+            break
+        if (start.startswith("ال") and len(start) > 2 and start[2] in _SUN) or (
+            start.startswith("لل") and len(start) > 2 and start[2] in _SUN
+        ):
+            n_sun += 1
+        previous_surface = surface
+    body = arabic_text.strip().rstrip(".!؟?،,")
+    return {
+        "version": FEATURE_VERSION,
+        "n_words": len(words),
+        "n_syllables": len(_SHORT_VOWELS.findall(arabic_text)),
+        "n_content": n_content,
+        "n_form_changes": n_form_changes,
+        "n_clitics": n_clitics,
+        "n_wasl": n_wasl,
+        "n_sun": n_sun,
+        "n_pauses": len(_PUNCT_INSIDE.findall(body)),
+    }
+
+
+def _stability(card) -> float:
+    if isinstance(card, str):
+        try:
+            card = json.loads(card)
+        except ValueError:
+            card = None
+    return float((card or {}).get("stability") or 0.0)
+
+
+def stability_map(db: Session, lemma_ids: set[int]) -> dict[int, float]:
+    if not lemma_ids:
+        return {}
+    rows = db.query(UserLemmaKnowledge.lemma_id, UserLemmaKnowledge.fsrs_card_json).filter(
+        UserLemmaKnowledge.lemma_id.in_(lemma_ids)
+    )
+    return {lid: _stability(card) for lid, card in rows}
+
+
+def content_lemma_ids(item: ListeningItem) -> list[int]:
+    return [w["lemma_id"] for w in item.words_json if w.get("status") in ("firm", "known") and w.get("lemma_id")]
+
+
+def live_features(item: ListeningItem, stabilities: dict[int, float], rate: int) -> dict:
+    lemma_ids = content_lemma_ids(item)
+    return {
+        **item.features_json,
+        "n_weak": sum(1 for lid in lemma_ids if stabilities.get(lid, 0.0) < WEAK_DAYS),
+        "n_new": sum(1 for lid in lemma_ids if stabilities.get(lid, 0.0) < NEW_DAYS),
+        "times_heard": item.times_heard or 0,
+        "rate": rate,
+    }
+
+
+def difficulty(features: dict) -> float:
+    w = DIFFICULTY_WEIGHTS
+    return (
+        w["bias"]
+        + sum(w[name] * features.get(name, 0) for name in (
+            "n_syllables", "n_weak", "n_new", "n_form_changes", "n_clitics", "n_wasl", "n_sun", "n_pauses"))
+        + w["log_times_heard"] * math.log1p(features.get("times_heard", 0))
+        + w["rate_steps"] * (features.get("rate", RATES[0]) - RATES[0]) / 10
+    )
+
+
+def probability(theta: float, d: float) -> float:
+    return 1 / (1 + math.exp(-(theta - d)))
+
+
+def step_size(reviews: int) -> float:
+    """Large while the level is being found, smaller once there is evidence."""
+    return max(0.2, 0.8 / math.sqrt(1 + reviews / 8))
+
+
+def get_state(db: Session) -> ListeningState:
+    state = db.get(ListeningState, 1)
+    if state is None:
+        state = ListeningState(id=1, theta=INITIAL_THETA, reviews=0)
+        db.add(state)
+        db.flush()
+    return state
+
+
+def _naive_utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, now: datetime | None = None) -> dict:
+    """The item × rate pairs nearest the 80% target for the current level."""
+    now = now or _naive_utcnow()
+    state = db.get(ListeningState, 1)
+    theta = state.theta if state else INITIAL_THETA
+    target = theta - TARGET_OFFSET
+    items = [
+        i for i in db.query(ListeningItem).filter(ListeningItem.retired_at.is_(None))
+        if not exclude or i.id not in exclude
+    ]
+    cutoff = now - timedelta(days=RECENT_DAYS)
+    fresh = [i for i in items if not i.last_heard_at or i.last_heard_at < cutoff]
+    pool = fresh if len(fresh) >= limit else sorted(items, key=lambda i: i.last_heard_at or datetime.min)
+    stabilities = stability_map(db, {lid for i in pool for lid in content_lemma_ids(i)})
+    scored = []
+    for item in pool:
+        best = None
+        for rate in RATES:
+            features = live_features(item, stabilities, rate)
+            d = difficulty(features)
+            cost = abs(d - target) + 0.05 * (rate - RATES[0]) / 10
+            if best is None or cost < best[0]:
+                best = (cost, rate, d)
+        scored.append((best[0], item, best[1], best[2]))
+    scored.sort(key=lambda row: row[0])
+    chosen = sorted(scored[:limit], key=lambda row: row[3])
+    near = sum(1 for cost, item, _, _ in scored if cost < 0.75 and item in fresh)
+    return {
+        "theta": round(theta, 3),
+        "target_difficulty": round(target, 3),
+        "supply_near_level": near,
+        "cards": [
+            {
+                "item_id": item.id,
+                "arabic_text": item.arabic_text,
+                "english_text": item.english_text,
+                "words": [{"surface": w["surface"], "lemma_id": w.get("lemma_id")} for w in item.words_json],
+                "rate": rate,
+                "difficulty": round(d, 3),
+                "predicted_p": round(probability(theta, d), 3),
+            }
+            for _, item, rate, d in chosen
+        ],
+    }
+
+
+def record_review(
+    db: Session,
+    *,
+    item_id: int,
+    outcome: str,
+    rate: int,
+    replays: int = 0,
+    missed_lemma_ids: list[int] | None = None,
+    response_ms: int | None = None,
+    client_review_id: str | None = None,
+    now: datetime | None = None,
+) -> dict:
+    if outcome not in OUTCOME_SCORES:
+        raise ValueError(f"unknown outcome {outcome!r}")
+    if rate not in RATES:
+        raise ValueError(f"unknown rate {rate}")
+    if client_review_id:
+        done = db.query(ListeningReview).filter(ListeningReview.client_review_id == client_review_id).first()
+        if done:
+            return {"theta": done.theta_after, "duplicate": True}
+    item = db.get(ListeningItem, item_id)
+    if item is None:
+        raise LookupError(item_id)
+    now = now or _naive_utcnow()
+    state = get_state(db)
+    features = live_features(item, stability_map(db, set(content_lemma_ids(item))), rate)
+    d = difficulty(features)
+    p = probability(state.theta, d)
+    score = OUTCOME_SCORES[outcome]
+    theta_before = state.theta
+    state.theta = theta_before + step_size(state.reviews) * (score - p)
+    state.reviews += 1
+    state.updated_at = now
+    item.times_heard = (item.times_heard or 0) + 1
+    item.last_heard_at = now
+    db.add(ListeningReview(
+        item_id=item.id, client_review_id=client_review_id, reviewed_at=now, outcome=outcome, score=score,
+        rate=rate, replays=replays, missed_lemma_ids_json=missed_lemma_ids or None,
+        theta_before=theta_before, theta_after=state.theta, difficulty=d, predicted_p=p,
+        features_json=features, response_ms=response_ms,
+    ))
+    db.commit()
+    log_interaction(
+        event="listening_ladder_review", item_id=item.id, outcome=outcome, rate=rate, replays=replays,
+        difficulty=round(d, 3), predicted_p=round(p, 3), theta_before=round(theta_before, 3),
+        theta_after=round(state.theta, 3), missed_lemma_ids=missed_lemma_ids or [],
+    )
+    return {"theta": state.theta, "duplicate": False}
+
+
+def stats(db: Session, now: datetime | None = None) -> dict:
+    now = now or _naive_utcnow()
+    state = db.get(ListeningState, 1)
+    recent = db.query(ListeningReview).order_by(ListeningReview.id.desc()).limit(50).all()
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return {
+        "theta": state.theta if state else INITIAL_THETA,
+        "reviews": state.reviews if state else 0,
+        "today": db.query(ListeningReview).filter(ListeningReview.reviewed_at >= today).count(),
+        "by_ear_recent": (sum(1 for r in recent if r.score == 1.0) / len(recent)) if recent else None,
+        "items": db.query(ListeningItem).filter(ListeningItem.retired_at.is_(None)).count(),
+    }

@@ -188,6 +188,15 @@ Returns `recorded` or `duplicate`; invalid identities and conflicting event IDs
 return 422. Writes experiment evidence only, without vocabulary/review credit.
 Content is bundled; see `parallel-reading.md`.
 
+## Listening Ladder
+
+Scheduling-inert listening practice (`app/routers/listening_ladder.py`, `app/services/listening_ladder.py`).
+
+- `GET /api/listening-ladder/next?limit=5&exclude=<id>…` returns `{theta, target_difficulty, supply_near_level, cards}`; each card `{item_id, arabic_text, english_text, words[{surface, lemma_id}], rate, difficulty, predicted_p, audio_url}`, the item × speech-rate pairs nearest 80% predicted understood by ear, easiest first.
+- `GET /api/listening-ladder/audio/{item_id}?rate=-30|-20|-10|0` returns free Edge speech (Zariyah) at that rate, cached by text and rate.
+- `POST /api/listening-ladder/review` `{item_id, outcome: ear|ear_checked|partial|text|none, rate, replays, missed_lemma_ids, response_ms, client_review_id}` stores a `listening_reviews` row with the feature vector and prediction, moves the level, and returns `{theta, duplicate}`. A repeated `client_review_id` is ignored. Logs `listening_ladder_review`.
+- `GET /api/listening-ladder/stats` returns `{theta, reviews, today, by_ear_recent, items}`.
+
 ## Dialect Lines
 
 - `GET /api/dialect` returns `{sources, lines, expressions}` from `data/dialect/lines.json`, with `hard` added to each line.

@@ -345,7 +345,7 @@ def test_pair_audio_uses_the_free_voice_and_caches(client, db_session, monkeypat
     from app.services import tts
     p, a, b = fixture_pair(db_session)
     calls = []
-    async def fake(text, voice):
+    async def fake(text, voice, rate=None):
         calls.append((text, voice)); return b"ID3fake"
     monkeypatch.setattr(tts, "_edge_synthesize", fake)
     monkeypatch.setattr(tts, "AUDIO_DIR", tmp_path)

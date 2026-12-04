@@ -118,6 +118,18 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (6): Listening Ladder — easy pure-listening lane with a difficulty model
+
+**Why.** Hear first showed that understanding by ear is a larger step than expected; the learner wants
+pure listening on short sentences of well-known words, starting easy and expanding quickly. The old
+Listening Mode uses the reading stock (due/acquiring words; only 23 of 1,960 active sentences are all
+firm words) and was last used 2026-02-19. **Design** (`research/listening-ladder-2026-12/README.md`):
+own sentences from words with stability ≥30 days (a few 7–30), verified token by token; a per-item
+feature vector (words, syllables, form changes, clitics, waṣl junctions, sun letters, pauses, weak
+words, times heard, speech rate) → logit difficulty with hand-set v1 weights; Elo-style learner level
+targeting 80% understood by ear; no scheduling effect. **Readout:** by-ear share per band, level over
+time, and a logistic refit of the weights after a few hundred reviews.
+
 ## 2026-12-04 (5): Free voice switched to Zariyah at -30% (learner's choice)
 
 After listening to the comparison clips (`research/voice-comparison-2026-12-04/README.md`) the learner

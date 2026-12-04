@@ -144,6 +144,10 @@ attention_policy.py centralizes canonical maintenance eligibility, recursive SQL
 
 `automatic_attention.py` computes reversible maintenance eligibility from broad frequency, independent reading contexts and recent practice cost. Ordinary cron and fresh sessions refresh it automatically. `attention_policy.py` remains the shared enforcement layer. The classifier never calls a provider or rewrites memory; all decisions retain reasons in the activity log.
 
+## Listening Ladder
+
+`app/services/listening_ladder.py`: static sentence features (`static_features`: words, syllables, form changes, clitics, hamzat al-waṣl junctions, sun-letter assimilation, pauses), live features (words with stability below 60/30 days, times heard, speech rate), a logit difficulty with hand-set weights (`DIFFICULTY_WEIGHTS`), an Elo-style learner level `theta` (step size falls from 0.8 to 0.2 with experience), and selection of the item × rate pairs nearest 80% predicted understood by ear (`TARGET_P`). Reads FSRS stability; writes only its own tables. Sentences come from `scripts/generate_listening_sentences.py`. Design: `research/listening-ladder-2026-12/README.md`.
+
 ## Dialect Lines
 
 `app/routers/dialect.py` serves `data/dialect/lines.json` and audio in `data/dialect/audio/`. On production `data/dialect` is a symlink to `/srv/media/dialect`. The file is built outside the repo from the private Layl study packs and the Egyptian clip catalogue; each line has source, scene, speaker, vocalized Arabic, English, start/end seconds, timed tokens (`toks`), optional speech segments (`segs`) and expression spans (`ex`: expression id, first and last token). Like Clips, the content is third-party material for private use, stays out of Git, and produces no lemma, FSRS or acquisition evidence; only `dialect_line_state` is written.

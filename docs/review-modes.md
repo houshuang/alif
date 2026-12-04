@@ -127,6 +127,10 @@ After all sentences are reviewed:
 4. Rate comprehension
 5. Listening-ready filter: non-due words must have times_seen ≥ 3 AND FSRS stability ≥ 7 days
 
+## Easy Listening (Listening Ladder, 2026-12-04)
+
+`app/ladder.tsx`, opened from More → Easy Listening. Pure listening on short sentences of words the learner knows well (own stock, `listening_items`). Each card plays its sentence (free Edge voice, Zariyah, at the card's speech rate); tap the speaker to replay. Answers: **Understood** (by ear); **Show translation** → I had it (by ear) / Partly / Missed it; **Show Arabic** → tap words not caught (red), then Got it from the text, or Show translation → Got it from the text / Not understood. The server picks each card near 80% predicted understood by ear from a difficulty model (length, syllables, word strength, form changes, clitics, connected-speech junctions, repetition, speech rate) and the learner's level, so it starts with the easiest, slowest sentences and moves up as answers come in; speed rises from −30% to normal once longer sentences are easy. No scheduling effects. Reviews queue on the device (`alif.listeningLadder.outbox.v1`) when offline. Design: `research/listening-ladder-2026-12/README.md`.
+
 ## Learn Mode
 1. **Pick phase**: Shows 5 candidate words one at a time with info-dense scrollable card. **Hero section**: large Arabic word, English gloss, transliteration, flow chips (POS, CEFR level, frequency rank, tappable root chip → `/root/{id}`, tappable pattern chip → `/pattern/{wazn}`), FormsStrip with transliterations. **Info sections** (scrollable, only shown if data exists): memory hook (mnemonic hidden since 2026-05-22), etymology (derivation + pattern), cross-language cognates, root family with "View all" link, pattern examples (up to 4 sibling words with knowledge-state dots) with "View all" link, usage context, fun fact/cultural note. No play button (word-level TTS disabled).
 2. Actions per word: Learn (introduces, starts acquisition), Skip, Never show (suspend) — fixed at bottom

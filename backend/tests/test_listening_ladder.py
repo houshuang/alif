@@ -1,0 +1,172 @@
+import json
+from datetime import datetime, timedelta
+from unittest.mock import AsyncMock, patch
+
+from app.models import Lemma, ListeningItem, ListeningReview, ListeningState, UserLemmaKnowledge
+from app.services import listening_ladder as ladder
+
+NOW = datetime(2026, 12, 5, 12, 0, 0)
+
+
+def _lemma(db, lemma_id, ar, bare):
+    db.add(Lemma(lemma_id=lemma_id, lemma_ar=ar, lemma_ar_bare=bare, gloss_en="g", pos="noun"))
+
+
+def _known(db, lemma_id, stability):
+    db.add(UserLemmaKnowledge(lemma_id=lemma_id, knowledge_state="known",
+                              fsrs_card_json=json.dumps({"stability": stability})))
+
+
+def _item(db, text, words, **kw):
+    item = ListeningItem(arabic_text=text, english_text="en", words_json=words,
+                         features_json=ladder.static_features(words, text), **kw)
+    db.add(item)
+    db.flush()
+    return item
+
+
+def _w(surface, lemma_id=None, bare=None, status="firm"):
+    return {"surface": surface, "lemma_id": lemma_id, "lemma_bare": bare, "status": status}
+
+
+def test_static_features_count_connected_speech_and_forms():
+    words = [
+        _w("كَتَبَ", 1, "كتب"),
+        _w("الْوَلَدُ", 2, "ولد"),
+        _w("الدَّرْسَ", 3, "درس"),
+        _w("فِي", None, None, "function"),
+        _w("بَيْتِهِ", 4, "بيت"),
+    ]
+    f = ladder.static_features(words, "كَتَبَ الْوَلَدُ الدَّرْسَ فِي بَيْتِهِ.")
+    assert f["n_words"] == 5 and f["n_content"] == 4
+    assert f["n_wasl"] == 2          # after كَتَبَ and after الْوَلَدُ: the alif of al- drops
+    assert f["n_sun"] == 1           # الدَّرْس: l assimilates to d
+    assert f["n_clitics"] == 1       # -hi on بيت
+    assert f["n_form_changes"] == 0
+    assert f["n_syllables"] == len([c for c in "كَتَبَ الْوَلَدُ الدَّرْسَ فِي بَيْتِهِ" if "ً" <= c <= "ِ"])
+
+
+def test_wasl_not_counted_after_a_pause_or_a_sukun():
+    words = [_w("قَالَ", 1, "قال"), _w("نَعَمْ،", None, None, "function"), _w("الرَّجُلُ", 2, "رجل")]
+    assert ladder.static_features(words, "قَالَ نَعَمْ، الرَّجُلُ")["n_wasl"] == 0
+
+
+def test_conjugated_and_plural_forms_count_as_form_changes():
+    words = [_w("كَتَبُوا", 1, "كتب"), _w("الْكُتُبَ", 2, "كتاب")]
+    assert ladder.static_features(words, "كَتَبُوا الْكُتُبَ")["n_form_changes"] == 2
+
+
+def test_word_initial_letters_are_not_mistaken_for_prefixes():
+    words = [_w("بُيُوتٌ", 1, "بيت"), _w("وَيَكْتُبُ", 2, "كتب"), _w("لِلْبَيْتِ", 3, "بيت")]
+    f = ladder.static_features(words, "بُيُوتٌ وَيَكْتُبُ لِلْبَيْتِ")
+    assert f["n_clitics"] == 2       # wa- on yaktubu, li- on lil-bayt; none on buyut
+    assert f["n_form_changes"] == 2  # buyut (plural), yaktubu (present)
+
+
+def test_accusative_tanwin_alif_is_not_a_form_change():
+    words = [_w("كِتَاباً", 1, "كتاب"), _w("جَدِيداً", 2, "جديد")]
+    assert ladder.static_features(words, "كِتَاباً جَدِيداً")["n_form_changes"] == 0
+
+
+def test_difficulty_rises_with_length_weak_words_and_rate_and_falls_with_repetition():
+    base = {"n_syllables": 10, "n_weak": 0, "n_new": 0, "times_heard": 0, "rate": -30}
+    d = ladder.difficulty(base)
+    assert ladder.difficulty({**base, "n_syllables": 20}) > d
+    assert ladder.difficulty({**base, "n_weak": 1}) > d
+    assert ladder.difficulty({**base, "rate": 0}) > d
+    assert ladder.difficulty({**base, "times_heard": 3}) < d
+
+
+def test_first_cards_are_the_easiest_and_slowest(db_session):
+    for lid, ar in [(1, "كتب"), (2, "ولد"), (3, "درس"), (4, "بيت"), (5, "كبير")]:
+        _lemma(db_session, lid, ar, ar)
+        _known(db_session, lid, 120)
+    short = _item(db_session, "كَتَبَ الْوَلَدُ.", [_w("كَتَبَ", 1, "كتب"), _w("الْوَلَدُ", 2, "ولد")])
+    long_ = _item(db_session, "كَتَبَ الْوَلَدُ الدَّرْسَ فِي الْبَيْتِ الْكَبِيرِ.", [
+        _w("كَتَبَ", 1, "كتب"), _w("الْوَلَدُ", 2, "ولد"), _w("الدَّرْسَ", 3, "درس"),
+        _w("فِي", None, None, "function"), _w("الْبَيْتِ", 4, "بيت"), _w("الْكَبِيرِ", 5, "كبير")])
+    db_session.commit()
+    out = ladder.select_cards(db_session, limit=1, now=NOW)
+    assert out["cards"][0]["item_id"] == short.id
+    assert out["cards"][0]["rate"] == ladder.RATES[0]
+    assert long_.id not in [c["item_id"] for c in out["cards"]]
+
+
+def test_weak_words_make_an_item_harder(db_session):
+    for lid, stab in [(1, 120), (2, 10)]:
+        _lemma(db_session, lid, f"w{lid}", f"w{lid}")
+        _known(db_session, lid, stab)
+    item = _item(db_session, "x", [_w("w1", 1, "w1"), _w("w2", 2, "w2")])
+    stab = ladder.stability_map(db_session, {1, 2})
+    f = ladder.live_features(item, stab, -30)
+    assert f["n_weak"] == 1 and f["n_new"] == 1
+
+
+def test_recently_heard_items_are_skipped_while_others_exist(db_session):
+    a = _item(db_session, "أ", [_w("أ")], last_heard_at=NOW - timedelta(hours=3))
+    b = _item(db_session, "ب ب ب ب ب ب", [_w("ب")] * 6)
+    db_session.commit()
+    ids = [c["item_id"] for c in ladder.select_cards(db_session, limit=1, now=NOW)["cards"]]
+    assert ids == [b.id] and a.id not in ids
+
+
+def test_review_moves_level_toward_the_outcome_and_is_idempotent(db_session):
+    item = _item(db_session, "كَتَبَ", [_w("كَتَبَ")])
+    db_session.commit()
+    up = ladder.record_review(db_session, item_id=item.id, outcome="ear", rate=-30, client_review_id="r1", now=NOW)
+    assert up["theta"] > ladder.INITIAL_THETA
+    again = ladder.record_review(db_session, item_id=item.id, outcome="ear", rate=-30, client_review_id="r1", now=NOW)
+    assert again["duplicate"] and db_session.query(ListeningReview).count() == 1
+    down = ladder.record_review(db_session, item_id=item.id, outcome="none", rate=-30, client_review_id="r2", now=NOW)
+    assert down["theta"] < up["theta"]
+    review = db_session.query(ListeningReview).filter_by(client_review_id="r2").one()
+    assert review.features_json["times_heard"] == 1 and 0 < review.predicted_p < 1
+    assert db_session.get(ListeningItem, item.id).times_heard == 2
+
+
+def test_review_never_touches_word_knowledge(db_session):
+    _lemma(db_session, 1, "كتب", "كتب")
+    _known(db_session, 1, 120)
+    item = _item(db_session, "كَتَبَ", [_w("كَتَبَ", 1, "كتب")])
+    db_session.commit()
+    before = db_session.get(UserLemmaKnowledge, 1).fsrs_card_json
+    ladder.record_review(db_session, item_id=item.id, outcome="none", rate=-30, missed_lemma_ids=[1], now=NOW)
+    db_session.expire_all()
+    ulk = db_session.get(UserLemmaKnowledge, 1)
+    assert ulk.fsrs_card_json == before and not ulk.times_seen
+
+
+def test_api_flow(client, db_session, tmp_path, monkeypatch):
+    import app.services.tts as tts
+    item = _item(db_session, "كَتَبَ الْوَلَدُ.", [_w("كَتَبَ"), _w("الْوَلَدُ")])
+    db_session.commit()
+    nxt = client.get("/api/listening-ladder/next?limit=3").json()
+    card = nxt["cards"][0]
+    assert card["item_id"] == item.id and card["audio_url"].endswith(f"rate={card['rate']}")
+    monkeypatch.setattr(tts, "AUDIO_DIR", tmp_path)
+    with patch("app.services.tts._edge_synthesize", AsyncMock(return_value=b"mp3")) as edge:
+        assert client.get(card["audio_url"]).content == b"mp3"
+        assert edge.await_args.kwargs["rate"] == "-30%"
+    assert client.get(f"/api/listening-ladder/audio/{item.id}?rate=7").status_code == 400
+    r = client.post("/api/listening-ladder/review", json={
+        "item_id": item.id, "outcome": "ear", "rate": card["rate"], "client_review_id": "c1"})
+    assert r.status_code == 200
+    assert client.post("/api/listening-ladder/review", json={
+        "item_id": item.id, "outcome": "bogus", "rate": -30}).status_code == 422
+    stats = client.get("/api/listening-ladder/stats").json()
+    assert stats["reviews"] == 1 and stats["by_ear_recent"] == 1.0
+
+
+def test_generator_pairs_tokens_and_rejects_words_outside_the_vocabulary():
+    from scripts.generate_listening_sentences import acceptable, build_words, length_plan
+    import random
+
+    checked = [{"surface": "قَالَ", "lemma_id": 1, "status": "firm"},
+               {"surface": "نَعَمْ", "lemma_id": None, "status": "function"}]
+    words = build_words("قَالَ نَعَمْ.", checked, {1: "قال"})
+    assert words[1]["surface"] == "نَعَمْ." and words[0]["lemma_bare"] == "قال"
+    assert acceptable(checked)
+    assert not acceptable(checked + [{"surface": "x", "lemma_id": 9, "status": "outside"}])
+    assert not acceptable([{"surface": "x", "lemma_id": None, "status": "unmapped"}])
+    plan = length_plan(50, {3: 1.0, 9: 0.0001}, random.Random(1))
+    assert len(plan) == 50 and plan.count(3) > 45

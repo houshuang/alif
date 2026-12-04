@@ -1790,3 +1790,18 @@ export async function recordConfusionAttempt(pairId: number, payload: {client_at
     return { queued: true };
   }
 }
+
+// Listening Ladder: scheduling-inert listening practice (app/ladder.tsx).
+export async function getLadderNext(exclude: number[] = [], limit = 5): Promise<import("./listening-ladder").LadderNext> {
+  const q = [`limit=${limit}`, ...exclude.map(id => `exclude=${id}`)].join("&");
+  const out = await fetchApi<import("./listening-ladder").LadderNext>(`/api/listening-ladder/next?${q}`);
+  return { ...out, cards: out.cards.map(c => ({ ...c, audio_url: `${BASE_URL}${c.audio_url}` })) };
+}
+
+export async function submitLadderReview(review: import("./listening-ladder").LadderReview): Promise<{ theta: number }> {
+  return fetchApi(`/api/listening-ladder/review`, { method: "POST", body: JSON.stringify(review) });
+}
+
+export async function getLadderStats(): Promise<{ theta: number; reviews: number; today: number; by_ear_recent: number | null; items: number }> {
+  return fetchApi(`/api/listening-ladder/stats`);
+}

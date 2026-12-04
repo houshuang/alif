@@ -249,6 +249,7 @@ function LayoutInner({ online }: { online: boolean }) {
           name="listening"
           options={{ href: null, title: "Listening", headerShown: false }}
         />
+        <Tabs.Screen name="ladder" options={{ href: null, title: "Easy Listening", headerShown: false }} />
         <Tabs.Screen
           name="dialect"
           options={{

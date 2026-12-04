@@ -214,14 +214,14 @@ FREE_VOICE = "ar-SA-ZariyahNeural"  # chosen by the learner by ear, 2026-12-04
 FREE_RATE = "-30%"
 
 
-def free_cache_key(text: str, voice: str = FREE_VOICE) -> str:
-    return cache_key_for(text, f"edge:{voice}:{FREE_RATE}")
+def free_cache_key(text: str, voice: str = FREE_VOICE, rate: str = FREE_RATE) -> str:
+    return cache_key_for(text, f"edge:{voice}:{rate}")
 
 
-async def _edge_synthesize(text: str, voice: str) -> bytes:
+async def _edge_synthesize(text: str, voice: str, rate: str = FREE_RATE) -> bytes:
     import edge_tts
     chunks = []
-    async for chunk in edge_tts.Communicate(text, voice, rate=FREE_RATE).stream():
+    async for chunk in edge_tts.Communicate(text, voice, rate=rate).stream():
         if chunk["type"] == "audio":
             chunks.append(chunk["data"])
     if not chunks:
@@ -229,15 +229,15 @@ async def _edge_synthesize(text: str, voice: str) -> bytes:
     return b"".join(chunks)
 
 
-async def free_generate_and_cache(text: str, voice: str = FREE_VOICE) -> Path:
+async def free_generate_and_cache(text: str, voice: str = FREE_VOICE, rate: str = FREE_RATE) -> Path:
     """Speech from the free Edge voice, cached by text like ElevenLabs audio. Not gated by ALIF_AUDIO_ENABLED."""
     _ensure_audio_dir()
-    key = free_cache_key(text, voice)
+    key = free_cache_key(text, voice, rate)
     cached = get_cached_path(key)
     if cached:
         return cached
     try:
-        audio = await _edge_synthesize(text, voice)
+        audio = await _edge_synthesize(text, voice, rate=rate)
     except TTSError:
         raise
     except Exception as exc:
