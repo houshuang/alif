@@ -206,7 +206,7 @@ def spoken_text(item: ListeningItem) -> str:
 
     Endings stay on al- words and on a word before al-: the voice cannot drop them without
     restarting the al- word with a glottal stop (istamaʿa ʾaṭ-ṭabīb), and fluent speakers link
-    into al- with the vowel anyway. Measured in research/listening-ladder-2026-12/voice-text.md.
+    into al- with the vowel anyway. Measured in research/listening-ladder-2026-12/voice-text/README.md.
     """
     words = item.words_json
     tokens = item.arabic_text.split()

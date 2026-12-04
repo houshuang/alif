@@ -2,7 +2,7 @@
 
 The voice reads tashkeel literally in some places and badly in others. Measured on 60 Easy
 Listening sentences in both styles (gemini-4-neon blind comparison of each clip against its
-text, 2026-12-04, research/listening-ladder-2026-12/voice-text.md): with the stored text,
+text, 2026-12-04, research/listening-ladder-2026-12/voice-text/README.md): with the stored text,
 89 of 120 clips differed from it; with these rules 25, almost all natural pausal endings.
 
 - A word before a pause is said in pausal form, as a speaker would. The voice does this by
