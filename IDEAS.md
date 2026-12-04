@@ -1,6 +1,6 @@
 # Alif — Master Ideas File
 
-## 🔵 [PROPOSED 2026-12-04] Hear-first toggle in sentence review (free Edge voice)
+## 🟢 [BUILT 2026-12-04] Hear-first toggle in sentence review (free Edge voice)
 
 Learner idea after understanding a slow fusha video by ear (experiment log 2026-12-04). The aim is to
 bring listening and reading together, not to drill listening: hear each sentence, then read it.

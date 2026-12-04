@@ -65,6 +65,10 @@ def _ensure_audio_generation_enabled() -> None:
         raise TTSDisabled("Audio generation is disabled. Set ALIF_AUDIO_ENABLED=1 to enable it.")
 
 
+def elevenlabs_key_configured() -> bool:
+    return bool(os.environ.get("ELEVENLABS_API_KEY", ""))
+
+
 def _get_api_key() -> str:
     key = os.environ.get("ELEVENLABS_API_KEY", "")
     if not key:

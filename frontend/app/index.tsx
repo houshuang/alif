@@ -77,6 +77,7 @@ import { ConfusorPrompt } from "../lib/review/ManualConfusionMatch";
 import ConfusionPractice from "../lib/review/ConfusionPractice";
 import { useConfusionPractice } from "../lib/review/use-confusion-practice";
 import { useReadingTimer } from "../lib/review/use-reading-timer";
+import { loadHearFirst, saveHearFirst, speechUrl, warmSpeech } from "../lib/review/hear-first";
 import { WordDetailsModal } from "../lib/review/WordDetailsModal";
 import { ConfusionPicker } from "../lib/review/ConfusionPicker";
 import { ChainRow, PhraseList, SenseList } from "../lib/review/WordCardParts";
@@ -476,6 +477,9 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   const [tappedCursor, setTappedCursor] = useState(-1);
   const tappedCacheRef = useRef<Map<number, TappedEntry>>(new Map());
   const [audioPlayCount, setAudioPlayCount] = useState(0);
+  const [hearFirst, setHearFirst] = useState(false);
+  // True while a hear-first card plays its sentence before the Arabic is shown.
+  const [audioGate, setAudioGate] = useState(false);
   const [lookupCount, setLookupCount] = useState(0);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [wordOutcomes, setWordOutcomes] = useState<Map<number, WordOutcome>>(new Map());
@@ -535,6 +539,8 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   const showTime = useRef<number>(0);
   const readingTimingRef = useRef<ReturnType<typeof useReadingTimer> | null>(null);
   const soundRef = useRef<Audio.Sound | null>(null);
+  // Bumped by every stop or new play, so a load that finishes late discards itself.
+  const soundGenRef = useRef(0);
   const lookupRequestRef = useRef(0);
   const prefetchTriggered = useRef(false);
   const sessionLoadGeneration = useRef(0);
@@ -897,7 +903,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       playTtsAudio();
     }
     return () => {
-      cleanupSound();
+      if (mode === "listening") cleanupSound();
     };
   }, [cardState, cardIndex, loading, totalCards]);
 
@@ -937,6 +943,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   }, [mode]);
 
   async function cleanupSound() {
+    soundGenRef.current += 1;
     if (soundRef.current) {
       try {
         await soundRef.current.unloadAsync();
@@ -945,29 +952,31 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     }
   }
 
-  async function playTtsAudio(slow = false) {
+  async function playTtsAudio(slow = false, onEnd?: () => void) {
     setAudioPlaying(true);
     setAudioPlayCount(prev => prev + 1);
     await cleanupSound();
+    const gen = soundGenRef.current;
 
     const currentItem = !isIntroSlot
       ? sentenceSession?.items[sentenceItemIndex] ?? null
       : null;
-    const arabicText = currentItem?.arabic_text;
+    const audioUri = currentItem ? speechUrl(BASE_URL, currentItem) : null;
 
-    if (!arabicText) {
+    if (!audioUri) {
       setAudioPlaying(false);
+      onEnd?.();
       return;
     }
-
-    const audioUri = currentItem?.audio_url
-      ? `${BASE_URL}${currentItem.audio_url}`
-      : `${BASE_URL}/api/tts/speak/${encodeURIComponent(arabicText)}`;
 
     try {
       const { sound } = await Audio.Sound.createAsync({
         uri: audioUri,
       });
+      if (gen !== soundGenRef.current) {
+        void sound.unloadAsync().catch(() => {});
+        return;
+      }
       soundRef.current = sound;
       if (slow) {
         await sound.setRateAsync(0.6, true);
@@ -975,11 +984,13 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
           setAudioPlaying(false);
+          onEnd?.();
         }
       });
       await sound.playAsync();
     } catch {
       setAudioPlaying(false);
+      onEnd?.();
     }
   }
 
@@ -2203,12 +2214,49 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
 
   const showingGrammarLesson = grammarLessons.length > 0 && grammarLessonIndex < grammarLessons.length;
   const showingReintro = reintroCards.length > 0 && reintroIndex < reintroCards.length;
-  const timing = useReadingTimer(sentenceSession ? `${sentenceSession.session_id}:${cardIndex}` : null,
-    mode === "reading" && !loading && !isSessionDone && !inWrapUp && !todayCard
+  const readingSentenceVisible = mode === "reading" && !loading && !isSessionDone && !inWrapUp && !todayCard
     && !checkpointPending && !sessionStopped && !confusionPractice.active && !confusionPractice.matching
-    && !showingGrammarLesson && !showingReintro && currentSlot?.type === "sentence");
+    && !showingGrammarLesson && !showingReintro && currentSlot?.type === "sentence";
+  const timing = useReadingTimer(sentenceSession ? `${sentenceSession.session_id}:${cardIndex}` : null,
+    readingSentenceVisible);
 
   readingTimingRef.current = timing;
+
+  useEffect(() => { void loadHearFirst().then(setHearFirst); }, []);
+
+  // Hear first: a newly shown reading card plays its sentence, and the Arabic appears
+  // when the audio ends or fails (or on a tap). The safety timer covers a stalled load.
+  const hearFirstCardKey = hearFirst && readingSentenceVisible && sentenceSession
+    ? `${sentenceSession.session_id}:${cardIndex}` : null;
+  const hearFirstPlayedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!hearFirstCardKey) { setAudioGate(false); return; }
+    if (cardState !== "front" || hearFirstPlayedRef.current === hearFirstCardKey) return;
+    hearFirstPlayedRef.current = hearFirstCardKey;
+    let open = true;
+    const reveal = () => { if (open) { open = false; setAudioGate(false); } };
+    setAudioGate(true);
+    readingTimingRef.current?.audioFirst();
+    void playTtsAudio(false, reveal);
+    const safety = setTimeout(reveal, 15000);
+    return () => { open = false; clearTimeout(safety); };
+  }, [hearFirstCardKey, cardState]);
+  // Revealing the answer lets the sentence finish; a new card or switching off stops it.
+  useEffect(() => () => { void cleanupSound(); }, [hearFirstCardKey]);
+
+  useEffect(() => {
+    if (!hearFirst || mode !== "reading" || !sentenceSession) return;
+    warmSpeech(sentenceSession.items.slice(sentenceItemIndex + 1, sentenceItemIndex + 4)
+      .map((it) => speechUrl(BASE_URL, it)));
+  }, [hearFirst, mode, sentenceSession?.session_id, sentenceItemIndex]);
+
+  const toggleHearFirst = () => {
+    const next = !hearFirst;
+    setHearFirst(next);
+    saveHearFirst(next);
+    if (next && cardState !== "front") void playTtsAudio();
+    if (!next) { setAudioGate(false); setAudioPlaying(false); }
+  };
 
   // Only the revealed reading card borrows the tab bar's space. Restore tabs
   // on card changes, auxiliary screens, and navigation away.
@@ -3533,6 +3581,13 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
                 : tashkeelInteraction.frontOverride
             }
             onToggleTashkeel={handleTashkeelToggle}
+            hearFirst={hearFirst}
+            arabicHidden={audioGate && cardState === "front"}
+            audioPlaying={audioPlaying}
+            onToggleHearFirst={toggleHearFirst}
+            onReplay={() => playTtsAudio()}
+            onReplaySlow={() => playTtsAudio(true)}
+            onRevealArabic={() => setAudioGate(false)}
           />
         )}
 
@@ -3772,6 +3827,13 @@ function SentenceReadingCard({
   onWordTap,
   overridden,
   onToggleTashkeel,
+  hearFirst,
+  arabicHidden,
+  audioPlaying,
+  onToggleHearFirst,
+  onReplay,
+  onReplaySlow,
+  onRevealArabic,
 }: {
   timingIgnored: boolean;
   onIgnoreTiming: () => void;
@@ -3782,6 +3844,13 @@ function SentenceReadingCard({
   onWordTap: (index: number, lemmaId: number | null) => void;
   overridden: boolean;
   onToggleTashkeel: () => void;
+  hearFirst: boolean;
+  arabicHidden: boolean;
+  audioPlaying: boolean;
+  onToggleHearFirst: () => void;
+  onReplay: () => void;
+  onReplaySlow: () => void;
+  onRevealArabic: () => void;
 }) {
   const showAnswer = cardState === "back";
   const breaks = passageWordBreaks(item);
@@ -3792,7 +3861,7 @@ function SentenceReadingCard({
 
   return (
     <>
-      {!pairedReveal && <Text style={[styles.sentenceArabic, showAnswer && styles.readingArabicRevealed, { fontFamily: currentFont.font }]}>
+      {!pairedReveal && <Text style={[styles.sentenceArabic, showAnswer && styles.readingArabicRevealed, { fontFamily: currentFont.font }, arabicHidden && { opacity: 0 }]}>
         {item.words.map((word, i) => {
           const isMissed = missedIndices.has(i);
           const isConfused = confusedIndices.has(i);
@@ -3808,7 +3877,7 @@ function SentenceReadingCard({
             <Text key={`t-${i}`}>
               {i > 0 ? (breaks.before.has(i) ? "\n" : " ") : null}
               <Text
-                onPress={() => onWordTap(i, word.lemma_id ?? null)}
+                onPress={() => arabicHidden ? onRevealArabic() : onWordTap(i, word.lemma_id ?? null)}
                 style={wordStyle}
               >
                 {showDiacritics ? word.surface_form : stripDiacritics(word.surface_form)}
@@ -3826,6 +3895,19 @@ function SentenceReadingCard({
           accessibilityState={{ disabled: timingIgnored }} disabled={timingIgnored}>
           <Ionicons name={timingIgnored ? "time-outline" : "timer-outline"} size={14}
             color={colors.textSecondary} style={{ opacity: timingIgnored ? 0.3 : 0.65 }} />
+        </Pressable>
+        {hearFirst && (
+          <Pressable onPress={onReplay} onLongPress={onReplaySlow} style={[styles.timingControl, { height: 22 }]} hitSlop={11}
+            accessibilityRole="button" accessibilityLabel="Play the sentence again" accessibilityHint="Hold to play it slowly.">
+            <Ionicons name="play-outline" size={14} color={colors.textSecondary}
+              style={{ opacity: audioPlaying ? 1 : 0.65 }} />
+          </Pressable>
+        )}
+        <Pressable onPress={onToggleHearFirst} style={[styles.timingControl, { height: 22 }]} hitSlop={11}
+          accessibilityRole="switch" accessibilityState={{ checked: hearFirst }}
+          accessibilityLabel="Hear each sentence before reading it">
+          <Ionicons name={hearFirst ? "volume-medium" : "volume-medium-outline"} size={14}
+            color={colors.textSecondary} style={{ opacity: hearFirst ? 0.9 : 0.3 }} />
         </Pressable>
         <Pressable
           onPress={onToggleTashkeel}

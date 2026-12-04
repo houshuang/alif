@@ -1,7 +1,7 @@
 /** Reading time ends at first reveal/answer. Invalidations are permanent for this
  * presentation: restarting after a distraction would time a rehearsed reread. */
 export type TimingExclusion = "manual" | "background" | "navigation" | "clock_gap"
-  | "clock_error" | "assistance" | "marked_word" | "not_started";
+  | "clock_error" | "assistance" | "marked_word" | "not_started" | "audio_first";
 export interface ReadingTiming {
   version: 1;
   elapsed_ms: number | null;

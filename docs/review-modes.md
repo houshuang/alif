@@ -57,6 +57,19 @@ A small Word explanation control restores them; selecting another word also
 opens its explanation. Minimizing never changes word marks, selected failure
 causes, or review evidence.
 
+### Hear first (2026-12-04)
+
+A speaker icon beside the timer and tashkeel dot turns Hear first on or off (device
+setting, `lib/review/hear-first.ts`, off by default). When on, each newly shown reading
+card plays its sentence with the Arabic hidden (layout kept); the Arabic appears when the
+audio ends or fails, after 15 s, or when the hidden text is tapped. A play icon replays it
+(hold for 0.6× speed). Revealing the answer lets the audio finish; a new card stops it. The
+next three cards' audio is requested ahead so playback starts at once. Ratings, FSRS and
+evidence are unchanged; the timing payload carries the exclusion `audio_first`, which also
+marks these presentations for later analysis. Audio comes from `/api/tts/speak`, which uses
+the free Edge voice while ElevenLabs is off. Turning it on mid-card hides and plays the
+current card if it is still on its front side.
+
 ### Clean sentence reading timing
 
 The small timer control beside the tashkeel dot discards timing for a distracted
@@ -103,7 +116,7 @@ After all sentences are reviewed:
 9. **Embedded passage reveal**: the front remains one uninterrupted Arabic passage. After reveal, each child sentence is rendered as an interactive Arabic block immediately followed by its English translation and transliteration, preserving global word indices for lookup and red/yellow marking without requiring scroll-back comparison.
 
 ## Listening Mode (real TTS via expo-av)
-1. Audio plays via ElevenLabs TTS (speed 0.7x, multilingual_v2 model)
+1. Audio plays from `/api/tts/speak`: cached ElevenLabs audio, else ElevenLabs when `ALIF_AUDIO_ENABLED=1`, else the free Edge voice `ar-SA-HamedNeural` (since 2026-12-04; before that Listening Mode was silent while paid audio was off)
 2. Tap to reveal Arabic text — tap words you didn't catch
 3. Tap to reveal English translation + transliteration
 4. Rate comprehension
