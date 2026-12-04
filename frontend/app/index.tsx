@@ -955,8 +955,10 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   async function playTtsAudio(slow = false, onEnd?: () => void) {
     setAudioPlaying(true);
     setAudioPlayCount(prev => prev + 1);
-    await cleanupSound();
-    const gen = soundGenRef.current;
+    const gen = ++soundGenRef.current;
+    const previous = soundRef.current;
+    soundRef.current = null;
+    if (previous) await previous.unloadAsync().catch(() => {});
 
     const currentItem = !isIntroSlot
       ? sentenceSession?.items[sentenceItemIndex] ?? null
