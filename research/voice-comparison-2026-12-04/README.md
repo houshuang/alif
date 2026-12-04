@@ -52,4 +52,6 @@ ideally a GPU; not tested yet.
 
 ## Change made
 
-The free voice now runs at −35% (`FREE_RATE` in `app/services/tts.py`); it was −0% at launch.
+The free voice ran at −35% (Hamed) for an hour, then the learner chose B by ear: `FREE_VOICE` is
+now `ar-SA-ZariyahNeural` at `FREE_RATE = "-30%"` (`app/services/tts.py`), for all free audio
+(Hear first, Listening Mode, confusion-pair words).

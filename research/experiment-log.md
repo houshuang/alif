@@ -118,6 +118,13 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (5): Free voice switched to Zariyah at -30% (learner's choice)
+
+After listening to the comparison clips (`research/voice-comparison-2026-12-04/README.md`) the learner
+chose B, the free female voice `ar-SA-ZariyahNeural` at -30%, over the paid Gemini/OpenAI voices.
+`FREE_VOICE` and `FREE_RATE` changed; the cache key includes both, so all free audio regenerates in
+the new voice on first request.
+
 ## 2026-12-04 (4): Free voice slowed to -35%; the "wrong" sounds were connected speech
 
 **Learner report.** Sentence 62287 (بِسَبَبِ تَقْلِيدِ الْقِرْدِ لِلنَّادِلِ، طَرُفَ مَشْهَدُ الْمُسَلْسَلِ الْفُكَاهِيِّ)
