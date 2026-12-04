@@ -72,7 +72,7 @@ marks these presentations for later analysis. A card answered, or turned to its 
 with Show Translation, while the Arabic is still hidden also carries `audio_only`: with the
 rating, that records "understood from audio alone". `scripts/hear_first_report.py` counts both
 by day and compares comprehension with ordinary reading cards. Audio comes from `/api/tts/speak`, which uses
-the free Edge voice (at -35% speed since 2026-12-04; the default rate was too fast) while ElevenLabs is off. Turning it on mid-card hides and plays the
+the free Edge voice (`ar-SA-ZariyahNeural` at −30% since 2026-12-04, chosen by ear from `research/voice-comparison-2026-12-04`) while ElevenLabs is off. Turning it on mid-card hides and plays the
 current card if it is still on its front side.
 
 ### Clean sentence reading timing
@@ -121,7 +121,7 @@ After all sentences are reviewed:
 9. **Embedded passage reveal**: the front remains one uninterrupted Arabic passage. After reveal, each child sentence is rendered as an interactive Arabic block immediately followed by its English translation and transliteration, preserving global word indices for lookup and red/yellow marking without requiring scroll-back comparison.
 
 ## Listening Mode (real TTS via expo-av)
-1. Audio plays from `/api/tts/speak`: cached ElevenLabs audio, else ElevenLabs when `ALIF_AUDIO_ENABLED=1`, else the free Edge voice `ar-SA-HamedNeural` (since 2026-12-04; before that Listening Mode was silent while paid audio was off)
+1. Audio plays from `/api/tts/speak`: cached ElevenLabs audio, else ElevenLabs when `ALIF_AUDIO_ENABLED=1`, else the free Edge voice `ar-SA-ZariyahNeural` at −30% (since 2026-12-04; before that Listening Mode was silent while paid audio was off)
 2. Tap to reveal Arabic text — tap words you didn't catch
 3. Tap to reveal English translation + transliteration
 4. Rate comprehension

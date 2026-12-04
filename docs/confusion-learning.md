@@ -74,7 +74,7 @@ every pair view, no provider): for each differing letter pair that an English or
 speaker hears as one sound (ح/ه, س/ص, ت/ط, د/ض, ذ/ز/ظ, ك/ق, ء/ع, …), one line with a
 short description of each ("deep, breathy h" / "plain h"). Since 2026-12-01 there are no
 notes for letters that differ only by dots: the learner sees them. Each word has a play button, `GET /api/confusions/{id}/audio/{lemma_id}`:
-the word spoken by the free Microsoft Edge neural voice `ar-SA-HamedNeural`
+the word spoken by the free Microsoft Edge neural voice `ar-SA-ZariyahNeural` at −30% (`ar-SA-HamedNeural` at normal speed until 2026-12-04)
 (`tts.free_generate_and_cache`, package `edge-tts`, no key), cached by text. It costs
 nothing, so `ALIF_AUDIO_ENABLED` does not gate it (2026-11-29: the ElevenLabs quota ran
 out on the day the buttons shipped). It is an unofficial use of Edge's read-aloud
