@@ -49,6 +49,8 @@ export function useReadingTimer(key: string | null, visible: boolean) {
     assist: () => current()?.exclude("assistance"),
     mark: () => current()?.exclude("marked_word"),
     audioFirst: () => current()?.exclude("audio_first"),
+    // Answered, or turned to the translation, while hear first still hid the Arabic.
+    audioOnly: () => current()?.exclude("audio_only"),
     finish: () => current()?.finish() ?? { version: 1 as const, elapsed_ms: null, exclusions: ["not_started" as const] },
   };
 }
