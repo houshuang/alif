@@ -9,7 +9,9 @@ Easy Listening = pure-listening lane on own sentences (`listening_items`) from w
 
 **Status 2026-12-04:** LIVE (backend + OTA). Listen tab replaced Dialect in the tab bar (Dialect → More). 180 sentences from the first batch, ~34 near the starting level. Buttons follow reading review; word tap opens WordInfoCard. Stian's rules: "Had it" = understood by ear, even after checking text, never just from reading; `too_hard` (not understood even reading) retires the sentence and leaves theta alone.
 
-**Supply:** no cron yet. When he climbs, run on the server `cd /opt/alif/backend && PYTHONPATH=/opt/limbic .venv/bin/python scripts/generate_listening_sentences.py --count 120 --if-below 40`; consider adding it to the material cron once usage is steady.
+**Supply (automatic since 2026-12-04, PR #400):** the 3-hourly material cron runs the generator with `--if-used-days 3 --if-below 40 --count 80` — writes only while he uses it. Batches include 2-word sentences. Cards come in groups of five: 0.8/0.92/0.8/0.6/0.8 (`SLOT_TARGETS`) for a calibration curve.
+
+**Known model floor:** with hand-set bias −1.0, even a 2-word sentence predicts only ~76% at theta 0.64, so the "easy" slot cannot reach 92% at a low level. Expect the refit (after ~300 reviews) to move the bias; don't hand-tune it from a handful of answers.
 
 **Why:** Stian found understanding by ear a bigger step than expected and asked to "start easy and quickly expand complexity". Old Listening Mode used dense due-word reading sentences (only 23 of 1,960 were all-firm-word).
 
