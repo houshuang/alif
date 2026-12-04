@@ -61,9 +61,11 @@ causes, or review evidence.
 
 A speaker icon beside the timer and tashkeel dot turns Hear first on or off (device
 setting, `lib/review/hear-first.ts`, off by default). When on, each newly shown reading
-card plays its sentence with the Arabic hidden (layout kept); the Arabic appears when the
-audio ends or fails, after 15 s, or when the hidden text is tapped. A play icon replays it
-(hold for 0.6× speed). Revealing the answer lets the audio finish; a new card stops it. The
+card plays its sentence once with the Arabic hidden (layout kept) and shows Replay and Reveal
+buttons in its place; the Arabic stays hidden until Reveal, so the learner can listen several
+times and think first (learner request, 2026-12-04; the first version revealed on audio end).
+Hold Replay for 0.6× speed. After Reveal a small play icon in the toggle row replays it. Revealing
+lets the audio finish; a new card stops it. The
 next three cards' audio is requested ahead so playback starts at once. Ratings, FSRS and
 evidence are unchanged; the timing payload carries the exclusion `audio_first`, which also
 marks these presentations for later analysis. Audio comes from `/api/tts/speak`, which uses
