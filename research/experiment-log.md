@@ -118,6 +118,17 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04: Milestone — first long fusha video understood almost completely by ear
+
+**Learner report.** On 3 Dec the learner watched a slow, clear fusha video
+(https://www.youtube.com/watch?v=Ar1M6sU1o5Y) and understood "basically everything". It is much slower
+and clearer than ordinary podcasts, but it is the first time listening to sustained real speech worked
+without text. Observations: many words known only from reading were heard for the first time, and some
+sound patterns stood out that reading had not drawn attention to (first-person imperfect أُ "u" on
+form II–IV verbs against أَ on form I). The learner enjoyed it and concluded that review should include
+more listening. **Follow-up.** An optional "hear first" toggle in sentence review is proposed in
+`IDEAS.md` ("Hear-first toggle in sentence review"). No code change in this entry.
+
 ## 2026-12-03: Confusion practice — "Misunderstood" leaves a misread sentence answer out
 
 **Learner report.** In a pair's sentence (cloze) question he sometimes misreads the sentence and picks

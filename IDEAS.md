@@ -1,5 +1,18 @@
 # Alif — Master Ideas File
 
+## 🔵 [PROPOSED 2026-12-04] Hear-first toggle in sentence review (free Edge voice)
+
+Learner idea after understanding a slow fusha video by ear (experiment log 2026-12-04). The aim is to
+bring listening and reading together, not to drill listening: hear each sentence, then read it.
+
+- **Toggle:** a small speaker dot at the top right next to the tashkeel dot; saved on the device; off by default.
+- **Card flow when on:** play the sentence once, then show the Arabic (on audio end, or at once if audio fails); a replay button and slow replay stay on the card. Ratings stay reading ratings.
+- **Audio:** the free Edge voice (`tts.free_generate_and_cache`, ~2 s and ~28 KB per sentence on the server). Generated when first asked for and cached by text, plus a prefetch of the next few cards while the toggle is on. No bulk pre-generation: the sentence pool turns over fast (1,754 sentences retired unshown in 14 days).
+- **Evidence:** tag the review with `audio_first=true` so a later analysis can compare; no scheduling effect.
+- **Found while checking (2026-12-04):** `/api/tts/speak` uses ElevenLabs, which is off on prod (`ALIF_AUDIO_ENABLED` unset), and only 1 of 1,955 active sentences has `audio_url`, so Listening Mode currently has no sentence audio. The same Edge fallback would fix it.
+- **Check first:** whether the Edge voice reads full tashkeel faithfully (internal vowels, case endings, shadda); sample 20 sentences before relying on it for sound distinctions.
+- **Later:** word-level highlighting from Edge `WordBoundary` timestamps; replay of a tapped word; a second voice (Zariyah) for variety.
+
 ## 🟡 [PILOT LIVE 2026-11-29 — walk readout pending] Zone-2 "Book Club Walk" podcasts from Snap pages (free `edge-tts`)
 
 Four hands-free audio experiments on Macron Page #24 (`research/analysis-2026-11-29-outside-view-and-listening-bridge.md`) showed that Zone-4 drills (snowball buildup, interlinear chunking) exhaust working memory after ~3 minutes, whereas a **Zone-2 two-host Book Club conversation** (`ar-SA-ZariyahNeural` + `ar-SA-HamedNeural`, ~98% firm vocab, high conversational redundancy, in-Arabic `يعني...` glossing for 3–8 book words, 2–3 short authentic quotes, zero English whiplash, $0.00 cost) felt comfortable immediately ("understand almost everything without stretching").
