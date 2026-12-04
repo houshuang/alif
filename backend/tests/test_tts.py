@@ -262,3 +262,39 @@ class TestUpdateIndex:
         index = json.loads(index_file.read_text())
         assert index["1"] == "old.mp3"
         assert index["2"] == "new.mp3"
+
+
+class TestSpeakVoiceChoice:
+    """/api/tts/speak must give audio while ElevenLabs is off, without spending on it."""
+
+    @pytest.fixture
+    def audio_dir(self, tmp_path, monkeypatch):
+        import app.services.tts as tts_mod
+        monkeypatch.setattr(tts_mod, "AUDIO_DIR", tmp_path)
+        return tmp_path
+
+    def test_free_voice_when_elevenlabs_disabled(self, client, audio_dir, monkeypatch):
+        monkeypatch.delenv("ALIF_AUDIO_ENABLED", raising=False)
+        paid = AsyncMock(side_effect=AssertionError("ElevenLabs must not be called"))
+        with patch("app.services.tts._edge_synthesize", AsyncMock(return_value=b"edge-mp3")) as edge, \
+             patch("app.services.tts.generate_audio", paid):
+            resp = client.get("/api/tts/speak/ذَهَبَ الْوَلَدُ")
+            again = client.get("/api/tts/speak/ذَهَبَ الْوَلَدُ")
+        assert resp.status_code == 200 and resp.content == b"edge-mp3"
+        assert again.content == b"edge-mp3"
+        assert edge.await_count == 1  # second request served from the cache
+
+    def test_cached_elevenlabs_audio_wins_over_free_voice(self, client, audio_dir, monkeypatch):
+        from app.services.tts import DEFAULT_VOICE_ID
+        monkeypatch.delenv("ALIF_AUDIO_ENABLED", raising=False)
+        text = "كَتَبَ"
+        (audio_dir / f"{cache_key_for(text, DEFAULT_VOICE_ID)}.mp3").write_bytes(b"paid-mp3")
+        with patch("app.services.tts._edge_synthesize", AsyncMock(side_effect=AssertionError("no free call"))):
+            resp = client.get(f"/api/tts/speak/{text}")
+        assert resp.content == b"paid-mp3"
+
+    def test_free_voice_failure_is_502(self, client, audio_dir, monkeypatch):
+        monkeypatch.delenv("ALIF_AUDIO_ENABLED", raising=False)
+        with patch("app.services.tts._edge_synthesize", AsyncMock(side_effect=TTSError("down"))):
+            resp = client.get("/api/tts/speak/كَتَبَ")
+        assert resp.status_code == 502

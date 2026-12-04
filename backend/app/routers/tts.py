@@ -10,8 +10,12 @@ from ..services.tts import (
     DEFAULT_VOICE_ID as TTS_DEFAULT_VOICE_ID,
     TTSDisabled,
     TTSError,
+    FREE_VOICE,
     TTSKeyMissing,
+    audio_generation_enabled,
     cache_key_for,
+    elevenlabs_key_configured,
+    free_generate_and_cache,
     filter_arabic_compatible_voices,
     generate_and_cache,
     get_cached_path,
@@ -94,60 +98,46 @@ async def generate_for_sentence(req: GenerateForSentenceRequest):
 
 @router.get("/speak/{text:path}")
 async def speak(text: str):
-    """Generate TTS audio on-demand and return it. Caches by content hash."""
+    """Speech for a word or sentence, cached by content hash.
+
+    ElevenLabs audio is served when it is cached or ElevenLabs is enabled; otherwise
+    the free Edge voice makes it, so review audio works while paid audio is off.
+    """
     voice_id = TTS_DEFAULT_VOICE_ID
     ck = cache_key_for(text, voice_id)
     cached = get_cached_path(ck)
-    cache_hit = cached is not None
+    use_paid = cached is not None or (audio_generation_enabled() and elevenlabs_key_configured())
+    voice = "elevenlabs" if use_paid else "edge"
+    if not use_paid:
+        cached = get_cached_path(cache_key_for(text, f"edge:{FREE_VOICE}"))
 
     t0 = time.monotonic()
     try:
-        is_sentence = len(text.split()) >= 3
-        path = await generate_and_cache(text, voice_id, cache_key=ck, slow_mode=is_sentence)
-    except TTSDisabled as e:
-        latency_ms = int((time.monotonic() - t0) * 1000)
-        log_interaction(
-            event="tts_request",
-            text_length=len(text),
-            cache_hit=False,
-            success=False,
-            latency_ms=latency_ms,
-            error="audio_disabled",
-        )
-        raise HTTPException(status_code=503, detail=str(e))
-    except TTSKeyMissing:
-        log_interaction(
-            event="tts_request",
-            text_length=len(text),
-            cache_hit=False,
-            success=False,
-            error="key_missing",
-        )
-        raise HTTPException(
-            status_code=503,
-            detail="ElevenLabs API key not configured.",
-        )
+        if use_paid:
+            is_sentence = len(text.split()) >= 3
+            path = await generate_and_cache(text, voice_id, cache_key=ck, slow_mode=is_sentence)
+        else:
+            path = await free_generate_and_cache(text)
     except TTSError as e:
-        latency_ms = int((time.monotonic() - t0) * 1000)
         log_interaction(
             event="tts_request",
             text_length=len(text),
             cache_hit=False,
             success=False,
-            latency_ms=latency_ms,
+            latency_ms=int((time.monotonic() - t0) * 1000),
+            voice=voice,
             error=str(e),
         )
         raise HTTPException(status_code=502, detail=str(e))
 
-    latency_ms = int((time.monotonic() - t0) * 1000)
     log_interaction(
         event="tts_request",
         text_length=len(text),
-        cache_hit=cache_hit,
+        cache_hit=cached is not None,
         success=True,
-        latency_ms=latency_ms,
+        latency_ms=int((time.monotonic() - t0) * 1000),
+        voice=voice,
     )
-
     return FileResponse(path, media_type="audio/mpeg")
 
 

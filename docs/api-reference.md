@@ -93,7 +93,7 @@ Full endpoint list. See `backend/app/routers/` for implementation.
 ## TTS
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/tts/speak/{text}` | Generate TTS audio (async) |
+| GET | `/api/tts/speak/{text}` | Speech for a word or sentence, cached by text: cached ElevenLabs audio, else ElevenLabs if enabled, else the free Edge voice (logs `tts_request` with `voice`) |
 | GET | `/api/tts/voices` | List available TTS voices |
 | POST | `/api/tts/generate` | Generate TTS audio (async) |
 | POST | `/api/tts/generate-for-sentence` | Generate sentence TTS with slow mode |

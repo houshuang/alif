@@ -118,6 +118,17 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (2): Hear first in reading review; free voice behind /api/tts/speak
+
+**Why.** Follow-up to the listening milestone entry below: bring listening and reading together
+during ordinary review. **Change.** A speaker toggle on the reading card plays each new sentence
+before showing its Arabic (details in `docs/review-modes.md` "Hear first"). `/api/tts/speak` now falls
+back to the free Edge voice when ElevenLabs is off and nothing is cached; this also restores audio
+in Listening Mode, which had none for 1,954 of 1,955 active sentences. No scheduling effect; the
+reading-timing payload gets the exclusion `audio_first`, so hear-first presentations can be
+separated later (compare red/yellow word rates on and off once there are a few hundred cards).
+Voice quality round-trip test: `research/edge-voice-quality-2026-12-04/README.md`.
+
 ## 2026-12-04: Milestone — first long fusha video understood almost completely by ear
 
 **Learner report.** On 3 Dec the learner watched a slow, clear fusha video

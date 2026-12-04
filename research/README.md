@@ -293,4 +293,5 @@ Published benchmarks are inflated by data leakage (34.6% of a standard test set 
 
 ### Walk audio (2026-11)
 
+- `edge-voice-quality-2026-12-04/README.md` — round-trip check that the free Edge voice reads Alif's tashkeel (98% of in-word vowels, 90% of case endings, minimal pairs all correct); basis for Hear first.
 - `walk-audio-2026-11/README.md` — why a second audio attempt, learner data, listening research with sources, the walk-episode design and pilot.

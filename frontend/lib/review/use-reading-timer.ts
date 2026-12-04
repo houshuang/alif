@@ -48,6 +48,7 @@ export function useReadingTimer(key: string | null, visible: boolean) {
     ignore: () => { current()?.exclude("manual"); setIgnored(true); },
     assist: () => current()?.exclude("assistance"),
     mark: () => current()?.exclude("marked_word"),
+    audioFirst: () => current()?.exclude("audio_first"),
     finish: () => current()?.finish() ?? { version: 1 as const, elapsed_ms: null, exclusions: ["not_started" as const] },
   };
 }
