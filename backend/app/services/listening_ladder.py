@@ -169,6 +169,8 @@ def content_lemma_ids(item: ListeningItem) -> list[int]:
 # "spoken" plays content words without their final case vowel, as MSA interviews and podcasts
 # mostly do; "full" keeps every ending, as news reading and audiobooks do (learner, 2026-12-04).
 STYLES = ("full", "spoken")
+_FINAL_CASE_MARKS = "\u064c\u064d\u064e\u064f\u0650"
+_VERB_PERSON_T = re.compile("(?:\u0652|ي)ت[\u064e\u064f\u0650]$")  # ذَهَبْتُ, نَسِيتُ; not -ātun
 _FINAL_CASE = re.compile("[\u064c\u064d\u064e\u064f\u0650]$")
 _TRAILING_NON_ARABIC = re.compile("[^\u0600-\u06ff]+$|[\u060c\u061b\u061f\u06d4]+$")
 
@@ -178,9 +180,9 @@ def _drop_case(token: str, lemma_bare: str | None = None) -> str:
     word, tail = (token[: match.start()], match.group(0)) if match else (token, "")
     if word.endswith(("\u064b", "\u064bا", "ا\u064b")):  # -an (أَيْضًا, كِتَابًا) is kept in speech
         return token
-    # A final ت the dictionary form lacks is a verb ending: -tu "I", -ta/-ti "you", -at(i) "she".
-    # Its vowel carries person and stays (ذَهَبْتُ is not ذَهَبْتْ); a noun's own ت (بَيْتُ) does not.
-    if lemma_bare and _bare(word).endswith("ت") and not _bare(lemma_bare).endswith(("ت", "ة")):
+    # -tu "I", -ta/-ti "you" (ت after a sukun or ī, which the dictionary form lacks) keep their vowel:
+    # it carries person (ذَهَبْتُ is not ذَهَبْتْ). A noun's own ت (بَيْتُ) and the -āt plural do not.
+    if lemma_bare and _VERB_PERSON_T.search(word) and not _bare(lemma_bare).endswith(("ت", "ة")):
         return token
     if len(word) > 1 and word.endswith("\u0651") and _FINAL_CASE.search(word[:-1]):
         return word[:-2] + "\u0651" + tail  # case mark written before the shadda (حَقٌّ)
@@ -192,13 +194,29 @@ def _drop_case(token: str, lemma_bare: str | None = None) -> str:
 
 
 def _keeps_vowel(word: str, lemma_bare: str | None) -> bool:
-    """-ka / -ki "you" carry gender in their vowel; a final shadda (أَحَبَّ) without its vowel is misheard."""
-    if lemma_bare and _bare(word).endswith("ك") and not _bare(lemma_bare).endswith("ك"):
+    """Endings whose vowel carries meaning or is misheard without it: -ka / -ki "you" (gender),
+    the feminine plural -na (كَتَبْنَ), and a final shadda (أَحَبَّ)."""
+    lemma = _bare(lemma_bare or "")
+    if lemma_bare and _bare(word).endswith("ك") and not lemma.endswith("ك"):
+        return True
+    if lemma_bare and word.endswith("\u0652نَ") and not lemma.endswith("ن"):
         return True
     return word.rstrip(_FINAL_CASE_MARKS + "\u064b").endswith("\u0651")
 
 
-_FINAL_CASE_MARKS = "\u064c\u064d\u064e\u064f\u0650"
+def _spoken_word(word: str, lemma_bare: str | None) -> str:
+    """One content word without its case ending, as said mid-sentence in spontaneous speech."""
+    base = word.rstrip(_FINAL_CASE_MARKS + "\u064b\u0652")
+    if base.endswith("ة"):
+        # ة with a plain vowel is X of Y (no al-, no tanwīn): -at (سَيَّارَةْ أَخِي, which the voice reads
+        # sayyārat). With tanwīn it is indefinite: -a(h), -an included (هَدِيَّةً → هَدِيَّهْ).
+        tanwin = any(m in word[len(base):] for m in "\u064c\u064d\u064b")
+        return base[:-1] + ("ه" if tanwin else "ة") + "\u0652"
+    if "\u064b" in word[-3:] and word.rstrip("\u064b").endswith("ى"):
+        return word.replace("\u064b", "\u064e")  # مَقْهًى → maqhā
+    if _drop_case(word, lemma_bare) == word:
+        return word
+    return arabic_voice.pausal(word)
 
 
 def spoken_text(item: ListeningItem) -> str:
@@ -214,16 +232,16 @@ def spoken_text(item: ListeningItem) -> str:
     for position, token in enumerate(tokens):
         if re.search("[\u0621-\u064a]", token):
             info = words[index] if index < len(words) else {}
-            word, tail = arabic_voice.split_tail(token)
-            following = tokens[position + 1] if position + 1 < len(tokens) else ""
+            head, rest = arabic_voice.split_head(token)
+            word, tail = arabic_voice.split_tail(rest)
+            following = arabic_voice.split_head(tokens[position + 1])[1] if position + 1 < len(tokens) else ""
             if (
                 info.get("status") in ("firm", "known")
                 and not (arabic_voice.has_article(word) or word.startswith("لِل"))
-                and not following.startswith("ال")
+                and not (following.startswith("ال") and arabic_voice.has_article(following))
                 and not _keeps_vowel(word, info.get("lemma_bare"))
-                and _drop_case(word, info.get("lemma_bare")) != word
             ):
-                token = arabic_voice.pausal(word) + tail
+                token = head + _spoken_word(word, info.get("lemma_bare")) + tail
             index += 1
         out.append(token)
     return " ".join(out)

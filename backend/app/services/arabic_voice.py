@@ -26,10 +26,13 @@ TANWIN_AN = "ً"
 SUKUN = "ْ"
 SHADDA = "ّ"
 HAMZA = set("ءأإؤئ")
-PAUSE_MARKS = "،؛.؟!:,;?"
-_TAIL = re.compile("[^ء-ْٰ]+$")
-# al- with its alif, alone or after وَ فَ بِ كَ (لِلْ has no alif and behaves like any word)
-_AL = re.compile("^(?:ال|[وفبك][\u064e\u0650]?ال)")
+PAUSE_MARKS = "،؛.؟!:,;?…–—"
+ARABIC = re.compile("[\u0621-\u064a]")
+_TAIL = re.compile("[^\u0621-\u0652\u0670\u0671\u067e\u0686\u06a4\u06af]+$")
+_HEAD = re.compile("^[^\u0621-\u0652\u0670\u0671\u067e\u0686\u06a4\u06af]+")
+# The article with its alif, alone or after وَ / فَ and بِ / كَ: ال + sukun, a doubled sun letter,
+# a helping kasra (الِاجْتِمَاع), or a lām written without a mark (المَشْرُوع). وَالِدٌ is not one. لِلْ has no alif and behaves like any word.
+_AL = re.compile("^(?:[وف]\u064e)?(?:[بك][\u064e\u0650])?ال(?:\u0652|\u0650ا|[\u0621-\u064a][\u064e\u064f\u0650]?\u0651|[\u0621-\u064a])")
 
 
 def split_tail(token: str) -> tuple[str, str]:
@@ -38,8 +41,15 @@ def split_tail(token: str) -> tuple[str, str]:
     return (token[: match.start()], match.group(0)) if match else (token, "")
 
 
+def split_head(token: str) -> tuple[str, str]:
+    """Split leading punctuation (« " ( …) off a token."""
+    match = _HEAD.match(token)
+    return (match.group(0), token[match.end():]) if match else ("", token)
+
+
 def has_article(word: str) -> bool:
-    return bool(_AL.match(word))
+    """al- written with its alif, the case where a sukun makes the voice add a glottal stop."""
+    return bool(_AL.match(split_head(word)[1]))
 
 
 def _strip_final(word: str) -> str:
@@ -49,10 +59,14 @@ def _strip_final(word: str) -> str:
 
 
 def pausal(word: str) -> str:
-    """One word as said before a pause (no trailing punctuation)."""
+    """One word as said before a pause (no surrounding punctuation)."""
     base = word.rstrip(SHADDA + FINAL_VOWELS + TANWIN_AN + SUKUN)
     if not base or base[-1] in HAMZA:
-        return word
+        return word  # the voice says these pausally as written; a sukun on ئ was read -ih
+    if base.endswith("\u064bى") or base.endswith("ى\u064b"):
+        return base.replace("\u064b", "\u064e")  # مَقْهًى: read maqhan unless written مَقْهَى
+    if word in ("هُوَ", "هِيَ") or base[-1] in "وي" and (len(base) < 2 or base[-2] not in "\u064f\u0650"):
+        return word  # consonantal و/ي (حُلْوٌ, هُوَ): with a sukun حُلْوْ was read ḥulū
     shadda = SHADDA in word[len(base):]
     if base.endswith("ة"):
         return base[:-1] + "ه" + SUKUN
@@ -73,7 +87,11 @@ def fix_tanwin(text: str) -> str:
 
 
 def at_pause(index: int, tokens: list[str], tail: str) -> bool:
-    return index == len(tokens) - 1 or any(mark in tail for mark in PAUSE_MARKS)
+    """Last word, a pause mark after the word, or a following token that is only punctuation."""
+    if index == len(tokens) - 1 or any(mark in tail for mark in PAUSE_MARKS):
+        return True
+    following = tokens[index + 1]
+    return not ARABIC.search(following) and (any(m in following for m in PAUSE_MARKS) or index + 1 == len(tokens) - 1)
 
 
 def for_voice(text: str) -> str:
@@ -81,8 +99,9 @@ def for_voice(text: str) -> str:
     tokens = text.split()
     out = []
     for i, token in enumerate(tokens):
-        word, tail = split_tail(token)
+        head, rest = split_head(token)
+        word, tail = split_tail(rest)
         if word and at_pause(i, tokens, tail):
             word = pausal(word)
-        out.append(word + tail)
+        out.append(head + word + tail)
     return fix_tanwin(" ".join(out))

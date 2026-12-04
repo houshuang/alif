@@ -84,6 +84,18 @@ def test_spoken_style_keeps_verb_person_and_gender_endings():
     assert ladder.speech_text(item, "spoken") == "ذَهَبْتُ إِلَى بَيْتْ زَمِيلَتِكِ أَحَبَّ صَدِيقاً"
 
 
+def test_spoken_style_ta_marbuta_and_reviewed_edge_cases():
+    words = [_w("هَذِهِ", None, None, "function"), _w("سَيَّارَةُ", 1, "سيارة"), _w("أَخِي", 2, "أخ"),
+             _w("نَسِيتُ", 3, "نسي"), _w("هَدِيَّةً", 4, "هدية"), _w("مُتَأَكِّدَاتٌ", 5, "متأكد"),
+             _w("مَقْهًى", 6, "مقهى"), _w("وَالِدٌ", 7, "والد"), _w("كَتَبْنَ", 8, "كتب"), _w("كَبِيرٌ", 9, "كبير")]
+    text = "هَذِهِ سَيَّارَةُ أَخِي نَسِيتُ هَدِيَّةً مُتَأَكِّدَاتٌ مَقْهًى وَالِدٌ كَتَبْنَ كَبِيرٌ"
+    item = ListeningItem(id=9, arabic_text=text, english_text="", words_json=words, features_json={})
+    # X-of-Y ة stays -at (ةْ), indefinite ة is -a(h), -tu "I" keeps its vowel, -āt plurals drop,
+    # tanwīn on ى becomes -ā, وَالِد is not وَ + al-, the feminine plural -na stays.
+    assert ladder.speech_text(item, "spoken") == \
+        "هَذِهِ سَيَّارَةْ أَخِي نَسِيتُ هَدِيَّهْ مُتَأَكِّدَاتْ مَقْهَى وَالِدْ كَتَبْنَ كَبِيرْ"
+
+
 def test_difficulty_rises_with_length_weak_words_and_rate_and_falls_with_repetition():
     base = {"n_syllables": 10, "n_weak": 0, "n_new": 0, "times_heard": 0, "rate": -30}
     d = ladder.difficulty(base)

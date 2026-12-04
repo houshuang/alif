@@ -45,5 +45,28 @@ heard as bijānib ʾal-bāb, which no spelling fixed). In `current` about 66 wer
 - So the no-endings style keeps the ending on al- words and on the word before al-: the voice
   cannot drop them without breaking the junction, and fluent speakers link into al- anyway.
 
+## Validation (same day)
+
+The rules were tuned on `items.json`, so they were checked on 60 other live sentences
+(`holdout.json`) and with a second judge, gemini-4-argon (`harness.py ... --items holdout.json
+--model gemini-4-argon`). `old` is the text before PR #404.
+
+| Text | holdout, neon | holdout, argon |
+|---|---|---|
+| `old` | 88 | 88 |
+| new (after review fixes) | 15 | 14 |
+
+Hear first plays reading-review sentences through the same voice; 60 of those (`reading.json`,
+full style only) went from 57/60 flagged by both judges to 22–24 (neon) and 16 (argon). What is
+left there: glottal stops on waṣl verbs and verbal nouns mid-sentence (اخْتَارَ, اجْتِمَاعاً), a few
+single garbled words (عَمّ as ʿām), and natural pauses.
+
+Claude Fable reviewed the rules and code. Fixed from that review: ة in X of Y now -at (ةْ,
+سَيَّارَةُ أَخِي), not -ah; -āt plurals no longer kept as if they were verb endings; -tu after ī
+(نَسِيتُ) and the feminine plural -na keep their vowel; ًى → َى (مَقْهًى was read maqhan); consonantal
+و/ي and هُوَ/هِيَ left as written (حُلْوْ was read ḥulū); وَالِدٌ no longer taken for وَ + al-; leading
+punctuation and detached pause marks handled. Not changed, because the voice says these pausally
+whatever the spelling (`t6.txt`): a sentence-final -tu or -ki (ذَهَبْتُ. → dhahabt, عَلَيْكِ. → ʿalayk).
+
 The `spoken` style is therefore "no endings except on definite words and before al-", not every
 ending dropped. Re-run this harness after changing the voice or the rules.

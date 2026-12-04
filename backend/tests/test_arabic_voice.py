@@ -27,3 +27,20 @@ def test_ta_marbuta_shadda_hamza_and_long_vowels():
 def test_pause_inside_sentence_and_tanwin_after_alif():
     assert for_voice("نَعَمْ، أَنَا مَشْغُولٌ جِدًّا") == "نَعَمْ، أَنَا مَشْغُولٌ جِدّاً"
     assert for_voice("قَالَ الرَّجُلُ، ثُمَّ خَرَجَ.") == "قَالَ الرَّجُل، ثُمَّ خَرَجْ."
+
+
+def test_article_detection():
+    from app.services.arabic_voice import has_article
+    for word in ("الْبَيْتُ", "الشَّمْسُ", "وَالْبَيْتِ", "بِالسَّيَّارَةِ", "فَالطَّالِبُ", "الِاجْتِمَاعُ", "«الْبَيْتِ", "المَشْرُوعُ", "العَمُّ"):
+        assert has_article(word), word
+    for word in ("وَالِدٌ", "لِلْبَيْتِ", "أَلَمٌ"):
+        assert not has_article(word), word
+
+
+def test_reviewed_pausal_cases():
+    assert pausal("مَقْهًى") == "مَقْهَى"          # read maqhan otherwise
+    assert pausal("حُلْوٌ") == "حُلْوٌ"            # حُلْوْ was read ḥulū
+    assert pausal("هُوَ") == "هُوَ"
+    assert pausal("يَمْشِي") == "يَمْشِي"
+    assert for_voice("«قَالَ الْوَلَدُ»") == "«قَالَ الْوَلَد»"
+    assert for_voice("خَرَجَ مِنَ الْبَيْتِ … ثُمَّ عَادَ .") == "خَرَجَ مِنَ الْبَيْت … ثُمَّ عَادْ ."
