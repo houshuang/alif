@@ -10,11 +10,11 @@ from ..services.tts import (
     DEFAULT_VOICE_ID as TTS_DEFAULT_VOICE_ID,
     TTSDisabled,
     TTSError,
-    FREE_VOICE,
     TTSKeyMissing,
     audio_generation_enabled,
     cache_key_for,
     elevenlabs_key_configured,
+    free_cache_key,
     free_generate_and_cache,
     filter_arabic_compatible_voices,
     generate_and_cache,
@@ -109,7 +109,7 @@ async def speak(text: str):
     use_paid = cached is not None or (audio_generation_enabled() and elevenlabs_key_configured())
     voice = "elevenlabs" if use_paid else "edge"
     if not use_paid:
-        cached = get_cached_path(cache_key_for(text, f"edge:{FREE_VOICE}"))
+        cached = get_cached_path(free_cache_key(text))
 
     t0 = time.monotonic()
     try:

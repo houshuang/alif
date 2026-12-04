@@ -209,12 +209,19 @@ async def generate_and_cache(
 # Microsoft Edge "Read aloud" neural voice: free, no key. It is an unofficial use of
 # that service, so it may stop working; callers treat a failure as "no audio".
 FREE_VOICE = "ar-SA-HamedNeural"
+# The default rate was too fast for review (learner, 2026-12-04). At -35% a round-trip
+# check (research/voice-comparison-2026-12-04) found consonants crisp and endings kept.
+FREE_RATE = "-35%"
+
+
+def free_cache_key(text: str, voice: str = FREE_VOICE) -> str:
+    return cache_key_for(text, f"edge:{voice}:{FREE_RATE}")
 
 
 async def _edge_synthesize(text: str, voice: str) -> bytes:
     import edge_tts
     chunks = []
-    async for chunk in edge_tts.Communicate(text, voice).stream():
+    async for chunk in edge_tts.Communicate(text, voice, rate=FREE_RATE).stream():
         if chunk["type"] == "audio":
             chunks.append(chunk["data"])
     if not chunks:
@@ -225,7 +232,7 @@ async def _edge_synthesize(text: str, voice: str) -> bytes:
 async def free_generate_and_cache(text: str, voice: str = FREE_VOICE) -> Path:
     """Speech from the free Edge voice, cached by text like ElevenLabs audio. Not gated by ALIF_AUDIO_ENABLED."""
     _ensure_audio_dir()
-    key = cache_key_for(text, f"edge:{voice}")
+    key = free_cache_key(text, voice)
     cached = get_cached_path(key)
     if cached:
         return cached

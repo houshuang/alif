@@ -72,7 +72,7 @@ marks these presentations for later analysis. A card answered, or turned to its 
 with Show Translation, while the Arabic is still hidden also carries `audio_only`: with the
 rating, that records "understood from audio alone". `scripts/hear_first_report.py` counts both
 by day and compares comprehension with ordinary reading cards. Audio comes from `/api/tts/speak`, which uses
-the free Edge voice while ElevenLabs is off. Turning it on mid-card hides and plays the
+the free Edge voice (at -35% speed since 2026-12-04; the default rate was too fast) while ElevenLabs is off. Turning it on mid-card hides and plays the
 current card if it is still on its front side.
 
 ### Clean sentence reading timing
