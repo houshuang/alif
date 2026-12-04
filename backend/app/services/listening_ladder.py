@@ -22,6 +22,14 @@ FEATURE_VERSION = 1
 RATES = (-30, -20, -10, 0)
 TARGET_P = 0.8
 TARGET_OFFSET = math.log(TARGET_P / (1 - TARGET_P))
+# Each group of five cards: three at the target, one easier check and one harder stretch,
+# so reviews cover the whole success curve and the target itself can be tested
+# (learner request, 2026-12-04). Cards keep this order instead of easiest first.
+SLOT_TARGETS = (0.8, 0.92, 0.8, 0.6, 0.8)
+
+
+def _offset(p: float) -> float:
+    return math.log(p / (1 - p))
 INITIAL_THETA = 1.0
 RECENT_DAYS = 2
 WEAK_DAYS = 60.0
@@ -201,7 +209,7 @@ def _naive_utcnow() -> datetime:
 
 
 def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, now: datetime | None = None) -> dict:
-    """The item × rate pairs nearest the 80% target for the current level."""
+    """Item × rate pairs for the current level, one per slot target in SLOT_TARGETS."""
     now = now or _naive_utcnow()
     state = db.get(ListeningState, 1)
     theta = state.theta if state else INITIAL_THETA
@@ -214,19 +222,33 @@ def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, n
     fresh = [i for i in items if not i.last_heard_at or i.last_heard_at < cutoff]
     pool = fresh if len(fresh) >= limit else sorted(items, key=lambda i: i.last_heard_at or datetime.min)
     stabilities = stability_map(db, {lid for i in pool for lid in content_lemma_ids(i)})
-    scored = []
-    for item in pool:
-        best = None
-        for rate in RATES:
-            features = live_features(item, stabilities, rate)
-            d = difficulty(features)
-            cost = abs(d - target) + 0.05 * (rate - RATES[0]) / 10
-            if best is None or cost < best[0]:
-                best = (cost, rate, d)
-        scored.append((best[0], item, best[1], best[2]))
-    scored.sort(key=lambda row: row[0])
-    chosen = sorted(scored[:limit], key=lambda row: row[3])
-    near = sum(1 for cost, item, _, _ in scored if cost < 0.75 and item in fresh)
+    options = {
+        item.id: (item, [(rate, difficulty(live_features(item, stabilities, rate))) for rate in RATES])
+        for item in pool
+    }
+
+    def best_for(item_rates, target_d):
+        # The slower rate wins near-ties: length grows before speed.
+        return min(
+            ((abs(d - target_d) + 0.05 * (rate - RATES[0]) / 10, rate, d) for rate, d in item_rates),
+            key=lambda row: row[0],
+        )
+
+    chosen = []
+    used: set[int] = set()
+    for slot in range(min(limit, len(options))):
+        slot_d = theta - _offset(SLOT_TARGETS[slot % len(SLOT_TARGETS)])
+        candidates = []
+        for item_id, (_, rates) in options.items():
+            if item_id not in used:
+                cost, rate, d = best_for(rates, slot_d)
+                candidates.append((cost, item_id, rate, d))
+        _, item_id, rate, d = min(candidates)
+        used.add(item_id)
+        chosen.append((options[item_id][0], rate, d, SLOT_TARGETS[slot % len(SLOT_TARGETS)]))
+    fresh_ids = {i.id for i in fresh}
+    near = sum(1 for item_id, (_, rates) in options.items()
+               if item_id in fresh_ids and best_for(rates, target)[0] < 0.75)
     return {
         "theta": round(theta, 3),
         "target_difficulty": round(target, 3),
@@ -240,8 +262,9 @@ def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, n
                 "rate": rate,
                 "difficulty": round(d, 3),
                 "predicted_p": round(probability(theta, d), 3),
+                "slot_target": slot_target,
             }
-            for _, item, rate, d in chosen
+            for item, rate, d, slot_target in chosen
         ],
     }
 

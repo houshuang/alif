@@ -9,6 +9,7 @@ Usage (from backend/):
   python3 scripts/generate_listening_sentences.py --count 200
   python3 scripts/generate_listening_sentences.py --if-below 40   # top up near the current level
   python3 scripts/generate_listening_sentences.py --count 20 --dry-run
+  python3 scripts/generate_listening_sentences.py --if-below 40 --if-used-days 3 --count 80   # the cron call
 """
 import argparse
 import logging
@@ -17,7 +18,7 @@ import random
 import re
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -27,7 +28,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from app.database import SessionLocal
-from app.models import Lemma, ListeningItem
+from app.models import Lemma, ListeningItem, ListeningReview
 from app.services import listening_ladder as ladder
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
@@ -63,6 +64,12 @@ SCHEMA = {
 }
 
 
+def used_recently(db, days: float, now: datetime | None = None) -> bool:
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    since = now - timedelta(days=days)
+    return db.query(ListeningReview.id).filter(ListeningReview.reviewed_at >= since).first() is not None
+
+
 def length_plan(count: int, weights: dict[int, float], rng: random.Random) -> list[int]:
     lengths = list(weights)
     return sorted(rng.choices(lengths, weights=[weights[n] for n in lengths], k=count))
@@ -73,7 +80,10 @@ def lengths_near_level(db, count: int, rng: random.Random) -> list[int]:
     cards = ladder.select_cards(db, limit=10)["cards"]
     current = sorted(len(c["words"]) for c in cards) or [4]
     middle = current[len(current) // 2]
-    weights = {max(3, middle + step): w for step, w in ((-1, 0.15), (0, 0.3), (1, 0.25), (2, 0.2), (3, 0.1))}
+    # Wide enough for the easier checks and harder stretches in each group of cards.
+    weights: dict[int, float] = {}
+    for step, w in ((-2, 0.08), (-1, 0.14), (0, 0.24), (1, 0.22), (2, 0.16), (3, 0.1), (4, 0.06)):
+        weights[max(3, middle + step)] = weights.get(max(3, middle + step), 0) + w
     return length_plan(count, weights, rng)
 
 
@@ -201,12 +211,17 @@ def main() -> None:
     ap.add_argument("--count", type=int, default=60)
     ap.add_argument("--if-below", type=int, default=None,
                     help="only write when fewer unheard items than this sit near the current level")
+    ap.add_argument("--if-used-days", type=float, default=None,
+                    help="only write when the learner answered a ladder card within this many days")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--seed", type=int, default=None)
     args = ap.parse_args()
     rng = random.Random(args.seed)
     db = SessionLocal()
     try:
+        if args.if_used_days is not None and not used_recently(db, args.if_used_days):
+            logger.info("not used in the last %g days: nothing written", args.if_used_days)
+            return
         has_items = db.query(ListeningItem).count() > 0
         if args.if_below is not None and has_items:
             near = ladder.select_cards(db, limit=1)["supply_near_level"]

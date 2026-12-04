@@ -13,6 +13,7 @@
 #   3. refill the due-coverage deficit (R4, 2026-06-16)
 #   4. maintain a selectable supply of embedded short stories
 #   5. write word-panel cards for the next words (enrich_word_cards.py)
+#   6. top up Easy Listening sentences, only while the learner uses it
 #
 # The material_jobs queue (plan/work) was retired 2026-06-16: it never drained
 # (a rescue-word flood starved everything else — ~3 jobs done/week against ~70
@@ -52,6 +53,7 @@ SHORT_STORY_CRON_BUDGET="${ALIF_SHORT_STORY_CRON_BUDGET:-1}"
 SHORT_STORY_MIN_SELECTABLE="${ALIF_SHORT_STORY_MIN_SELECTABLE:-6}"
 WORD_CARD_TIMEOUT_SECONDS="${ALIF_WORD_CARD_TIMEOUT_SECONDS:-3600}"
 WORD_CARD_LIMIT="${ALIF_WORD_CARD_LIMIT:-120}"
+LISTENING_TIMEOUT_SECONDS="${ALIF_LISTENING_TIMEOUT_SECONDS:-1200}"
 
 # Intro supply chain — keep on by default in the cron context. The values are
 # still overridable from the environment (systemd Environment= or shell export
@@ -104,6 +106,11 @@ run_phase "maintain_short_story_supply.py" \
 # words first; 120 words per run (8 per model call) fills the active vocabulary in about a week.
 run_phase "enrich_word_cards.py" timeout "$WORD_CARD_TIMEOUT_SECONDS" \
   "$VENV" scripts/enrich_word_cards.py --limit "$WORD_CARD_LIMIT"
+
+# Easy Listening: writes only when a ladder card was answered in the last 3 days and fewer
+# than 40 unheard sentences sit near the learner's level (learner decision, 2026-12-04).
+run_phase "generate_listening_sentences.py" timeout "$LISTENING_TIMEOUT_SECONDS" \
+  "$VENV" scripts/generate_listening_sentences.py --if-used-days 3 --if-below 40 --count 80
 
 echo "[$TIMESTAMP] Material cron done" >> "$LOG"
 echo "---" >> "$LOG"
