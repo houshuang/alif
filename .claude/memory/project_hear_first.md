@@ -13,6 +13,7 @@ Hear first went live on 2026-12-04 (PRs #392, #393; OTA update group 8c6e79da). 
 **Why:** the north-star is known words; listening exposure is meant to strengthen recognition of words he already reads, and sound distinctions (أُ/أَ, emphatics).
 
 **How to apply:**
+- `audio_only` (2026-12-04, PR #394) marks a card answered or turned to its translation while the Arabic was hidden; with `comprehension='understood'` it means understood from audio alone. Readout: `backend/scripts/hear_first_report.py --since 2026-12-04` on the server.
 - Hear-first presentations are tagged by the reading-timing exclusion `audio_first` in `SentenceReviewLog.reading_timing_json`. A readout (after a few hundred cards) compares red/yellow word rates on and off; there is no scheduling effect.
 - `/api/tts/speak` serves the free Edge voice while ElevenLabs is off (`tts_request` logs carry `voice`). This also gave Listening Mode audio again.
 - Voice quality check: `research/edge-voice-quality-2026-12-04/README.md` (98% in-word vowels, case endings dropped at commas).
