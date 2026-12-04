@@ -190,9 +190,9 @@ export default function MoreScreen() {
         onPress={() => router.push("/languages")}
       />
       <NavRow
-        icon="ear-outline"
-        label="Easy Listening"
-        onPress={() => router.push("/ladder")}
+        icon="chatbubble-ellipses-outline"
+        label="Dialect Lines"
+        onPress={() => router.push("/dialect")}
       />
       <NavRow
         icon="headset-outline"

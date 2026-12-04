@@ -163,9 +163,6 @@ export default function LadderScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back">
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
-        </Pressable>
         <Text style={styles.title}>Easy Listening</Text>
         {today != null && <Text style={styles.pill}>{today} today</Text>}
         {byEar != null && <Text style={styles.pill}>{Math.round(byEar * 100)}% by ear</Text>}
@@ -202,6 +199,12 @@ export default function LadderScreen() {
                 {!showEnglish && (
                   <Pressable onPress={() => setShowEnglish(true)} hitSlop={8}>
                     <Text style={styles.revealLink}>Show translation</Text>
+                  </Pressable>
+                )}
+                {showArabic && (
+                  <Pressable onPress={() => answer("too_hard")} hitSlop={8}
+                    accessibilityHint="Not understood even when reading. The sentence will not come back.">
+                    <Text style={styles.tooHardLink}>Too hard even to read</Text>
                   </Pressable>
                 )}
               </View>
@@ -296,8 +299,9 @@ const styles = StyleSheet.create({
   },
   missedWord: { color: colors.missed, textDecorationLine: "underline", textDecorationColor: colors.missed },
   english: { fontSize: 20, color: colors.text, fontWeight: "600", textAlign: "center" },
-  revealLinks: { flexDirection: "row", gap: 24 },
+  revealLinks: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 24 },
   revealLink: { color: colors.accent, fontSize: 15 },
+  tooHardLink: { color: colors.textSecondary, fontSize: 15 },
   wordDock: { maxHeight: "40%", borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 12, paddingTop: 4 },
   wordDockScroll: { flexGrow: 0 },
   restore: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, justifyContent: "center" },

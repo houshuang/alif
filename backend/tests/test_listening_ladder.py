@@ -124,6 +124,18 @@ def test_review_moves_level_toward_the_outcome_and_is_idempotent(db_session):
     assert db_session.get(ListeningItem, item.id).times_heard == 2
 
 
+def test_too_hard_retires_the_sentence_and_leaves_the_level(db_session):
+    item = _item(db_session, "كَتَبَ", [_w("كَتَبَ")])
+    other = _item(db_session, "قَالَ", [_w("قَالَ")])
+    db_session.commit()
+    out = ladder.record_review(db_session, item_id=item.id, outcome="too_hard", rate=-30, now=NOW)
+    assert out["theta"] == ladder.INITIAL_THETA
+    assert db_session.get(ListeningItem, item.id).retired_at == NOW
+    assert db_session.query(ListeningReview).one().outcome == "too_hard"
+    ids = [c["item_id"] for c in ladder.select_cards(db_session, limit=5, now=NOW)["cards"]]
+    assert ids == [other.id]
+
+
 def test_review_never_touches_word_knowledge(db_session):
     _lemma(db_session, 1, "كتب", "كتب")
     _known(db_session, 1, 120)

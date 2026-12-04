@@ -249,17 +249,17 @@ function LayoutInner({ online }: { online: boolean }) {
           name="listening"
           options={{ href: null, title: "Listening", headerShown: false }}
         />
-        <Tabs.Screen name="ladder" options={{ href: null, title: "Easy Listening", headerShown: false }} />
         <Tabs.Screen
-          name="dialect"
+          name="ladder"
           options={{
-            href: arHref("dialect"),
-            title: "Dialect",
+            href: arHref("ladder"),
+            title: "Easy Listening",
             headerShown: false,
-            tabBarLabel: "Dialect",
+            tabBarLabel: "Listen",
             tabBarIcon: ({ color, size }) => <Ionicons name="ear-outline" size={size} color={color} />,
           }}
         />
+        <Tabs.Screen name="dialect" options={{ href: null, title: "Dialect", headerShown: false }} />
         <Tabs.Screen
           name="podcast"
           options={{

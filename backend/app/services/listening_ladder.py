@@ -42,7 +42,10 @@ DIFFICULTY_WEIGHTS = {
     "rate_steps": 0.40,  # per 10 percentage points faster than the slowest rate
 }
 
-OUTCOME_SCORES = {"ear": 1.0, "ear_checked": 1.0, "partial": 0.5, "text": 0.0, "none": 0.0}
+OUTCOME_SCORES = {"ear": 1.0, "ear_checked": 1.0, "partial": 0.5, "text": 0.0, "none": 0.0, "too_hard": 0.0}
+# Not understood even when reading: a fault of the sentence, not of listening. It leaves the
+# level unchanged and retires the item (learner decision, 2026-12-04).
+NOT_A_LISTENING_OUTCOME = {"too_hard"}
 
 _SHORT_VOWELS = re.compile("[ً-ِٰ]")
 _DIACRITICS = re.compile("[ً-ٰٟـ]")
@@ -273,8 +276,11 @@ def record_review(
     p = probability(state.theta, d)
     score = OUTCOME_SCORES[outcome]
     theta_before = state.theta
-    state.theta = theta_before + step_size(state.reviews) * (score - p)
-    state.reviews += 1
+    if outcome in NOT_A_LISTENING_OUTCOME:
+        item.retired_at = now
+    else:
+        state.theta = theta_before + step_size(state.reviews) * (score - p)
+        state.reviews += 1
     state.updated_at = now
     item.times_heard = (item.times_heard or 0) + 1
     item.last_heard_at = now
