@@ -478,7 +478,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   const tappedCacheRef = useRef<Map<number, TappedEntry>>(new Map());
   const [audioPlayCount, setAudioPlayCount] = useState(0);
   const [hearFirst, setHearFirst] = useState(false);
-  // True while a hear-first card plays its sentence before the Arabic is shown.
+  // True while a hear-first card hides its Arabic, until the learner taps Reveal.
   const [audioGate, setAudioGate] = useState(false);
   const [lookupCount, setLookupCount] = useState(0);
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -952,7 +952,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     }
   }
 
-  async function playTtsAudio(slow = false, onEnd?: () => void) {
+  async function playTtsAudio(slow = false) {
     setAudioPlaying(true);
     setAudioPlayCount(prev => prev + 1);
     const gen = ++soundGenRef.current;
@@ -967,7 +967,6 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
 
     if (!audioUri) {
       setAudioPlaying(false);
-      onEnd?.();
       return;
     }
 
@@ -986,13 +985,11 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       sound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
           setAudioPlaying(false);
-          onEnd?.();
         }
       });
       await sound.playAsync();
     } catch {
       setAudioPlaying(false);
-      onEnd?.();
     }
   }
 
@@ -2226,8 +2223,8 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
 
   useEffect(() => { void loadHearFirst().then(setHearFirst); }, []);
 
-  // Hear first: a newly shown reading card plays its sentence, and the Arabic appears
-  // when the audio ends or fails (or on a tap). The safety timer covers a stalled load.
+  // Hear first: a newly shown reading card plays its sentence with the Arabic hidden;
+  // the learner replays as often as wanted and taps Reveal when ready.
   const hearFirstCardKey = hearFirst && readingSentenceVisible && sentenceSession
     ? `${sentenceSession.session_id}:${cardIndex}` : null;
   const hearFirstPlayedRef = useRef<string | null>(null);
@@ -2235,13 +2232,9 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     if (!hearFirstCardKey) { setAudioGate(false); return; }
     if (cardState !== "front" || hearFirstPlayedRef.current === hearFirstCardKey) return;
     hearFirstPlayedRef.current = hearFirstCardKey;
-    let open = true;
-    const reveal = () => { if (open) { open = false; setAudioGate(false); } };
     setAudioGate(true);
     readingTimingRef.current?.audioFirst();
-    void playTtsAudio(false, reveal);
-    const safety = setTimeout(reveal, 15000);
-    return () => { open = false; clearTimeout(safety); };
+    void playTtsAudio();
   }, [hearFirstCardKey, cardState]);
   // Revealing the answer lets the sentence finish; a new card or switching off stops it.
   useEffect(() => () => { void cleanupSound(); }, [hearFirstCardKey]);
@@ -3863,7 +3856,8 @@ function SentenceReadingCard({
 
   return (
     <>
-      {!pairedReveal && <Text style={[styles.sentenceArabic, showAnswer && styles.readingArabicRevealed, { fontFamily: currentFont.font }, arabicHidden && { opacity: 0 }]}>
+      {!pairedReveal && <View style={arabicHidden ? styles.hearFirstHidden : undefined}>
+      <Text style={[styles.sentenceArabic, showAnswer && styles.readingArabicRevealed, { fontFamily: currentFont.font }, arabicHidden && { opacity: 0 }]}>
         {item.words.map((word, i) => {
           const isMissed = missedIndices.has(i);
           const isConfused = confusedIndices.has(i);
@@ -3879,7 +3873,7 @@ function SentenceReadingCard({
             <Text key={`t-${i}`}>
               {i > 0 ? (breaks.before.has(i) ? "\n" : " ") : null}
               <Text
-                onPress={() => arabicHidden ? onRevealArabic() : onWordTap(i, word.lemma_id ?? null)}
+                onPress={() => onWordTap(i, word.lemma_id ?? null)}
                 style={wordStyle}
               >
                 {showDiacritics ? word.surface_form : stripDiacritics(word.surface_form)}
@@ -3888,7 +3882,22 @@ function SentenceReadingCard({
             </Text>
           );
         })}
-      </Text>}
+      </Text>
+      {arabicHidden && (
+        <View style={styles.hearFirstActions}>
+          <Pressable onPress={onReplay} onLongPress={onReplaySlow} style={styles.hearFirstButton}
+            accessibilityRole="button" accessibilityLabel="Play the sentence again" accessibilityHint="Hold to play it slowly.">
+            <Ionicons name={audioPlaying ? "volume-high" : "play"} size={18} color={colors.textSecondary} />
+            <Text style={styles.hearFirstButtonText}>Replay</Text>
+          </Pressable>
+          <Pressable onPress={onRevealArabic} style={styles.hearFirstButton}
+            accessibilityRole="button" accessibilityLabel="Show the Arabic">
+            <Ionicons name="eye-outline" size={18} color={colors.textSecondary} />
+            <Text style={styles.hearFirstButtonText}>Reveal</Text>
+          </Pressable>
+        </View>
+      )}
+      </View>}
 
       <View style={[styles.cardToggles, { marginTop: 0, marginBottom: 0, height: 22, alignItems: "center" }]}>
         <Pressable onPress={onIgnoreTiming} style={[styles.timingControl, { height: 22 }]} hitSlop={11}
@@ -3898,7 +3907,7 @@ function SentenceReadingCard({
           <Ionicons name={timingIgnored ? "time-outline" : "timer-outline"} size={14}
             color={colors.textSecondary} style={{ opacity: timingIgnored ? 0.3 : 0.65 }} />
         </Pressable>
-        {hearFirst && (
+        {hearFirst && !arabicHidden && (
           <Pressable onPress={onReplay} onLongPress={onReplaySlow} style={[styles.timingControl, { height: 22 }]} hitSlop={11}
             accessibilityRole="button" accessibilityLabel="Play the sentence again" accessibilityHint="Hold to play it slowly.">
             <Ionicons name="play-outline" size={14} color={colors.textSecondary}
@@ -5190,6 +5199,25 @@ const styles = StyleSheet.create({
     textAlign: "center",
     includeFontPadding: true,
   },
+  hearFirstHidden: { minHeight: 96, justifyContent: "center" },
+  hearFirstActions: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 16,
+  },
+  hearFirstButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  hearFirstButtonText: { color: colors.textSecondary, fontSize: 15 },
   cardToggles: {
     flexDirection: "row" as const,
     justifyContent: "flex-end" as const,
