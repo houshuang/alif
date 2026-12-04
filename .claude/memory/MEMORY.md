@@ -82,7 +82,7 @@ Index of durable memories — one line per file in this directory, grouped by in
 - [Lemma decomposition audit](project_lemma_decomposition_audit.md) — 🟡 Phase 1 + Phase 2 steps 1–4c + 6 done; steps 7 (re-gloss ت.ر.ك #305) + 8 (Quran spot-check) OPEN.
 - [Polyglot Latin live](project_polyglot_latin_live.md) — shipped 2026-05-25 (PR #140); LatinCy + LLPSI/Roma Aeterna seed + Eutropius reader.
 - [Polyglot Latin picker exhaustion](project_polyglot_latin_picker_exhaustion.md) — diagnosed 2026-05-26; open levers (Coverage Reader / warm-on-intake / raise per-pass target). Revisit when more Latin lemmas due.
-- [Bookify Arabic](project_bookify_arabic.md) — reading-aid PDF tool; Kalila dove chapter shipped; `introduce` subcommand imports top-N to Alif.
+- [Bookify Arabic](project_bookify_arabic.md) — reading-aid PDF tool; Kalila dove chapter shipped; hand-binding rebuild needs unmerged branch `sh/bookify-regloss-wip` (keep it).
 - [Spanish Pilot](project_spanish_pilot.md) — standalone Norwegian-Spanish UX prototype; separate SQLite/systemd/port 3100; NO English in UI.
 - [Hindawi corpus import](project_corpus_import.md) — 10,781 sentences from 166 children's books; sentence-only; on-demand translation via cron step A2.
 - [Bookifier ↔ discover glossary](project_bookifier_discover_glossary.md) — Bookifier uses /api/discover as a glossary service (include_oov + selection=distinctive); dialect/vulgar words addable with register/dialect persisted. PRs #199/#200. Bulk adds: add-batch = straight-to-Box-1 route; bare-form homograph trap fixed by sense gate PR #219 (2026-07-21) — always send gloss+pos, check sense_rerouted_from.

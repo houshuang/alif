@@ -80,3 +80,6 @@ python3 scripts/bookify_arabic.py --db-path data/alif.prod.db render \
 4. Render bilingual + glossary.
 5. Preview via `pdftoppm -png -r 200 -f 1 -l 4 <pdf> /tmp/claude/preview` before calling it done.
 6. Introduce top-N to prod (always with backup + dry-run first + activity log).
+
+## Hand-binding rebuild needs the unmerged branch (2026-12-04)
+The Kalila hand-binding edition (`~/src/bookifier/kalila-binding/`) was rendered with code that lives only on branch `sh/bookify-regloss-wip` (CAMeL-first glossing, `regloss`, `--footnotes-per-page`, `--body-font-size`, `--page-margin`, footnote integrity gate). It was kept on purpose during the 2026-12-04 branch cleanup; do not delete it while that edition may need a rebuild. Its CAMeL-first glossing conflicts with main's strict resolver rule, so do not merge it as-is. The footnote check and per-page numbering now live as a generic tool in bookifier: `~/src/bookifier/tools/weasy_footnotes.py`.
