@@ -118,6 +118,17 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-04 (8): Listening Ladder — spoken (no case endings) vs full style; repeat fix
+
+The learner noticed both connected-speech junctions and case endings he does not usually attend to,
+and asked whether real speech uses them. Spontaneous MSA (interviews, podcasts) mostly drops case
+endings; scripted news and audiobooks keep most of them; junctions occur everywhere. Cards now
+alternate between `full` and `spoken` (case endings dropped on content words) per item and hearing;
+`spoken` is a stored feature (weight 0 until refit). **Readout:** by-ear share by style at matched
+predicted difficulty. Also fixed: a sentence answered seconds earlier could be served again when the
+next fetch reached the server before the answer (the phone now excludes answered ids); Translation
+now shows the Arabic too.
+
 ## 2026-12-04 (7): Listening Ladder — difficulty variety and usage-gated supply
 
 After first use the learner asked for variety in difficulty, to find his ideal level. Cards now come

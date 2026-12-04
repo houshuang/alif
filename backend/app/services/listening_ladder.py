@@ -48,6 +48,7 @@ DIFFICULTY_WEIGHTS = {
     "n_pauses": -0.05,
     "log_times_heard": -0.35,
     "rate_steps": 0.40,  # per 10 percentage points faster than the slowest rate
+    "spoken": 0.0,  # unknown until refit: easier (fewer syllables) or harder (unfamiliar)?
 }
 
 OUTCOME_SCORES = {"ear": 1.0, "ear_checked": 1.0, "partial": 0.5, "text": 0.0, "none": 0.0, "too_hard": 0.0}
@@ -164,7 +165,50 @@ def content_lemma_ids(item: ListeningItem) -> list[int]:
     return [w["lemma_id"] for w in item.words_json if w.get("status") in ("firm", "known") and w.get("lemma_id")]
 
 
-def live_features(item: ListeningItem, stabilities: dict[int, float], rate: int) -> dict:
+# "spoken" plays content words without their final case vowel, as MSA interviews and podcasts
+# mostly do; "full" keeps every ending, as news reading and audiobooks do (learner, 2026-12-04).
+STYLES = ("full", "spoken")
+_FINAL_CASE = re.compile("[\u064c\u064d\u064e\u064f\u0650]$")
+_TRAILING_NON_ARABIC = re.compile("[^\u0600-\u06ff]+$|[\u060c\u061b\u061f\u06d4]+$")
+
+
+def _drop_case(token: str) -> str:
+    match = _TRAILING_NON_ARABIC.search(token)
+    word, tail = (token[: match.start()], match.group(0)) if match else (token, "")
+    if word.endswith(("\u064b", "\u064bا", "ا\u064b")):  # -an (أَيْضًا, كِتَابًا) is kept in speech
+        return token
+    if len(word) > 1 and word.endswith("\u0651") and _FINAL_CASE.search(word[:-1]):
+        return word[:-2] + "\u0651" + tail  # case mark written before the shadda (حَقٌّ)
+    if _FINAL_CASE.search(word):
+        word = word[:-1]
+        if not word.endswith("\u0651"):
+            word += "\u0652"
+    return word + tail
+
+
+def spoken_text(item: ListeningItem) -> str:
+    """The sentence with case endings dropped on content words; particles keep their vowels."""
+    content = [w.get("status") in ("firm", "known") for w in item.words_json]
+    out, index = [], 0
+    for token in item.arabic_text.split():
+        if re.search("[\u0621-\u064a]", token):
+            if index < len(content) and content[index]:
+                token = _drop_case(token)
+            index += 1
+        out.append(token)
+    return " ".join(out)
+
+
+def speech_text(item: ListeningItem, style: str) -> str:
+    return spoken_text(item) if style == "spoken" else item.arabic_text
+
+
+def card_style(item: ListeningItem) -> str:
+    """Alternates per item and per hearing, so each sentence is heard both ways over time."""
+    return STYLES[(item.id + (item.times_heard or 0)) % 2]
+
+
+def live_features(item: ListeningItem, stabilities: dict[int, float], rate: int, style: str = "full") -> dict:
     lemma_ids = content_lemma_ids(item)
     return {
         **item.features_json,
@@ -172,6 +216,7 @@ def live_features(item: ListeningItem, stabilities: dict[int, float], rate: int)
         "n_new": sum(1 for lid in lemma_ids if stabilities.get(lid, 0.0) < NEW_DAYS),
         "times_heard": item.times_heard or 0,
         "rate": rate,
+        "spoken": 1 if style == "spoken" else 0,
     }
 
 
@@ -183,6 +228,7 @@ def difficulty(features: dict) -> float:
             "n_syllables", "n_weak", "n_new", "n_form_changes", "n_clitics", "n_wasl", "n_sun", "n_pauses"))
         + w["log_times_heard"] * math.log1p(features.get("times_heard", 0))
         + w["rate_steps"] * (features.get("rate", RATES[0]) - RATES[0]) / 10
+        + w["spoken"] * features.get("spoken", 0)
     )
 
 
@@ -223,7 +269,7 @@ def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, n
     pool = fresh if len(fresh) >= limit else sorted(items, key=lambda i: i.last_heard_at or datetime.min)
     stabilities = stability_map(db, {lid for i in pool for lid in content_lemma_ids(i)})
     options = {
-        item.id: (item, [(rate, difficulty(live_features(item, stabilities, rate))) for rate in RATES])
+        item.id: (item, [(rate, difficulty(live_features(item, stabilities, rate, card_style(item)))) for rate in RATES])
         for item in pool
     }
 
@@ -263,6 +309,7 @@ def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, n
                 "difficulty": round(d, 3),
                 "predicted_p": round(probability(theta, d), 3),
                 "slot_target": slot_target,
+                "style": card_style(item),
             }
             for item, rate, d, slot_target in chosen
         ],
@@ -279,8 +326,11 @@ def record_review(
     missed_lemma_ids: list[int] | None = None,
     response_ms: int | None = None,
     client_review_id: str | None = None,
+    style: str = "full",
     now: datetime | None = None,
 ) -> dict:
+    if style not in STYLES:
+        raise ValueError(f"unknown style {style!r}")
     if outcome not in OUTCOME_SCORES:
         raise ValueError(f"unknown outcome {outcome!r}")
     if rate not in RATES:
@@ -294,7 +344,7 @@ def record_review(
         raise LookupError(item_id)
     now = now or _naive_utcnow()
     state = get_state(db)
-    features = live_features(item, stability_map(db, set(content_lemma_ids(item))), rate)
+    features = live_features(item, stability_map(db, set(content_lemma_ids(item))), rate, style)
     d = difficulty(features)
     p = probability(state.theta, d)
     score = OUTCOME_SCORES[outcome]
