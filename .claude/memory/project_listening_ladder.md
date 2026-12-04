@@ -13,6 +13,8 @@ Easy Listening = pure-listening lane on own sentences (`listening_items`) from w
 
 **Two styles (2026-12-04, #401/#402):** cards alternate `full` / `spoken` (case endings dropped on content words; verb person endings like -tu kept, -an kept). `spoken` feature weight 0 until refit; readout = by-ear share by style at matched difficulty. Repeats of just-answered cards fixed client-side.
 
+**Voice text (2026-12-04, PR #404):** the Edge voice said something other than the text on 89/120 sampled clips; `app/services/arabic_voice.py` respells what it gets (pausal last word, ة→هْ, shadda+sukun, bare pausal al- word, tanwīn after alif) → 25/120, mostly natural pauses. "spoken" style therefore keeps endings on al- words and before al- (voice can't drop them without a glottal stop). Joining words / dropping the alif / ٱ all tested and rejected (garbles). Re-measure any voice or rule change with `research/listening-ladder-2026-12/voice-text/harness.py` (gemini-4-neon judge, stable across runs). Hear first's free-voice sentences get the same pausal rules.
+
 **Phonology page:** https://arabic-sound-joins.pages.dev (source `research/listening-phonology-2026-12/`, Cloudflare Pages project `arabic-sound-joins`). Built from `content.py` by `build.py`; rebuild + redeploy steps in its README.
 
 **Known model floor:** with hand-set bias −1.0, even a 2-word sentence predicts only ~76% at theta 0.64, so the "easy" slot cannot reach 92% at a low level. Expect the refit (after ~300 reviews) to move the bias; don't hand-tune it from a handful of answers.
