@@ -33,33 +33,13 @@ export type LadderReview = {
   client_review_id: string;
 };
 
-/** What the learner has seen of the current card. */
-export type LadderStage = "listen" | "arabic" | "check" | "check_after_text";
+/** "Had it" after checking the Arabic or the translation still counts as understood
+ * by ear: the learner decides whether the check confirmed what they heard. */
+export type LadderChoice = "had" | "partly" | "missed";
 
-/** Reveal steps: translation straight from audio keeps "I had it" as a by-ear answer;
- * once the Arabic has been read, understanding no longer counts as by ear. */
-export function stageAfterTranslation(stage: LadderStage): LadderStage {
-  return stage === "arabic" ? "check_after_text" : "check";
-}
-
-export function answersFor(stage: LadderStage): { label: string; outcome: LadderOutcome }[] {
-  switch (stage) {
-    case "listen":
-      return [{ label: "Understood", outcome: "ear" }];
-    case "arabic":
-      return [{ label: "Got it from the text", outcome: "text" }];
-    case "check":
-      return [
-        { label: "I had it", outcome: "ear_checked" },
-        { label: "Partly", outcome: "partial" },
-        { label: "Missed it", outcome: "none" },
-      ];
-    case "check_after_text":
-      return [
-        { label: "Got it from the text", outcome: "text" },
-        { label: "Not understood", outcome: "none" },
-      ];
-  }
+export function outcomeFor(choice: LadderChoice, revealed: boolean): LadderOutcome {
+  if (choice === "had") return revealed ? "ear_checked" : "ear";
+  return choice === "partly" ? "partial" : "none";
 }
 
 /** Append fresh cards, skipping any already queued. */

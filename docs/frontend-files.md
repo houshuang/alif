@@ -101,7 +101,7 @@ learner to observe; the normal background-download flow can need two cold launch
 
 ## Easy Listening
 
-`app/ladder.tsx` (hidden tab, More → Easy Listening) is the Listening Ladder screen; pure logic (answer sets per stage, queue merge, review outbox) lives in `lib/listening-ladder.ts` (tested in `lib/__tests__/listening-ladder.test.ts`), API calls `getLadderNext` / `submitLadderReview` / `getLadderStats` in `lib/api.ts`. Plays with `expo-av`; warms the next two cards' audio with `warmSpeech`.
+`app/ladder.tsx` (hidden tab, More → Easy Listening) is the Listening Ladder screen; pure logic (`outcomeFor`, queue merge, review outbox) lives in `lib/listening-ladder.ts` (tested in `lib/__tests__/listening-ladder.test.ts`), API calls `getLadderNext` / `submitLadderReview` / `getLadderStats` in `lib/api.ts`. Plays with `expo-av`; warms the next two cards' audio with `warmSpeech`; the word dock reuses `lib/review/WordInfoCard.tsx`.
 
 ## Dialect Lines
 

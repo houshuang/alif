@@ -66,12 +66,11 @@ cards are the easiest sentences.
 
 ## Outcomes
 
-- **By ear:** "Understood" without seeing text, or "I had it" after checking the translation.
-- **Partly:** after the translation, "Partly".
-- **After reading:** understood only once the Arabic was shown.
-- **Not understood.**
+- **By ear:** "Understood" without seeing anything (`ear`), or "Had it" after checking the Arabic or the translation (`ear_checked`; the learner decides whether the check confirmed what he heard; changed 2026-12-04 after first use).
+- **Partly** (`partial`, score 0.5).
+- **Missed** (`none`).
 
-Missed words can be tapped once the Arabic is shown; they are stored per review.
+Missed words can be tapped once the Arabic is shown; they open the reading word card and are stored per review.
 
 ## Readouts
 
