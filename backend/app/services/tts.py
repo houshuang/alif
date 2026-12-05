@@ -1,10 +1,13 @@
 import hashlib
+import logging
 import json
 import os
 from pathlib import Path
 from typing import Optional
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 ELEVENLABS_BASE_URL = "https://api.elevenlabs.io/v1"
 DEFAULT_MODEL = "eleven_multilingual_v2"
@@ -245,6 +248,55 @@ async def free_generate_and_cache(text: str, voice: str = FREE_VOICE, rate: str 
     path = AUDIO_DIR / f"{key}.mp3"
     path.write_bytes(audio)
     return path
+
+
+# Listening voice (learner's choice by ear, 2026-12-05): Arabic Knight on Eleven v4 for Easy
+# Listening and Hear first while ALIF_LISTENING_VOICE=eleven_v4. It is a separate opt-in from
+# ALIF_AUDIO_ENABLED. Any failure (credits used up, network) falls back to the free voice, and a
+# failure pauses paid calls for LISTENING_PAUSE_S so each card does not wait on a refused request.
+LISTENING_VOICE_ID = "G1HOkzin3NMwRHSq60UI"  # Arabic Knight PVC
+LISTENING_MODEL = "eleven_v4"
+LISTENING_PAUSE_S = 3600
+_listening_paused_until = 0.0
+
+
+def listening_voice_enabled() -> bool:
+    return os.environ.get("ALIF_LISTENING_VOICE", "").strip().lower() == LISTENING_MODEL and elevenlabs_key_configured()
+
+
+async def listening_generate_and_cache(text: str, rate: str = FREE_RATE) -> Path:
+    """Speech for listening practice: the paid listening voice when enabled and working, else the free voice.
+
+    rate is the Edge-style percentage ("-30%"); ElevenLabs gets the same pace as speed 1 + rate/100.
+    """
+    global _listening_paused_until
+    import time as _time
+    if listening_voice_enabled():
+        speed = round(1 + int(rate.rstrip("%")) / 100, 2)
+        key = cache_key_for(text, f"eleven:{LISTENING_VOICE_ID}:{LISTENING_MODEL}:{speed}")
+        cached = get_cached_path(key)
+        if cached:
+            return cached
+        if _time.time() >= _listening_paused_until:
+            try:
+                async with httpx.AsyncClient() as client:
+                    resp = await client.post(
+                        f"{ELEVENLABS_BASE_URL}/text-to-speech/{LISTENING_VOICE_ID}",
+                        headers={"xi-api-key": _get_api_key(), "Accept": "audio/mpeg"},
+                        json={"text": text, "model_id": LISTENING_MODEL, "language_code": "ar",
+                              "voice_settings": {**DEFAULT_VOICE_SETTINGS, "speed": speed}},
+                        timeout=60.0,
+                    )
+                if resp.status_code == 200 and resp.content:
+                    _ensure_audio_dir()
+                    path = AUDIO_DIR / f"{key}.mp3"
+                    path.write_bytes(resp.content)
+                    return path
+                logger.warning("Listening voice refused (%s): %s", resp.status_code, resp.text[:200])
+            except httpx.HTTPError as exc:
+                logger.warning("Listening voice failed: %s", exc)
+            _listening_paused_until = _time.time() + LISTENING_PAUSE_S
+    return await free_generate_and_cache(text, rate=rate)
 
 
 def update_index(sentence_id: int | str, filename: str) -> None:
