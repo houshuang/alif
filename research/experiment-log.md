@@ -118,6 +118,21 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-05 (2): Other voices for Easy Listening; first-day readout corrected
+
+Ran the voice-text harness over all 32 Edge Arabic voices (screen), then the best four plus
+OpenAI gpt-4o-mini-tts (onyx, coral) and Gemini 3.8 Flash TTS (Charon, Kore) on 60 fresh sentences
+in both styles, with two judges. Zariyah with the respelled text stays best (14/11 of 120 flagged);
+Fatima 17/16, Noura 18/15, Fahed (male) 18/23. The paid voices do worse (onyx 35/34, Gemini
+68–96), mainly by keeping endings in the no-endings style. No production change. Details and
+table: `research/listening-ladder-2026-12/voice-text/README.md` § Other voices. Samples:
+https://arabic-sound-joins.pages.dev/voices/
+
+The first-day readout's claim that misses were mostly conjugated verbs was wrong: sentences with an
+inflected verb scored slightly *better* than predicted (36 reviews, +0.07). Half the misses were
+verbless tanwīn sentences the old voice text mispronounced; the main pattern was warming up.
+Correction added to `readout-2026-12-05.md`; no verb feature added yet.
+
 ## 2026-12-05: Easy Listening first-day readout
 
 60 reviews in one sitting (2026-12-04). Level rose from 0.37 to 1.45; the last 30 cards scored

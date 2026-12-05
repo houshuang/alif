@@ -166,3 +166,9 @@ def raw(item, style):
 def voice(item, style):
     from app.services.arabic_voice import for_voice
     t = for_voice(item.arabic_text); return t, t
+
+def asis(item, style):
+    """Expect what prod should sound like, but send the stored text without respelling
+    (full style: the stored text; no-endings style: endings dropped as before PR #404)."""
+    exp, _ = prod(item, style)
+    return exp, old(item, style)[1]
