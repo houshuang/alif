@@ -2,7 +2,8 @@
 usage: harness.py VARIANT_NAME [--rate -30] [--voice edge:ar-SA-ZariyahNeural] [--repeat 1]
 Variant = function(item, style) -> (expected_text, voice_text) defined in variants.py.
 --voice: edge:<Edge voice name> (uses --rate), gemini:<prebuilt voice> (gemini-3.8-flash-tts with a
-bracketed teacher tag) or openai:<voice> (gpt-4o-mini-tts with teacher instructions)."""
+bracketed teacher tag) openai:<voice> (gpt-4o-mini-tts with teacher instructions)
+or eleven:<voice_id>/<model_id> (ElevenLabs at speed 0.7; needs ELEVENLABS_API_KEY)."""
 import asyncio, base64, json, sys, os, hashlib, argparse, subprocess
 sys.path.insert(0, os.environ.get("ALIF_BACKEND", "/Users/stian/src/alif/backend")); sys.path.insert(0, os.path.dirname(__file__))
 import httpx, edge_tts
@@ -29,7 +30,7 @@ EXACT_LONG = ("Read the following Modern Standard Arabic sentence aloud slowly a
               "is written. A word that ends in sukun or with no final vowel mark is said without any final vowel. Keep the "
               "words distinct and do not use any dialect.")
 INSTR = {"teacher": TEACHER_LONG, "exact": EXACT_LONG}[a.instr]
-SEM = asyncio.Semaphore(4 if KIND == "edge" else 3)
+SEM = asyncio.Semaphore({"edge": 4, "eleven": 2}.get(KIND, 3))
 def to_mp3(pcm, path):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0",
                     "-c:a", "libmp3lame", "-b:a", "64k", path], input=pcm, check=True)
@@ -52,6 +53,12 @@ async def synth(cl, text, p):
         r = await cl.post("https://api.openai.com/v1/audio/speech", headers={"Authorization": f"Bearer {settings.openai_key}"},
                           json={"model": "gpt-4o-mini-tts", "voice": VNAME, "input": text, "instructions": INSTR,
                                 "response_format": "mp3"}, timeout=180)
+        r.raise_for_status(); open(p, "wb").write(r.content)
+    elif KIND == "eleven":
+        vid, model = VNAME.split("/", 1)
+        r = await cl.post(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}", headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
+                          json={"text": text, "model_id": model, "language_code": "ar",
+                                "voice_settings": {"stability": 0.85, "similarity_boost": 0.75, "style": 0.0, "speed": 0.7}}, timeout=120)
         r.raise_for_status(); open(p, "wb").write(r.content)
     else:
         raise SystemExit(f"unknown voice kind {KIND}")

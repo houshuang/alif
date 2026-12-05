@@ -116,3 +116,21 @@ synthesize. The Gulf/Levant/Maghreb names are mostly MSA voices with the same fa
 Sample clips (six sentences in the six finalists) for choosing by ear:
 https://arabic-sound-joins.pages.dev/voices/ (deployed into the phonology site's project because
 the Cloudflare account has reached its Pages project limit).
+
+## ElevenLabs voices (2026-12-05, evening)
+
+Same 60 unseen sentences × 2 styles, `prod` voice text, speed 0.7, judged by gemini-4-neon / gemini-4-argon (clips flagged of 120; full / no-endings split from neon):
+
+| Voice · model | neon | argon | full | no endings |
+|---|---|---|---|---|
+| Arabic Knight PVC · `eleven_multilingual_v2` | 10 | 11 | 4 | 6 |
+| Zariyah (Edge, current) | 14 | 11 | | |
+| Podcaster clone (RootsOfKnowledge IVC v2) · `eleven_multilingual_v2` | 16 | 18 | 9 | 7 |
+| Podcaster clone · `eleven_v4` | 23 | 25 | 2 | 21 |
+| Arabic Knight · `eleven_v4` | 30 | 29 | 7 | 23 |
+| Either voice · `eleven_v3` | 38–43 | 38–40 | 11–15 | 24–28 |
+
+- v4 is the most accurate model in the full style but adds case endings where the text has sukun, so it fails the no-endings style; v3 is worse in both.
+- Consonants (`results/voices/consonants_eleven_2026-12-05.json`): no non-standard consonant in Arabic Knight v2 or the podcaster clone; Zariyah was flagged by both judges for ظ (as [zˤ]/[dˤ]) in انتظرني and ذ as [z] in لماذا, both accepted Hijazi/Egyptian realisations but not the textbook sound.
+- The RootsOfKnowledge PVC (`zZplJlGYgfVjN9bBzAWS`) was never fine-tuned (stuck at verification): the API refuses it. The server key is TTS-only (no `voices_read`, `user_read`, `models_read`).
+- `harness.py --voice eleven:<voice_id>/<model_id>` (needs `ELEVENLABS_API_KEY`; run on the server from a copy in /tmp). Samples on https://arabic-sound-joins.pages.dev/voices/.

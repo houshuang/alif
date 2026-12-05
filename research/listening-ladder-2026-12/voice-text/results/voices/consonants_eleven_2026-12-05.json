@@ -1,0 +1,356 @@
+{
+ "gemini-4-neon": [
+  {
+   "clip": "el/s102_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s102_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s102_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s109_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s109_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s109_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s23_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s23_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s23_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s259_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s259_knight-v4.mp3",
+   "nonstandard": [
+    {
+     "word": "اِنْتَظِرْنِي",
+     "letter": "ظ",
+     "heard": "zˤ"
+    }
+   ]
+  },
+  {
+   "clip": "el/s259_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s274_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s274_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s274_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s47_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s47_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s47_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s48_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s48_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s48_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s61_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s61_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s61_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s102_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s109_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s23_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s47_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s48_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s61_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s102_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s109_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s23_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s47_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s48_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s61_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "odd/odd_259_full.mp3",
+   "nonstandard": [
+    {
+     "word": "اِنْتَظِرْنِي",
+     "letter": "ظ",
+     "heard": "zˤ"
+    }
+   ]
+  },
+  {
+   "clip": "odd/odd_274_full.mp3",
+   "nonstandard": [
+    {
+     "word": "لِمَاذَا",
+     "letter": "ذ",
+     "heard": "z"
+    }
+   ]
+  },
+  {
+   "clip": "odd/ctl_fatima_259.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "odd/ctl_fatima_274.mp3",
+   "nonstandard": []
+  }
+ ],
+ "gemini-4-argon": [
+  {
+   "clip": "el/s102_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s102_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s102_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s109_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s109_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s109_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s23_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s23_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s23_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s259_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s259_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s259_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s274_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s274_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s274_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s47_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s47_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s47_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s48_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s48_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s48_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s61_knight-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s61_knight-v4.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "el/s61_roots-v2.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s102_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s109_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s23_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s47_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s48_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s61_ar-SA-ZariyahNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s102_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s109_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s23_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s47_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s48_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "samples/s61_ar-AE-FatimaNeural.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "odd/odd_259_full.mp3",
+   "nonstandard": [
+    {
+     "word": "اِنْتَظِرْنِي",
+     "letter": "ظ",
+     "heard": "[dˤ]"
+    }
+   ]
+  },
+  {
+   "clip": "odd/odd_274_full.mp3",
+   "nonstandard": [
+    {
+     "word": "لِمَاذَا",
+     "letter": "ذ",
+     "heard": "[z]"
+    }
+   ]
+  },
+  {
+   "clip": "odd/ctl_fatima_259.mp3",
+   "nonstandard": []
+  },
+  {
+   "clip": "odd/ctl_fatima_274.mp3",
+   "nonstandard": []
+  }
+ ]
+}
