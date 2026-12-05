@@ -70,3 +70,49 @@ whatever the spelling (`t6.txt`): a sentence-final -tu or -ki (ذَهَبْتُ.
 
 The `spoken` style is therefore "no endings except on definite words and before al-", not every
 ending dropped. Re-run this harness after changing the voice or the rules.
+
+## Other voices (2026-12-05)
+
+The learner asked for more voices. `harness.py --voice` now takes `edge:<name>`, `gemini:<voice>`
+(gemini-3.8-flash-tts with a bracketed teacher tag) or `openai:<voice>` (gpt-4o-mini-tts;
+`--instr teacher|exact`). Variant `asis` expects the same speech as `prod` but sends the text
+without respelling, to see whether a voice needs it. Raw findings: `results/voices/`.
+
+**Screen:** all 32 Edge Arabic voices, `prod` text, 20 holdout sentences × 2 styles, neon judge
+(`screen_*.json`). Zariyah 3/40; Fatima, Amina, Noura 4; Layla, Jamal 5; Fahed 6; Hamed and the
+voices that sound like him 8; Taim, Moaz and others 9; Salma, Rana, Laila, Sana, Iman, Amal, Maryam
+15–16 (final vowels kept at pauses); Tunisian 22; Omani and Syrian 34–37. Shakir failed to
+synthesize. The Gulf/Levant/Maghreb names are mostly MSA voices with the same faults in groups.
+
+**All 60 holdout sentences × 2 styles (clips flagged of 120):**
+
+| Voice | Text | neon | argon | full / no-endings (neon) |
+|---|---|---|---|---|
+| Edge Zariyah −30% (current) | prod | 14 | 11 | 8 / 6 |
+| Edge Fatima −30% | prod | 17 | 16 | 9 / 8 |
+| Edge Noura −30% | prod | 18 | 15 | 10 / 8 |
+| Edge Fahed −30% (male) | prod | 18 | 23 | 8 / 10 |
+| Edge Jamal −30% (male) | prod | 19 | 26 | 9 / 10 |
+| OpenAI onyx, exact instructions | prod | 35 | 34 | 7 / 28 |
+| OpenAI onyx, teacher instructions | prod | 39 | | 7 / 32 |
+| OpenAI coral, teacher | prod | 56 | | 21 / 35 |
+| Gemini TTS Charon, teacher tag | prod | 68 | | 24 / 44 |
+| Gemini TTS Kore, teacher tag | prod | 96 | | 42 / 54 |
+| Edge Zariyah | asis | 55 | | |
+| OpenAI onyx, exact | asis | 75 | | 34 / 41 |
+| Gemini Charon | asis | 76 | | |
+
+- The respelling carries over to the other Edge voices: they land within a few clips of Zariyah.
+  The male Edge voices add a glottal stop on al- in a few sentences (السُّوق، الْبَاص) that the female
+  voices do not.
+- The paid voices need the respelling too (onyx 75 → 35). In the full style onyx equals Zariyah
+  (7 vs 8), but in the no-endings style it adds endings even where a sukun is written, and an
+  instruction saying so did not stop it (32 → 28).
+- Gemini TTS sometimes speaks the bracketed tag ("Slowly, and very clearly, like a patient
+  teacher"), and Kore puts a glottal stop on most al- junctions.
+- Conclusion: no voice beats Zariyah; Fatima and Noura are near-equal alternatives, Fahed the best
+  male one. Paid voices cost money and do worse.
+
+Sample clips (six sentences in the six finalists) for choosing by ear:
+https://arabic-sound-joins.pages.dev/voices/ (deployed into the phonology site's project because
+the Cloudflare account has reached its Pages project limit).

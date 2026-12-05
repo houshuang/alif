@@ -1,0 +1,752 @@
+{
+ "cases": [
+  [
+   49,
+   "full",
+   "كَانَ الْبَحْرُ هَادِئاً أَمْسْ.",
+   "كَانَ الْبَحْرُ هَادِئاً أَمْسْ."
+  ],
+  [
+   49,
+   "spoken",
+   "كَانَ الْبَحْرُ هَادِئاً أَمْسْ.",
+   "كَانَ الْبَحْرُ هَادِئاً أَمْسْ."
+  ],
+  [
+   26,
+   "full",
+   "لَمْ أَسْمَعْ هَذِهِ الْأَخْبَار.",
+   "لَمْ أَسْمَعْ هَذِهِ الْأَخْبَار."
+  ],
+  [
+   26,
+   "spoken",
+   "لَمْ أَسْمَعْ هَذِهِ الْأَخْبَار.",
+   "لَمْ أَسْمَعْ هَذِهِ الْأَخْبَار."
+  ],
+  [
+   57,
+   "full",
+   "أَغْلَقْتُ النَّافِذَةَ بِسَبَبِ الْبَرْدِ الشَّدِيد.",
+   "أَغْلَقْتُ النَّافِذَةَ بِسَبَبِ الْبَرْدِ الشَّدِيد."
+  ],
+  [
+   57,
+   "spoken",
+   "أَغْلَقْتُ النَّافِذَةَ بِسَبَبِ الْبَرْدِ الشَّدِيد.",
+   "أَغْلَقْتُ النَّافِذَةَ بِسَبَبِ الْبَرْدِ الشَّدِيد."
+  ],
+  [
+   103,
+   "full",
+   "اِخْتَفَى الْقَمَرُ خَلْفَ غُيُومٍ كَثِيفَةٍ فَجْأَهْ.",
+   "اِخْتَفَى الْقَمَرُ خَلْفَ غُيُومٍ كَثِيفَةٍ فَجْأَهْ."
+  ],
+  [
+   103,
+   "spoken",
+   "اِخْتَفَى الْقَمَرُ خَلْفْ غُيُومْ كَثِيفَهْ فَجْأَهْ.",
+   "اِخْتَفَى الْقَمَرُ خَلْفْ غُيُومْ كَثِيفَهْ فَجْأَهْ."
+  ],
+  [
+   131,
+   "full",
+   "عَاشَ الْمَلِكُ فِي قَصْرٍ كَبِيرٍ بِجَانِبِ الْبَحْر.",
+   "عَاشَ الْمَلِكُ فِي قَصْرٍ كَبِيرٍ بِجَانِبِ الْبَحْر."
+  ],
+  [
+   131,
+   "spoken",
+   "عَاشَ الْمَلِكُ فِي قَصْرْ كَبِيرْ بِجَانِبِ الْبَحْر.",
+   "عَاشَ الْمَلِكُ فِي قَصْرْ كَبِيرْ بِجَانِبِ الْبَحْر."
+  ],
+  [
+   228,
+   "full",
+   "يَسْبَحُ أَخِي فِي الْبَحْرِ صَبَاحاً.",
+   "يَسْبَحُ أَخِي فِي الْبَحْرِ صَبَاحاً."
+  ],
+  [
+   228,
+   "spoken",
+   "يَسْبَحْ أَخِي فِي الْبَحْرِ صَبَاحاً.",
+   "يَسْبَحْ أَخِي فِي الْبَحْرِ صَبَاحاً."
+  ],
+  [
+   154,
+   "full",
+   "أَضَافَتْ أُمِّي قَلِيلاً مِنَ السُّكَّرِ إِلَى الْقَهْوَةِ هَذَا الصَّبَاح.",
+   "أَضَافَتْ أُمِّي قَلِيلاً مِنَ السُّكَّرِ إِلَى الْقَهْوَةِ هَذَا الصَّبَاح."
+  ],
+  [
+   154,
+   "spoken",
+   "أَضَافَتْ أُمِّي قَلِيلاً مِنَ السُّكَّرِ إِلَى الْقَهْوَةِ هَذَا الصَّبَاح.",
+   "أَضَافَتْ أُمِّي قَلِيلاً مِنَ السُّكَّرِ إِلَى الْقَهْوَةِ هَذَا الصَّبَاح."
+  ],
+  [
+   222,
+   "full",
+   "لَمْ يَحْضُرْ أَخِي حَفْلَةَ الْجَامِعَهْ.",
+   "لَمْ يَحْضُرْ أَخِي حَفْلَةَ الْجَامِعَهْ."
+  ],
+  [
+   222,
+   "spoken",
+   "لَمْ يَحْضُرْ أَخِي حَفْلَةَ الْجَامِعَهْ.",
+   "لَمْ يَحْضُرْ أَخِي حَفْلَةَ الْجَامِعَهْ."
+  ],
+  [
+   107,
+   "full",
+   "كَيْفَ تَخَلَّصْتَ مِنْ هَذَا الصُّدَاعِ الشَّدِيد؟",
+   "كَيْفَ تَخَلَّصْتَ مِنْ هَذَا الصُّدَاعِ الشَّدِيد؟"
+  ],
+  [
+   107,
+   "spoken",
+   "كَيْفَ تَخَلَّصْتَ مِنْ هَذَا الصُّدَاعِ الشَّدِيد؟",
+   "كَيْفَ تَخَلَّصْتَ مِنْ هَذَا الصُّدَاعِ الشَّدِيد؟"
+  ],
+  [
+   166,
+   "full",
+   "هَلْ تُرِيدِينَ تَنَاوُلَ الْغَدَاءِ فِي الْمَطْعَمِ الْجَدِيدِ بِجَانِبِ مَحَطَّةِ الْبَاص؟",
+   "هَلْ تُرِيدِينَ تَنَاوُلَ الْغَدَاءِ فِي الْمَطْعَمِ الْجَدِيدِ بِجَانِبِ مَحَطَّةِ الْبَاص؟"
+  ],
+  [
+   166,
+   "spoken",
+   "هَلْ تُرِيدِينْ تَنَاوُلَ الْغَدَاءِ فِي الْمَطْعَمِ الْجَدِيدِ بِجَانِبْ مَحَطَّةِ الْبَاص؟",
+   "هَلْ تُرِيدِينْ تَنَاوُلَ الْغَدَاءِ فِي الْمَطْعَمِ الْجَدِيدِ بِجَانِبْ مَحَطَّةِ الْبَاص؟"
+  ],
+  [
+   144,
+   "full",
+   "اِرْتَفَعَ ثَمَنُ الْخَضْرَاوَاتِ فِي السُّوقِ خِلَالَ هَذَا الْأُسْبُوع.",
+   "اِرْتَفَعَ ثَمَنُ الْخَضْرَاوَاتِ فِي السُّوقِ خِلَالَ هَذَا الْأُسْبُوع."
+  ],
+  [
+   144,
+   "spoken",
+   "اِرْتَفَعْ ثَمَنُ الْخَضْرَاوَاتِ فِي السُّوقِ خِلَالَ هَذَا الْأُسْبُوع.",
+   "اِرْتَفَعْ ثَمَنُ الْخَضْرَاوَاتِ فِي السُّوقِ خِلَالَ هَذَا الْأُسْبُوع."
+  ],
+  [
+   12,
+   "full",
+   "أَخْفَى الرَّجُلُ أَلَمَهْ.",
+   "أَخْفَى الرَّجُلُ أَلَمَهْ."
+  ],
+  [
+   12,
+   "spoken",
+   "أَخْفَى الرَّجُلُ أَلَمَهْ.",
+   "أَخْفَى الرَّجُلُ أَلَمَهْ."
+  ],
+  [
+   248,
+   "full",
+   "سَنَتَنَاوَلُ غَدَاءَنَا مَعَكُمْ فِي الْمَطْعَمِ الْجَدِيدِ غَداً.",
+   "سَنَتَنَاوَلُ غَدَاءَنَا مَعَكُمْ فِي الْمَطْعَمِ الْجَدِيدِ غَداً."
+  ],
+  [
+   248,
+   "spoken",
+   "سَنَتَنَاوَلْ غَدَاءَنَا مَعَكُمْ فِي الْمَطْعَمِ الْجَدِيدِ غَداً.",
+   "سَنَتَنَاوَلْ غَدَاءَنَا مَعَكُمْ فِي الْمَطْعَمِ الْجَدِيدِ غَداً."
+  ],
+  [
+   88,
+   "full",
+   "جَلَسَتْ جَدَّتِي بِجَانِبِ النَّافِذَةِ الْمَفْتُوحَهْ.",
+   "جَلَسَتْ جَدَّتِي بِجَانِبِ النَّافِذَةِ الْمَفْتُوحَهْ."
+  ],
+  [
+   88,
+   "spoken",
+   "جَلَسَتْ جَدَّتِي بِجَانِبِ النَّافِذَةِ الْمَفْتُوحَهْ.",
+   "جَلَسَتْ جَدَّتِي بِجَانِبِ النَّافِذَةِ الْمَفْتُوحَهْ."
+  ],
+  [
+   184,
+   "full",
+   "اِبْتَسَمَ أَبِي.",
+   "اِبْتَسَمَ أَبِي."
+  ],
+  [
+   184,
+   "spoken",
+   "اِبْتَسَمْ أَبِي.",
+   "اِبْتَسَمْ أَبِي."
+  ],
+  [
+   147,
+   "full",
+   "جَلَسْتُ بِجَانِبِ الْبَحْرِ أَسْتَمِعُ إِلَى الْمَوْجِ قَبْلَ الْغُرُوب.",
+   "جَلَسْتُ بِجَانِبِ الْبَحْرِ أَسْتَمِعُ إِلَى الْمَوْجِ قَبْلَ الْغُرُوب."
+  ],
+  [
+   147,
+   "spoken",
+   "جَلَسْتُ بِجَانِبِ الْبَحْرِ أَسْتَمِعْ إِلَى الْمَوْجِ قَبْلَ الْغُرُوب.",
+   "جَلَسْتُ بِجَانِبِ الْبَحْرِ أَسْتَمِعْ إِلَى الْمَوْجِ قَبْلَ الْغُرُوب."
+  ],
+  [
+   181,
+   "full",
+   "أَنَا آسِفْ.",
+   "أَنَا آسِفْ."
+  ],
+  [
+   181,
+   "spoken",
+   "أَنَا آسِفْ.",
+   "أَنَا آسِفْ."
+  ],
+  [
+   34,
+   "full",
+   "لَا أُحِبُّ الْقَهْوَةَ الْمُرَّهْ.",
+   "لَا أُحِبُّ الْقَهْوَةَ الْمُرَّهْ."
+  ],
+  [
+   34,
+   "spoken",
+   "لَا أُحِبُّ الْقَهْوَةَ الْمُرَّهْ.",
+   "لَا أُحِبُّ الْقَهْوَةَ الْمُرَّهْ."
+  ],
+  [
+   82,
+   "full",
+   "وَضَعْتُ حَقِيبَتِي بِجَانِبِ الْمَقْعَدِ الْخَشَبِيّْ.",
+   "وَضَعْتُ حَقِيبَتِي بِجَانِبِ الْمَقْعَدِ الْخَشَبِيّْ."
+  ],
+  [
+   82,
+   "spoken",
+   "وَضَعْتُ حَقِيبَتِي بِجَانِبِ الْمَقْعَدِ الْخَشَبِيّْ.",
+   "وَضَعْتُ حَقِيبَتِي بِجَانِبِ الْمَقْعَدِ الْخَشَبِيّْ."
+  ],
+  [
+   114,
+   "full",
+   "لَمْ أَسْمَعْ أَخْبَارَ أَخِي مُنْذُ أُسْبُوعْ.",
+   "لَمْ أَسْمَعْ أَخْبَارَ أَخِي مُنْذُ أُسْبُوعْ."
+  ],
+  [
+   114,
+   "spoken",
+   "لَمْ أَسْمَعْ أَخْبَارْ أَخِي مُنْذُ أُسْبُوعْ.",
+   "لَمْ أَسْمَعْ أَخْبَارْ أَخِي مُنْذُ أُسْبُوعْ."
+  ]
+ ],
+ "findings": [
+  [
+   {
+    "n": 1,
+    "word": "الْبَحْرُ",
+    "expected": "al-bahru",
+    "heard": "al-bahr",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 2,
+    "word": "الْبَحْرُ",
+    "expected": "al-bahru",
+    "heard": "al-bahr",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 3,
+    "word": "هَذِهِ",
+    "expected": "hadhihi",
+    "heard": "hadhi",
+    "kind": "wrong_word"
+   },
+   {
+    "n": 4,
+    "word": "هَذِهِ",
+    "expected": "hadhihi",
+    "heard": "hadhi",
+    "kind": "wrong_word"
+   },
+   {
+    "n": 5,
+    "word": "أَغْلَقْتُ",
+    "expected": "aghlaqtu",
+    "heard": "azlaqti",
+    "kind": "wrong_word"
+   },
+   {
+    "n": 5,
+    "word": "أَغْلَقْتُ",
+    "expected": "aghlaqtu",
+    "heard": "azlaqti",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 5,
+    "word": "النَّافِذَةَ",
+    "expected": "an-nafidhata",
+    "heard": "an-nafidha",
+    "kind": "ta_marbuta"
+   },
+   {
+    "n": 6,
+    "word": "أَغْلَقْتُ",
+    "expected": "aghlaqtu",
+    "heard": "azlaqti",
+    "kind": "wrong_word"
+   },
+   {
+    "n": 6,
+    "word": "أَغْلَقْتُ",
+    "expected": "aghlaqtu",
+    "heard": "azlaqti",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 6,
+    "word": "النَّافِذَةَ",
+    "expected": "an-nafidhata",
+    "heard": "an-nafidha",
+    "kind": "ta_marbuta"
+   },
+   {
+    "n": 7,
+    "word": "الْقَمَرُ",
+    "expected": "al-qamaru",
+    "heard": "al-qamar",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 7,
+    "word": "خَلْفَ",
+    "expected": "khalfa",
+    "heard": "khalf",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 7,
+    "word": "غُيُومٍ",
+    "expected": "ghuyumin",
+    "heard": "ghuyum",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 7,
+    "word": "كَثِيفَةٍ",
+    "expected": "kathifatin",
+    "heard": "kathifat",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 8,
+    "word": "الْقَمَرُ",
+    "expected": "al-qamaru",
+    "heard": "al-qamar",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 9,
+    "word": "الْمَلِكُ",
+    "expected": "al-maliku",
+    "heard": "al-malik",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 9,
+    "word": "قَصْرٍ",
+    "expected": "qasrin",
+    "heard": "qasr",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 9,
+    "word": "كَبِيرٍ",
+    "expected": "kabirin",
+    "heard": "kabir",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 10,
+    "word": "الْمَلِكُ",
+    "expected": "al-maliku",
+    "heard": "al-malik",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 10,
+    "word": "قَصْرْ",
+    "expected": "qasr",
+    "heard": "qas",
+    "kind": "wrong_word"
+   },
+   {
+    "n": 11,
+    "word": "يَسْبَحُ",
+    "expected": "yasbahu",
+    "heard": "yasbah",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 11,
+    "word": "الْبَحْرِ",
+    "expected": "al-bahri",
+    "heard": "al-bahr",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 12,
+    "word": "الْبَحْرِ",
+    "expected": "al-bahri",
+    "heard": "al-bahr",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 13,
+    "word": "السُّكَّرِ",
+    "expected": "as-sukkari",
+    "heard": "as-sukkar",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 13,
+    "word": "الْقَهْوَةِ",
+    "expected": "al-qahwati",
+    "heard": "al-qahwat",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 14,
+    "word": "السُّكَّرِ",
+    "expected": "as-sukkari",
+    "heard": "as-sukkar",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 14,
+    "word": "الْقَهْوَةِ",
+    "expected": "al-qahwati",
+    "heard": "al-qahwat",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 15,
+    "word": "يَحْضُرْ",
+    "expected": "yahdur",
+    "heard": "yahdar",
+    "kind": "other"
+   },
+   {
+    "n": 15,
+    "word": "حَفْلَةَ",
+    "expected": "haflata",
+    "heard": "haflati",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 17,
+    "word": "كَيْفَ",
+    "expected": "kayfa",
+    "heard": "kayf",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 17,
+    "word": "تَخَلَّصْتَ",
+    "expected": "takhallasta",
+    "heard": "takhallast",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 18,
+    "word": "كَيْفَ",
+    "expected": "kayfa",
+    "heard": "kayf",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 18,
+    "word": "تَخَلَّصْتَ",
+    "expected": "takhallasta",
+    "heard": "takhallast",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 19,
+    "word": "تُرِيدِينَ",
+    "expected": "turidina",
+    "heard": "turidin",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 19,
+    "word": "تَنَاوُلَ",
+    "expected": "tanawula",
+    "heard": "tanawuli",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 19,
+    "word": "الْغَدَاءِ",
+    "expected": "al-ghada'i",
+    "heard": "al-ghada'",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 19,
+    "word": "الْجَدِيدِ",
+    "expected": "al-jadidi",
+    "heard": "al-jadid",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 19,
+    "word": "بِجَانِبِ",
+    "expected": "bijanibi",
+    "heard": "bijanib",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 20,
+    "word": "تَنَاوُلَ",
+    "expected": "tanawula",
+    "heard": "tanawuli",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 20,
+    "word": "الْغَدَاءِ",
+    "expected": "al-ghada'i",
+    "heard": "al-ghada'",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 20,
+    "word": "الْجَدِيدِ",
+    "expected": "al-jadidi",
+    "heard": "al-jadid",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 21,
+    "word": "اِرْتَفَعَ",
+    "expected": "irtafa'a",
+    "heard": "irtafa'",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 21,
+    "word": "ثَمَنُ",
+    "expected": "thamanu",
+    "heard": "thamani",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 21,
+    "word": "الْخَضْرَاوَاتِ",
+    "expected": "al-khadrawati",
+    "heard": "al-khadrawat",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 21,
+    "word": "السُّوقِ",
+    "expected": "fi s-suqi",
+    "heard": "fi 'as-suq",
+    "kind": "wasl_glottal"
+   },
+   {
+    "n": 21,
+    "word": "السُّوقِ",
+    "expected": "as-suqi",
+    "heard": "as-suq",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 21,
+    "word": "خِلَالَ",
+    "expected": "khilala",
+    "heard": "khilal",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 22,
+    "word": "ثَمَنُ",
+    "expected": "thamanu",
+    "heard": "thamani",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 22,
+    "word": "الْخَضْرَاوَاتِ",
+    "expected": "al-khadrawati",
+    "heard": "al-khadrawat",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 22,
+    "word": "السُّوقِ",
+    "expected": "fi s-suqi",
+    "heard": "fi 'as-suq",
+    "kind": "wasl_glottal"
+   },
+   {
+    "n": 22,
+    "word": "السُّوقِ",
+    "expected": "as-suqi",
+    "heard": "as-suq",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 22,
+    "word": "خِلَالَ",
+    "expected": "khilala",
+    "heard": "khilal",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 23,
+    "word": "الرَّجُلُ",
+    "expected": "ar-rajulu",
+    "heard": "ar-rajul",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 24,
+    "word": "الرَّجُلُ",
+    "expected": "ar-rajulu",
+    "heard": "ar-rajul",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 25,
+    "word": "سَنَتَنَاوَلُ",
+    "expected": "sanatanawalu",
+    "heard": "sanatanawal",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 25,
+    "word": "غَدَاءَنَا",
+    "expected": "ghada'ana",
+    "heard": "ghada'na",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 25,
+    "word": "الْجَدِيدِ",
+    "expected": "al-jadidi",
+    "heard": "al-jadid",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 26,
+    "word": "غَدَاءَنَا",
+    "expected": "ghada'ana",
+    "heard": "ghada'na",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 26,
+    "word": "الْجَدِيدِ",
+    "expected": "al-jadidi",
+    "heard": "al-jadid",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 27,
+    "word": "جَلَسَتْ",
+    "expected": "jalasat",
+    "heard": "jalast",
+    "kind": "other"
+   },
+   {
+    "n": 28,
+    "word": "جَلَسَتْ",
+    "expected": "jalasat",
+    "heard": "jalast",
+    "kind": "other"
+   },
+   {
+    "n": 29,
+    "word": "اِبْتَسَمَ",
+    "expected": "ibtasama",
+    "heard": "ibtasam",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 31,
+    "word": "الْبَحْرِ",
+    "expected": "al-bahri",
+    "heard": "al-bahr",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 31,
+    "word": "أَسْتَمِعُ",
+    "expected": "astami'u",
+    "heard": "astami'",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 31,
+    "word": "الْمَوْجِ",
+    "expected": "al-mawji",
+    "heard": "al-mawj",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 32,
+    "word": "الْبَحْرِ",
+    "expected": "al-bahri",
+    "heard": "al-bahr",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 32,
+    "word": "الْمَوْجِ",
+    "expected": "al-mawji",
+    "heard": "al-mawj",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 35,
+    "word": "أُحِبُّ",
+    "expected": "uhibbu",
+    "heard": "ahibbu",
+    "kind": "other"
+   },
+   {
+    "n": 36,
+    "word": "أُحِبُّ",
+    "expected": "uhibbu",
+    "heard": "ahibbu",
+    "kind": "other"
+   },
+   {
+    "n": 37,
+    "word": "وَضَعْتُ",
+    "expected": "wada'tu",
+    "heard": "wada't",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 38,
+    "word": "وَضَعْتُ",
+    "expected": "wada'tu",
+    "heard": "wada't",
+    "kind": "final_vowel"
+   },
+   {
+    "n": 39,
+    "word": "أَخْبَارَ",
+    "expected": "akhbaara",
+    "heard": "akhbaar",
+    "kind": "final_vowel"
+   }
+  ]
+ ]
+}
