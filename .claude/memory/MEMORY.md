@@ -106,3 +106,4 @@ Index of durable memories — one line per file in this directory, grouped by in
 - [Arabic educational reference pages](reference_arabic_educational_pages.md) — index of 4 standalone HTML pages (function words, ligatures, Quranic marks, fonts) in research/.
 - [History + PKM research / Petrarca](reference_history_pkm_research.md) — 12 historians' PKM tools; Petrarca integration plan.
 - [Architecture notes](reference_architecture_notes.md) — 🔴 incl. the CRITICAL SQLite naive-datetime pitfall (3 prod crashes); FSRS stability floor; import dedup; hamza.
+- [ElevenLabs credits are limited](feedback_elevenlabs_credits.md) — ask before test runs; a 2026-12-05 voice screen used half the month's credits
