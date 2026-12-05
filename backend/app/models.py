@@ -231,6 +231,9 @@ class ListeningReview(Base):
     predicted_p = Column(Float, nullable=False)
     features_json = Column(JSON, nullable=False)
     response_ms = Column(Integer, nullable=True)
+    # The learner thought a sound in the clip was wrong; scripts/check_odd_sounds.py writes the judges' verdict.
+    odd_sound = Column(Boolean, nullable=False, default=False, server_default="0")
+    odd_sound_check_json = Column(JSON, nullable=True)
 
 
 class ListeningState(Base):

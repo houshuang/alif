@@ -26,6 +26,7 @@ class ListeningReviewIn(BaseModel):
     response_ms: int | None = Field(default=None, ge=0, le=3_600_000)
     client_review_id: str | None = Field(default=None, max_length=64)
     style: Literal["full", "spoken"] = "full"
+    odd_sound: bool = False
 
 
 @router.get("/next")
@@ -63,7 +64,7 @@ def submit_review(body: ListeningReviewIn, db: Session = Depends(get_db)):
         out = ladder.record_review(
             db, item_id=body.item_id, outcome=body.outcome, rate=body.rate, replays=body.replays,
             missed_lemma_ids=body.missed_lemma_ids, response_ms=body.response_ms,
-            client_review_id=body.client_review_id, style=body.style,
+            client_review_id=body.client_review_id, style=body.style, odd_sound=body.odd_sound,
         )
     except LookupError:
         raise HTTPException(status_code=404, detail="Item not found")
