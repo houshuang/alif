@@ -28,6 +28,7 @@ export default function LadderScreen() {
   const [showArabic, setShowArabic] = useState(false);
   const [showEnglish, setShowEnglish] = useState(false);
   const [missed, setMissed] = useState<Set<number>>(new Set());
+  const [oddSound, setOddSound] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [lookupMinimized, setLookupMinimized] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -99,6 +100,7 @@ export default function LadderScreen() {
     setShowArabic(false);
     setShowEnglish(false);
     setMissed(new Set());
+    setOddSound(false);
     lookupId.current += 1;
     setLookup(null);
     setLookupMinimized(false);
@@ -128,6 +130,7 @@ export default function LadderScreen() {
       response_ms: Date.now() - shownAt.current,
       client_review_id: newReviewId(),
       style: card.style ?? "full",
+      odd_sound: oddSound,
     };
     answered.current.add(card.item_id);
     setToday(t => (t ?? 0) + 1);
@@ -209,6 +212,15 @@ export default function LadderScreen() {
                   <Pressable onPress={() => answer("too_hard")} hitSlop={8}
                     accessibilityHint="Not understood even when reading. The sentence will not come back.">
                     <Text style={styles.tooHardLink}>Too hard even to read</Text>
+                  </Pressable>
+                )}
+                {showArabic && (
+                  <Pressable onPress={() => setOddSound(v => !v)} hitSlop={8} accessibilityRole="checkbox"
+                    accessibilityState={{ checked: oddSound }}
+                    accessibilityHint="A sound in the audio seemed wrong. Sent with your answer so the clip can be checked.">
+                    <Text style={oddSound ? styles.oddSoundOn : styles.tooHardLink}>
+                      <Ionicons name={oddSound ? "flag" : "flag-outline"} size={14} /> Odd sound
+                    </Text>
                   </Pressable>
                 )}
               </View>
@@ -301,6 +313,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     textAlign: "center",
   },
+  oddSoundOn: { color: colors.missed, fontSize: 15, fontWeight: "600" },
   missedWord: { color: colors.missed, textDecorationLine: "underline", textDecorationColor: colors.missed },
   english: { fontSize: 20, color: colors.text, fontWeight: "600", textAlign: "center" },
   revealLinks: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 24 },

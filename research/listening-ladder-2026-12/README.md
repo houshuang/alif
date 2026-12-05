@@ -95,6 +95,8 @@ sentences sit near the level.
 
 Missed words can be tapped once the Arabic is shown; they open the reading word card and are stored per review.
 
+**Odd sound** (2026-12-05): once the Arabic is shown, the learner can flag a clip whose pronunciation seemed wrong. The flag goes with the answer (`listening_reviews.odd_sound`) and changes nothing else. `backend/scripts/check_odd_sounds.py` rebuilds each flagged clip, voices the same text with a second Edge voice (Fatima) for reference, and asks two Gemini judges to sort every departure from standard MSA into a known *variant* (for example Hijazi [zˤ] for ظ) or an *error*. The verdict is `error` only when both judges hear one. It is stored in `odd_sound_check_json`. The first two cases (انتظرني heard as "intighar", غاضب as "whadib") were checked by hand the same day. Two decoy clips that really did say ɣ and w were caught by both judges. Neither judge heard ɣ or w in the real clips. In an A/B against z and ḍ, all four answers put Zariyah's ظ closest to a clean [ðˤ] reference: three heard [ðˤ] and one heard [zˤ]. One judge called the غ in غاضب "lightly articulated".
+
 ## Readouts
 
 - Share understood by ear per difficulty band and over time (target ≈ 80%).

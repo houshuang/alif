@@ -34,6 +34,7 @@ export type LadderReview = {
   response_ms: number | null;
   client_review_id: string;
   style: "full" | "spoken";
+  odd_sound?: boolean;
 };
 
 /** "Had it" after checking the Arabic or the translation still counts as understood

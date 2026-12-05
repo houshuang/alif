@@ -152,6 +152,15 @@ def test_review_moves_level_toward_the_outcome_and_is_idempotent(db_session):
     assert db_session.get(ListeningItem, item.id).times_heard == 2
 
 
+def test_odd_sound_flag_is_stored_with_the_review(db_session):
+    a = _item(db_session, "كَتَبَ", [_w("كَتَبَ")])
+    db_session.commit()
+    ladder.record_review(db_session, item_id=a.id, outcome="partial", rate=-30, client_review_id="p", now=NOW)
+    ladder.record_review(db_session, item_id=a.id, outcome="partial", rate=-30, client_review_id="f", odd_sound=True, now=NOW)
+    rows = {r.client_review_id: r for r in db_session.query(ListeningReview)}
+    assert rows["f"].odd_sound and not rows["p"].odd_sound
+
+
 def test_too_hard_retires_the_sentence_and_leaves_the_level(db_session):
     item = _item(db_session, "كَتَبَ", [_w("كَتَبَ")])
     other = _item(db_session, "قَالَ", [_w("قَالَ")])

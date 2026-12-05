@@ -376,6 +376,7 @@ def record_review(
     response_ms: int | None = None,
     client_review_id: str | None = None,
     style: str = "full",
+    odd_sound: bool = False,
     now: datetime | None = None,
 ) -> dict:
     if style not in STYLES:
@@ -410,13 +411,13 @@ def record_review(
         item_id=item.id, client_review_id=client_review_id, reviewed_at=now, outcome=outcome, score=score,
         rate=rate, replays=replays, missed_lemma_ids_json=missed_lemma_ids or None,
         theta_before=theta_before, theta_after=state.theta, difficulty=d, predicted_p=p,
-        features_json=features, response_ms=response_ms,
+        features_json=features, response_ms=response_ms, odd_sound=odd_sound,
     ))
     db.commit()
     log_interaction(
         event="listening_ladder_review", item_id=item.id, outcome=outcome, rate=rate, replays=replays,
         difficulty=round(d, 3), predicted_p=round(p, 3), theta_before=round(theta_before, 3),
-        theta_after=round(state.theta, 3), missed_lemma_ids=missed_lemma_ids or [],
+        theta_after=round(state.theta, 3), missed_lemma_ids=missed_lemma_ids or [], odd_sound=odd_sound,
     )
     return {"theta": state.theta, "duplicate": False}
 
