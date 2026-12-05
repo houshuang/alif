@@ -17,6 +17,8 @@ Easy Listening = pure-listening lane on own sentences (`listening_items`) from w
 
 **Phonology page:** https://arabic-sound-joins.pages.dev (source `research/listening-phonology-2026-12/`, Cloudflare Pages project `arabic-sound-joins`). Built from `content.py` by `build.py`; rebuild + redeploy steps in its README.
 
+**First-day readout (2026-12-05):** 60 reviews on 12-04 (old voice text): level 0.37→1.45, misses = conjugated verbs/pronoun endings of well-known words; model lacks verb-morphology features. Stian wants more voices compared next. `research/listening-ladder-2026-12/readout-2026-12-05.md`; handoff `SESSION-HANDOFF-20261205-easy-listening.md` in the same folder.
+
 **Known model floor:** with hand-set bias −1.0, even a 2-word sentence predicts only ~76% at theta 0.64, so the "easy" slot cannot reach 92% at a low level. Expect the refit (after ~300 reviews) to move the bias; don't hand-tune it from a handful of answers.
 
 **Why:** Stian found understanding by ear a bigger step than expected and asked to "start easy and quickly expand complexity". Old Listening Mode used dense due-word reading sentences (only 23 of 1,960 were all-firm-word).
