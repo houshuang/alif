@@ -118,6 +118,13 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-05: Easy Listening first-day readout
+
+60 reviews in one sitting (2026-12-04). Level rose from 0.37 to 1.45; the last 30 cards scored
+0.77 on longer sentences than the first 30 (0.53). Misses are short sentences of well-known words,
+mostly conjugated verbs and pronoun endings; the difficulty model has no feature for that. All
+reviews used the old voice text. `research/listening-ladder-2026-12/readout-2026-12-05.md`.
+
 ## 2026-12-04 (11): Voice text validated on fresh sentences and a second judge; review fixes
 
 The 2026-12-04 (10) rules were tuned and scored on the same 60 sentences. On 60 other live
