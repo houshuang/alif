@@ -17,7 +17,9 @@ Easy Listening = pure-listening lane on own sentences (`listening_items`) from w
 
 **Phonology page:** https://arabic-sound-joins.pages.dev (source `research/listening-phonology-2026-12/`, Cloudflare Pages project `arabic-sound-joins`). Built from `content.py` by `build.py`; rebuild + redeploy steps in its README.
 
-**First-day readout (2026-12-05):** 60 reviews on 12-04 (old voice text): level 0.37→1.45, misses = conjugated verbs/pronoun endings of well-known words; model lacks verb-morphology features. Stian wants more voices compared next. `research/listening-ladder-2026-12/readout-2026-12-05.md`; handoff `SESSION-HANDOFF-20261205-easy-listening.md` in the same folder.
+**First-day readout (2026-12-05):** 60 reviews on 12-04 (old voice text): level 0.37→1.45. Corrected same day: inflected verbs did NOT predict misses (+0.07 vs prediction); misses were partly old-voice tanwīn faults, main pattern was warm-up. No verb feature until data with new text + tapped words. `research/listening-ladder-2026-12/readout-2026-12-05.md`; handoff `SESSION-HANDOFF-20261205-easy-listening.md`.
+**Other voices (2026-12-05, PR #406):** all 32 Edge Arabic voices + OpenAI onyx/coral + Gemini TTS judged on 60 fresh sentences: Zariyah stays best (14/11 of 120); Fatima, Noura, Fahed (male) close; paid voices worse (keep endings in no-endings style; Gemini speaks its tag). No prod change. Samples for Stian at https://arabic-sound-joins.pages.dev/voices/ (Cloudflare account is at its Pages project limit; `pages project create` in wrangler 4.171 silently deploys a Worker instead). Open question to Stian: rotate 2–3 voices for variety?
+**Tapping words (2026-12-05 advice):** in Easy Listening tap words not caught by ear (inert, stored in `missed_lemma_ids_json`); in reading review keep marking by reading (those marks move FSRS).
 
 **Known model floor:** with hand-set bias −1.0, even a 2-word sentence predicts only ~76% at theta 0.64, so the "easy" slot cannot reach 92% at a low level. Expect the refit (after ~300 reviews) to move the bias; don't hand-tune it from a handful of answers.
 
