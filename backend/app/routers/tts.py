@@ -17,6 +17,7 @@ from ..services.tts import (
     elevenlabs_key_configured,
     free_cache_key,
     free_generate_and_cache,
+    listening_generate_and_cache,
     filter_arabic_compatible_voices,
     generate_and_cache,
     get_cached_path,
@@ -121,7 +122,7 @@ async def speak(text: str):
             is_sentence = len(text.split()) >= 3
             path = await generate_and_cache(text, voice_id, cache_key=ck, slow_mode=is_sentence)
         else:
-            path = await free_generate_and_cache(free_text)
+            path = await (listening_generate_and_cache(free_text) if len(text.split()) >= 3 else free_generate_and_cache(free_text))
     except TTSError as e:
         log_interaction(
             event="tts_request",

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import ListeningItem
 from app.services import listening_ladder as ladder
-from app.services.tts import TTSError, free_generate_and_cache
+from app.services.tts import TTSError, listening_generate_and_cache
 
 router = APIRouter(prefix="/api/listening-ladder", tags=["listening-ladder"])
 
@@ -52,7 +52,7 @@ async def card_audio(
     text = ladder.speech_text(item, style)
     db.close()  # the voice call can take seconds; hold no session meanwhile
     try:
-        path = await free_generate_and_cache(text, rate=f"{rate:+d}%")
+        path = await listening_generate_and_cache(text, rate=f"{rate:+d}%")
     except TTSError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
     return FileResponse(path, media_type="audio/mpeg")

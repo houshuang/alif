@@ -298,3 +298,52 @@ class TestSpeakVoiceChoice:
         with patch("app.services.tts._edge_synthesize", AsyncMock(side_effect=TTSError("down"))):
             resp = client.get("/api/tts/speak/كَتَبَ")
         assert resp.status_code == 502
+
+
+class TestListeningVoice:
+    """Easy Listening and Hear first use the paid listening voice when opted in, else the free voice."""
+
+    @pytest.fixture
+    def audio_dir(self, tmp_path, monkeypatch):
+        import app.services.tts as tts_mod
+        monkeypatch.setattr(tts_mod, "AUDIO_DIR", tmp_path)
+        monkeypatch.setattr(tts_mod, "_listening_paused_until", 0.0)
+        monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
+        return tmp_path
+
+    def _resp(self, status, content=b""):
+        import httpx
+        return httpx.Response(status, content=content, request=httpx.Request("POST", "https://api.elevenlabs.io"))
+
+    def test_paid_voice_at_matching_speed_and_cached(self, audio_dir, monkeypatch):
+        import asyncio
+        from app.services.tts import listening_generate_and_cache
+        monkeypatch.setenv("ALIF_LISTENING_VOICE", "eleven_v4")
+        post = AsyncMock(return_value=self._resp(200, b"v4-mp3"))
+        with patch("httpx.AsyncClient.post", post), \
+             patch("app.services.tts._edge_synthesize", AsyncMock(side_effect=AssertionError("no free call"))):
+            first = asyncio.run(listening_generate_and_cache("ذَهَبَ الْوَلَدْ", rate="-30%"))
+            again = asyncio.run(listening_generate_and_cache("ذَهَبَ الْوَلَدْ", rate="-30%"))
+        assert first.read_bytes() == b"v4-mp3" and again == first and post.await_count == 1
+        body = post.await_args.kwargs["json"]
+        assert body["model_id"] == "eleven_v4" and body["voice_settings"]["speed"] == 0.7
+
+    def test_refusal_falls_back_to_free_voice_and_pauses_paid_calls(self, audio_dir, monkeypatch):
+        import asyncio
+        from app.services.tts import listening_generate_and_cache
+        monkeypatch.setenv("ALIF_LISTENING_VOICE", "eleven_v4")
+        post = AsyncMock(return_value=self._resp(401, b'{"detail":"quota_exceeded"}'))
+        with patch("httpx.AsyncClient.post", post), \
+             patch("app.services.tts._edge_synthesize", AsyncMock(return_value=b"edge-mp3")):
+            a = asyncio.run(listening_generate_and_cache("كَتَبَ الْوَلَدْ"))
+            b = asyncio.run(listening_generate_and_cache("قَرَأَ الْوَلَدْ"))
+        assert a.read_bytes() == b"edge-mp3" and b.read_bytes() == b"edge-mp3"
+        assert post.await_count == 1  # the second card did not wait on another refused call
+
+    def test_free_voice_when_not_opted_in(self, audio_dir, monkeypatch):
+        import asyncio
+        from app.services.tts import listening_generate_and_cache
+        monkeypatch.delenv("ALIF_LISTENING_VOICE", raising=False)
+        with patch("httpx.AsyncClient.post", AsyncMock(side_effect=AssertionError("no paid call"))), \
+             patch("app.services.tts._edge_synthesize", AsyncMock(return_value=b"edge-mp3")):
+            assert asyncio.run(listening_generate_and_cache("كَتَبَ الْوَلَدْ")).read_bytes() == b"edge-mp3"
