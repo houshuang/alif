@@ -26,3 +26,4 @@ Easy Listening = pure-listening lane on own sentences (`listening_items`) from w
 **Why:** Stian found understanding by ear a bigger step than expected and asked to "start easy and quickly expand complexity". Old Listening Mode used dense due-word reading sentences (only 23 of 1,960 were all-firm-word).
 
 **How to apply:** readout after a few hundred `listening_reviews`: by-ear share per difficulty band (~80% target), theta over time, logistic refit of `DIFFICULTY_WEIGHTS` from the stored feature vectors.
+- **Odd sound (PR #407, LIVE 2026-12-05):** flag in Easy Listening after Show Arabic → `listening_reviews.odd_sound`; run `scripts/check_odd_sounds.py` on prod (two Gemini judges + Fatima reference; verdict standard/variant/error/judges_disagree in `odd_sound_check_json`). First cases: Zariyah's ظ is sometimes Hijazi [zˤ] (a variant), her غ is lightly articulated (a variant), neither is an error.
