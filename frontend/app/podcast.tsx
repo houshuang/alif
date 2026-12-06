@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -12,23 +12,16 @@ import {
   TextInput,
   Share,
   Platform,
-  AppState,
   GestureResponderEvent,
 } from "react-native";
-import { Audio, InterruptionModeIOS } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fontFamily, arabicText } from "../lib/theme";
 import { BASE_URL } from "../lib/api";
 import {
-  computeResumeStartMillis,
-  EMPTY_PLAYBACK_STATE,
-  loadPlaybackState,
-  nextPlaybackRate,
   pickContinueFilename,
-  PodcastPlaybackState,
   resolveSavedPositionMillis,
-  savePlaybackState,
 } from "../lib/podcast-playback";
+import { podcastPlayer, PodcastPlayerSnapshot } from "../lib/podcast-player";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const CARD_GAP = 12;
@@ -60,64 +53,20 @@ export default function PodcastScreen() {
   const [podcasts, setPodcasts] = useState<Podcast[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [playing, setPlaying] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<PodDetail | null>(null);
-  const [status, setStatus] = useState<{ position: number; duration: number; isPlaying: boolean } | null>(null);
   const [completeFeedback, setCompleteFeedback] = useState<string | null>(null);
   const [queue, setQueue] = useState<WalkTopic[]>([]);
   const [topicText, setTopicText] = useState("");
-  const [playbackState, setPlaybackState] = useState<PodcastPlaybackState>(EMPTY_PLAYBACK_STATE);
+  const [playerSnap, setPlayerSnap] = useState<PodcastPlayerSnapshot>(() => podcastPlayer.getSnapshot());
   const [barWidth, setBarWidth] = useState(0);
   const [feedToast, setFeedToast] = useState(false);
-  const soundRef = useRef<Audio.Sound | null>(null);
-  const playingRef = useRef<string | null>(null);
-  const statusRef = useRef<{ position: number; duration: number; isPlaying: boolean } | null>(null);
-  const playbackRef = useRef<PodcastPlaybackState>(EMPTY_PLAYBACK_STATE);
-  const lastLocalSaveRef = useRef<number>(0);
-  const lastServerSaveRef = useRef<number>(0);
 
-  const reportProgress = useCallback(async (fn: string, prog: number, done: boolean) => {
-    try {
-      await fetch(`${BASE_URL}/api/podcasts/progress/${fn}`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress: prog, completed: done }),
-      });
-    } catch {}
-  }, []);
-
-  const commitPlaybackState = useCallback((next: PodcastPlaybackState) => {
-    playbackRef.current = next;
-    setPlaybackState(next);
-    savePlaybackState(next);
-  }, []);
-
-  const recordPosition = useCallback(
-    (fn: string, posMs: number, durMs: number, force = false) => {
-      const now = Date.now();
-      if (!force && now - lastLocalSaveRef.current < 5000) return;
-      lastLocalSaveRef.current = now;
-      const prev = playbackRef.current;
-      const next: PodcastPlaybackState = {
-        ...prev,
-        lastFilename: fn,
-        positions: {
-          ...prev.positions,
-          [fn]: { positionMillis: posMs, durationMillis: durMs, updatedAt: now },
-        },
-      };
-      commitPlaybackState(next);
-      if (durMs > 0 && (force || now - lastServerSaveRef.current >= 15000)) {
-        lastServerSaveRef.current = now;
-        const frac = Math.max(0, Math.min(1, posMs / durMs));
-        reportProgress(fn, frac, false);
-        setPodcasts((list) =>
-          list.map((x) => (x.filename === fn ? { ...x, listen_progress: Math.max(x.listen_progress, frac) } : x))
-        );
-      }
-    },
-    [commitPlaybackState, reportProgress]
-  );
+  const playing = playerSnap.filename;
+  const playbackState = playerSnap.playbackState;
+  const status = playing
+    ? { position: playerSnap.positionMillis, duration: playerSnap.durationMillis, isPlaying: playerSnap.isPlaying }
+    : null;
 
   const fetchPodcasts = useCallback(async () => {
     try {
@@ -138,23 +87,9 @@ export default function PodcastScreen() {
   useEffect(() => {
     fetchPodcasts();
     fetchWalk();
-    loadPlaybackState().then((loaded) => {
-      playbackRef.current = loaded;
-      setPlaybackState(loaded);
-    });
-    const sub = AppState.addEventListener("change", (nextState) => {
-      if (nextState !== "active" && playingRef.current && statusRef.current) {
-        recordPosition(playingRef.current, statusRef.current.position, statusRef.current.duration, true);
-      }
-    });
-    return () => {
-      sub.remove();
-      if (playingRef.current && statusRef.current) {
-        recordPosition(playingRef.current, statusRef.current.position, statusRef.current.duration, true);
-      }
-      soundRef.current?.unloadAsync();
-    };
-  }, [fetchPodcasts, fetchWalk, recordPosition]);
+    podcastPlayer.ensureLoaded();
+    return podcastPlayer.subscribe(setPlayerSnap);
+  }, [fetchPodcasts, fetchWalk]);
 
   const addTopic = async () => {
     const title = topicText.trim();
@@ -207,15 +142,7 @@ export default function PodcastScreen() {
 
   const completePodcast = async (fn: string) => {
     try {
-      // Stop playback if playing this podcast
-      if (playing === fn && soundRef.current) {
-        await soundRef.current.unloadAsync();
-        soundRef.current = null;
-        playingRef.current = null;
-        statusRef.current = null;
-        setPlaying(null);
-        setStatus(null);
-      }
+      podcastPlayer.stopIfPlaying(fn);
       const res = await fetch(`${BASE_URL}/api/podcasts/complete/${fn}`, { method: "POST" });
       if (res.ok) {
         // Close detail view immediately, go back to grid
@@ -226,107 +153,40 @@ export default function PodcastScreen() {
     } catch {}
   };
 
-  const togglePlayPause = async () => {
-    if (!soundRef.current) return;
-    if (statusRef.current?.isPlaying) {
-      await soundRef.current.pauseAsync();
-      if (playingRef.current && statusRef.current) {
-        recordPosition(playingRef.current, statusRef.current.position, statusRef.current.duration, true);
-      }
-    } else {
-      await soundRef.current.playAsync();
-    }
+  const title = (p: Podcast) => p.title_en || p.filename.replace(".mp3", "").replace(/^story-/, "").replace(/-\d{8}-\d{4}$/, "").replace(/-/g, " ");
+
+  const togglePlayPause = () => {
+    podcastPlayer.togglePlayPause();
   };
 
   const playPodcast = async (fn: string) => {
-    if (playingRef.current === fn && soundRef.current) {
-      await togglePlayPause();
-      return;
-    }
-    if (soundRef.current) {
-      if (playingRef.current && statusRef.current) {
-        recordPosition(playingRef.current, statusRef.current.position, statusRef.current.duration, true);
-      }
-      await soundRef.current.unloadAsync();
-      soundRef.current = null;
-    }
     const pod = podcasts.find((x) => x.filename === fn);
-    const savedMs = pod
-      ? resolveSavedPositionMillis(fn, pod.duration_seconds, pod.listen_progress, playbackRef.current.positions)
-      : 0;
-    const startMs = computeResumeStartMillis(savedMs);
-    const rate = playbackRef.current.rate || 1.0;
-
-    await Audio.setAudioModeAsync({
-      playsInSilentModeIOS: true,
-      staysActiveInBackground: true,
-      interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-      shouldDuckAndroid: false,
+    await podcastPlayer.playTrack({
+      filename: fn,
+      title: pod ? title(pod) : fn,
+      subtitle: pod?.title_ar || "Alif Podcast",
+      artworkUrl: pod?.image_url ?? null,
+      durationSeconds: pod?.duration_seconds ?? 0,
+      serverProgress: pod?.listen_progress ?? 0,
     });
-    const { sound } = await Audio.Sound.createAsync(
-      { uri: `${BASE_URL}/api/podcasts/audio/${fn}` },
-      { shouldPlay: true, positionMillis: startMs, rate, shouldCorrectPitch: true },
-      (ps) => {
-        if (ps.isLoaded) {
-          const nextStatus = {
-            position: ps.positionMillis,
-            duration: ps.durationMillis || (pod ? pod.duration_seconds * 1000 : 0),
-            isPlaying: ps.isPlaying,
-          };
-          statusRef.current = nextStatus;
-          setStatus(nextStatus);
-          if (ps.didJustFinish) {
-            recordPosition(fn, nextStatus.duration, nextStatus.duration, true);
-            reportProgress(fn, 1.0, false);
-            playingRef.current = null;
-            statusRef.current = null;
-            setPlaying(null);
-            setStatus(null);
-          } else if (ps.isPlaying) {
-            recordPosition(fn, nextStatus.position, nextStatus.duration, false);
-          }
-        }
-      }
-    );
-    soundRef.current = sound;
-    playingRef.current = fn;
-    setPlaying(fn);
-    commitPlaybackState({ ...playbackRef.current, lastFilename: fn });
-  };
-
-  const seekTo = async (targetMs: number) => {
-    if (!soundRef.current || !statusRef.current) return;
-    const clamped = Math.max(0, Math.min(targetMs, statusRef.current.duration));
-    await soundRef.current.setPositionAsync(clamped);
-    if (playingRef.current) {
-      recordPosition(playingRef.current, clamped, statusRef.current.duration, true);
-    }
   };
 
   const seekRelative = async (d: number) => {
-    if (!statusRef.current) return;
-    await seekTo(statusRef.current.position + d);
+    await podcastPlayer.seekRelativeMillis(d);
   };
 
-  const cycleRate = async () => {
-    const nextRate = nextPlaybackRate(playbackRef.current.rate || 1.0);
-    commitPlaybackState({ ...playbackRef.current, rate: nextRate });
-    if (soundRef.current) {
-      try {
-        await soundRef.current.setRateAsync(nextRate, true);
-      } catch {}
-    }
+  const cycleRate = () => {
+    podcastPlayer.cycleRate();
   };
 
   const handleBarScrub = (e: GestureResponderEvent) => {
-    if (!barWidth || !statusRef.current || statusRef.current.duration <= 0) return;
+    if (!barWidth || !status || status.duration <= 0) return;
     const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / barWidth));
-    seekTo(Math.round(ratio * statusRef.current.duration));
+    void podcastPlayer.seekToMillis(Math.round(ratio * status.duration));
   };
 
   const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`; };
   const fmtDur = (sec: number) => sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)} min`;
-  const title = (p: Podcast) => p.title_en || p.filename.replace(".mp3", "").replace(/^story-/, "").replace(/-\d{8}-\d{4}$/, "").replace(/-/g, " ");
   const progress = status && status.duration > 0 ? status.position / status.duration : 0;
 
   // Detail view
