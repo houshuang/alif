@@ -118,6 +118,23 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-05 (3): Odd sound flag; Easy Listening and Hear first switched to Arabic Knight on Eleven v4
+
+**Odd sound (PR #407).** The learner heard انتظرني as "intighar" and غاضب as "whadib" and could not tell
+variant from error. Reviews now carry `odd_sound` (button on the revealed card). `scripts/check_odd_sounds.py`
+remakes the clip and a Fatima reference, and asks two Gemini judges (calibrated on decoy clips) for IPA and
+departures marked variant or error. First four flags: one standard, two variants (ظ said as [zˤ], the Hijazi/
+Egyptian/Levantine sound, accepted; a softened غ), one where the judges disagreed. No genuine error found.
+
+**Voice (PR #408).** ElevenLabs screen (IVC, PVC, Knight; v2, v3, v4) in the voice-text harness: Knight v2
+was most accurate, v4 sounded best and kept the full style clean but adds endings in the no-endings style.
+The learner chose v4 by ear for everything. Prod sets `ALIF_LISTENING_VOICE=eleven_v4`; refusals (quota,
+429) fall back to the free Zariyah voice and pause paid calls for an hour. Single words stay on Edge. The
+screen used about half the month's credits; ask before any further ElevenLabs test runs. The RootsOfKnowledge
+PVC was never fine-tuned (stuck at speaker verification). Readout: does the by-ear score or Odd-sound rate
+change after the switch (compare `listening_reviews` before and after 2026-12-05), and does the credit last
+the month. Details: `research/listening-ladder-2026-12/voice-text/README.md` § ElevenLabs voices.
+
 ## 2026-12-05 (2): Other voices for Easy Listening; first-day readout corrected
 
 Ran the voice-text harness over all 32 Edge Arabic voices (screen), then the best four plus

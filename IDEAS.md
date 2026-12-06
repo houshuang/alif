@@ -4,6 +4,8 @@
 
 Own stock of short sentences from words with stability ≥30 days; a per-sentence difficulty model (words, syllables, word strength, form changes, clitics, waṣl and sun-letter junctions, pauses, repetition, speech rate) and a learner level; cards near 80% predicted by ear; length first, then speed; no scheduling effect. Open: refit the weights from `listening_reviews` once there are a few hundred; per-feature diagnosis (which junctions or forms cost most); natural voices at full speed as a top rung; a "missed by ear" word list fed to Hear first; short two-sentence pairs and mini-dialogues as the next rungs after 10-word sentences; offline stock for the walk.
 
+Added 2026-12-05: Odd sound flag with judge check (variant vs error); voice switched to Arabic Knight on Eleven v4 with free fallback. Open: try `eleven_v4_turbo` (cheaper) only with the learner's OK; stop the v4 endings in the no-endings style (respell, or v2 for that style); fine-tune the RootsOfKnowledge PVC once speaker verification passes.
+
 ## 🟢 [BUILT 2026-12-04] Hear-first toggle in sentence review (free Edge voice)
 
 Learner idea after understanding a slow fusha video by ear (experiment log 2026-12-04). The aim is to
