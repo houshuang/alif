@@ -27,7 +27,7 @@ import copy
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 os.environ.setdefault("ALIF_SKIP_MIGRATIONS", "1")
@@ -40,6 +40,10 @@ from app.services.sentence_validator import normalize_alef, strip_diacritics  # 
 
 DERIVED_KEYS = ("masdar", "active_participle", "passive_participle")
 SEED_STATES = ("known", "learning")
+# Day-11 readout (2026-12-06): seeded derived words scored 63.1% vs 81.3% on
+# their parent verbs. Cap inherited stability so each derived form gets an
+# early verification review before counting as firm (S >= 30d).
+MAX_SEEDED_STABILITY_DAYS = 14.0
 
 
 def _key(text: str) -> str:
@@ -103,7 +107,24 @@ def apply(db, pairs: list[dict]) -> None:
             row = UserLemmaKnowledge(lemma_id=lemma.lemma_id, source=lemma.source)
             db.add(row)
         row.knowledge_state = verb_row.knowledge_state
-        row.fsrs_card_json = copy.deepcopy(verb_row.fsrs_card_json)
+        card = copy.deepcopy(verb_row.fsrs_card_json)
+        if isinstance(card, dict):
+            stab = float(card.get("stability") or 0)
+            if stab > MAX_SEEDED_STABILITY_DAYS:
+                card["stability"] = MAX_SEEDED_STABILITY_DAYS
+                due_cap = now + timedelta(days=MAX_SEEDED_STABILITY_DAYS)
+                raw_due = card.get("due")
+                if raw_due:
+                    try:
+                        cur_due = datetime.fromisoformat(str(raw_due).replace("Z", "+00:00"))
+                        if cur_due.tzinfo is None:
+                            cur_due = cur_due.replace(tzinfo=timezone.utc)
+                        if cur_due < due_cap:
+                            due_cap = cur_due
+                    except ValueError:
+                        pass
+                card["due"] = due_cap.isoformat()
+        row.fsrs_card_json = card
         row.last_reviewed = verb_row.last_reviewed
         row.introduced_at = now
         row.graduated_at = now

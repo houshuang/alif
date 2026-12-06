@@ -112,12 +112,77 @@ def test_switch_and_empty_list_turn_the_allowance_off(db_session, monkeypatch):
 
 
 def test_interleave_alternates_frequent_words_and_other_words(db_session):
-    frequent = [_lemma(db_session, WORDS[i], rank=10 + i).lemma_id for i in range(2)]
+    frequent = [_lemma(db_session, WORDS[i], rank=10 + i).lemma_id for i in range(5)]
     other = [_lemma(db_session, WORDS[5 + i], rank=4000 + i).lemma_id for i in range(3)]
     db_session.commit()
 
+    # Default 3:1 frequent-to-other ratio
     order = interleave_frequent(db_session, other + frequent)
-    assert order == [frequent[0], other[0], frequent[1], other[1], other[2]]
+    assert order == [
+        frequent[0], frequent[1], frequent[2], other[0],
+        frequent[3], frequent[4], other[1], other[2],
+    ]
+    # Explicit 1:1 ratio still supported
+    assert interleave_frequent(db_session, other[:2] + frequent[:2], frequent_per_other=1) == [
+        frequent[0], other[0], frequent[1], other[1],
+    ]
+
+
+def test_filter_recovery_lane_misses_keeps_main_lane_and_picks_only(db_session, monkeypatch):
+    from app.services.missed_word_recovery import OpenMiss, filter_recovery_lane_misses
+
+    now = datetime.now(timezone.utc)
+    freq = _lemma(db_session, WORDS[0], rank=200)
+    snap_tail = _lemma(db_session, WORDS[1], rank=6000)
+    rare_tail = _lemma(db_session, WORDS[2], rank=7000)
+    db_session.add_all([
+        UserLemmaKnowledge(lemma_id=freq.lemma_id, knowledge_state="known", source="frequency_core"),
+        UserLemmaKnowledge(lemma_id=snap_tail.lemma_id, knowledge_state="known", source="snap"),
+        UserLemmaKnowledge(lemma_id=rare_tail.lemma_id, knowledge_state="known", source="book"),
+    ])
+    db_session.commit()
+
+    misses = {
+        lid: OpenMiss(lemma_id=lid, missed_at=now, rating=1, successes=0, required_successes=2, word_card_misses=0)
+        for lid in (freq.lemma_id, snap_tail.lemma_id, rare_tail.lemma_id)
+    }
+    filtered = filter_recovery_lane_misses(db_session, misses)
+    assert set(filtered) == {freq.lemma_id, snap_tail.lemma_id}
+
+    monkeypatch.setenv("ALIF_MISSED_RECOVERY_MAIN_LANE_ONLY", "0")
+    assert set(filter_recovery_lane_misses(db_session, misses)) == set(misses)
+
+
+def test_seed_derived_from_verb_caps_stability_at_14_days(db_session):
+    from scripts.seed_derived_from_verb import MAX_SEEDED_STABILITY_DAYS, apply
+
+    now = datetime.now(timezone.utc)
+    verb_high = _lemma(db_session, "كتب", rank=50)
+    part_high = _lemma(db_session, "كاتب", rank=200)
+    verb_low = _lemma(db_session, "درس", rank=60)
+    part_low = _lemma(db_session, "دارس", rank=400)
+    db_session.add_all([
+        UserLemmaKnowledge(
+            lemma_id=verb_high.lemma_id, knowledge_state="known", source="study",
+            fsrs_card_json={"stability": 210.0, "due": (now + timedelta(days=180)).isoformat()},
+        ),
+        UserLemmaKnowledge(
+            lemma_id=verb_low.lemma_id, knowledge_state="known", source="study",
+            fsrs_card_json={"stability": 6.5, "due": (now + timedelta(days=5)).isoformat()},
+        ),
+    ])
+    db_session.commit()
+
+    apply(db_session, [
+        {"lemma_id": part_high.lemma_id, "verb_id": verb_high.lemma_id, "form": "active_participle", "state": "known", "stability": 210.0},
+        {"lemma_id": part_low.lemma_id, "verb_id": verb_low.lemma_id, "form": "active_participle", "state": "known", "stability": 6.5},
+    ])
+    uk_high = db_session.query(UserLemmaKnowledge).filter_by(lemma_id=part_high.lemma_id).one()
+    uk_low = db_session.query(UserLemmaKnowledge).filter_by(lemma_id=part_low.lemma_id).one()
+    assert uk_high.fsrs_card_json["stability"] == MAX_SEEDED_STABILITY_DAYS
+    due_high = datetime.fromisoformat(uk_high.fsrs_card_json["due"])
+    assert (due_high - now).total_seconds() <= (MAX_SEEDED_STABILITY_DAYS + 0.1) * 86400
+    assert uk_low.fsrs_card_json["stability"] == 6.5
 
 
 def test_frequent_leech_returns_while_box1_is_full(db_session, monkeypatch):

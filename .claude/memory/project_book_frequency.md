@@ -18,6 +18,12 @@ Stian's goal since 2026-11-25, in his words: "work aggressively at reaching 100%
 
 **Baseline after both word batches (717 lemmas created, 141 seeded from verbs, 1,911 stored sentence words remapped):** firm 365/500, 273/500, 410/1,000; not started 30/91/333; suspended 1/21/44. Readouts 2026-12-09 and 2026-12-23 (experiment-log entries "2026-11-25 (5)" to "(8)"); on 12-09 also compare miss rates of seeded words with their verbs.
 
+**Day-11 early readout (2026-12-06, `research/analysis-2026-12-06-fluency-syntax-and-slots.md`):**
+- Bands: firm 366/500, 266/500, 403/1,000; not started **0/69/315** (Band 1–500 100% started!); suspended **0/8/52**.
+- Post-Nov-25 (472 cards) vs. Nov 18–24 (388 cards): green cards 44.1% → 54.7%, collateral 73.1% → 80.0%, primary 79.4% → 83.5%, top-2,000 effort 43.4% → 54.7%. Keep scheduler untouched.
+- **Seeded derived words verdict:** 63.1% green (113/179, 60 distinct) vs. 81.3% (74/91) on parent verbs (−18.2 pp). Cap future seeded stability at 7–14d instead of inheriting 100–290d.
+- Firm-word dip (105 drops vs. 62 gains, median overdue −45.8d; 50/105 in >2,000, only 13 in 1–500) came from over-optimistically seeded derived words + not-due tail collateral misses, not overdue backlog.
+
 **Open (IDEAS.md "Word-credit follow-ups"):** verbal nouns spelled like their verb (عِلْم, نَظَر, جَهْل); stored words on a wrong verb and أُخْرَى forms not remapped (`remap_to_new_lemmas.py` moves nouns/adjectives only, because the resolver alone proposed wrong moves); new verb lemmas catch other words through stored forms (حُلْواً → حَلَّ); per-word speed needs a timed word check (not decided); ACTFL test not booked. Server Claude CLI weekly limit was hit 2026-11-25 (other projects share the login); when it is out, check that fallback answers are actually parsed.
 
 **Why:** the fused frequency core ranks in-vocabulary lemmas first, so it hid the gaps. **How to apply:** rank questions go to the book list; coverage claims go through running text ([[feedback_text_to_lemma_hardened_path]]); a "missing" or "folded" word usually means a missing lemma, and creating the lemma moves its tokens.

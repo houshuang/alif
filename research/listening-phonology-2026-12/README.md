@@ -28,3 +28,11 @@ Rebuild and redeploy:
     backend/.venv/bin/python research/listening-phonology-2026-12/build.py
     # copy index.html and audio/ to a scratch folder, then:
     npx wrangler pages deploy <folder> --project-name=arabic-sound-joins --branch main
+
+## 2026-12-06 Expansion
+
+Added four new reference sections to `content.py` (who did what / attached pronouns; verb vs. noun, passive & `u-` prefix; person, number & `لم/لن/لا` negation; MSA verb+preposition & discourse skeleton chunks) plus `drills_content.py`, turning the site into three tabs:
+
+1. **Guide** — all 11 phonology and morphosyntax sections with slow (−30%) and normal free Edge (`Zariyah`) audio. Original 7 sections preserve their verified `voice_text()` clips; all new material uses `app.services.arabic_voice.for_voice()`.
+2. **Ear & Eye Drills** — 44 forced-parsing minimal-pair items across 4 categories, toggleable between **By Ear** (audio first, Arabic hidden) and **Unvocalized Reading** (silent; excludes 9 vowel-dependent ear-only items so every unvocalized question is unambiguous).
+3. **Clause & Speed** — progressive clause-by-clause unfolding of 6 multi-clause MSA sentences (22–36 words, with referent/pivot notes and full-sentence audio) plus a 40-item **Fast Eyes** unvocalized chunk flush (`1.5s / 2.0s / 3.0s` pace bar).

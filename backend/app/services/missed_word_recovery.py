@@ -19,15 +19,17 @@ but the last required success must come from a full sentence.
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.models import LookupMiss, ReviewLog
+from app.models import LookupMiss, ReviewLog, UserLemmaKnowledge
 
 MISSED_RECOVERY_VERSION = "missed_word_recovery_v1"
+MISSED_RECOVERY_MAIN_LANE_ENV = "ALIF_MISSED_RECOVERY_MAIN_LANE_ONLY"
 FRAGMENT_REVIEW_MODE = "fragment"
 MISSED_RECOVERY_WINDOW_DAYS = 30
 MISSED_RECOVERY_REQUIRED_SUCCESSES = 2
@@ -160,6 +162,44 @@ def open_misses(
             misses_in_run=entry["misses_in_run"],
         )
     return result
+
+
+def filter_recovery_lane_misses(
+    db: Session,
+    misses: dict[int, OpenMiss],
+    knowledge_by_id: dict[int, UserLemmaKnowledge] | None = None,
+) -> dict[int, OpenMiss]:
+    """Scope the VIP missed-word lane to book main-lane words when book_frequency_v1 is active.
+
+    Slow-lane (>2,000, non-pick) misses still receive normal FSRS scheduling via
+    ordinary review, without taking reserved recovery cards, phrase follow-ups,
+    or extra due-menu generation away from top-2,000 words and active reading picks.
+    """
+    if not misses:
+        return misses
+    if os.environ.get(MISSED_RECOVERY_MAIN_LANE_ENV, "1").strip().lower() in {"0", "false", "no", "off"}:
+        return misses
+    from app.services.frequency_lanes import (
+        book_frequency_active,
+        book_frequency_ranks,
+        is_book_main_lane_word,
+    )
+    if not book_frequency_active(db):
+        return misses
+    if knowledge_by_id is None:
+        knowledge_by_id = {
+            k.lemma_id: k
+            for k in db.query(UserLemmaKnowledge)
+            .filter(UserLemmaKnowledge.lemma_id.in_(misses))
+            .all()
+        }
+    book_ranks = book_frequency_ranks(db, set(misses))
+    return {
+        lid: miss
+        for lid, miss in misses.items()
+        if lid in knowledge_by_id
+        and is_book_main_lane_word(knowledge_by_id[lid], book_ranks.get(lid))
+    }
 
 
 def recovery_order(misses: dict[int, OpenMiss]) -> list[int]:

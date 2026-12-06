@@ -1,5 +1,28 @@
 # Alif — Master Ideas File
 
+## 🟢 [PROTOTYPE LIVE 2026-12-06] Forced-parsing morphosyntax drills + MSA skeleton chunks (`arabic-sound-joins.pages.dev`)
+
+From the 2026-12-06 fluency/syntax review (`research/analysis-2026-12-06-fluency-syntax-and-slots.md`). Pure exposure is slow to fix low-salience morphosyntactic parsing (verb vs. noun homographs, VSO subject vs. attached object pronoun, passive `u-i` / Form II–IV `u-` melody, person/number/negation) because world knowledge lets the reader guess the gist ("lexical preference"). Similarly, ~80–120 non-transparent MSA "skeleton chunks" (`قَامَ بِـ`, `حَصَلَ عَلَى`, `أَدَّى إِلَى`, `تَمَكَّنَ مِنْ`, `أَشَارَ إِلَى`, `دَلَّ عَلَى`, `غَيْرَ أَنَّ`, `مِمَّا أَدَّى إِلَى`, `لَا بُدَّ مِنْ`) drive real prose/audio and mislead when learned only as isolated lemmas—whereas transparent frequent phrases (like `بِجَانِب`) do NOT need tracking and come naturally from exposure.
+
+- **Prototype live (zero DB/FSRS changes):** Expanded `research/listening-phonology-2026-12/` on `https://arabic-sound-joins.pages.dev` with 4 new reference sections + interactive **Ear & Eye Drills** (~48 minimal-pair items where all answer choices share the same content words, toggleable between **By Ear** and **Unvocalized Reading**) + **Clause Unfolding** (10 multi-clause 22–38 word MSA sentences unfolded clause by clause with referent notes) + **Fast Eyes** (40-item 2-second unvocalized chunk flush). All new audio uses free Edge TTS (`Zariyah`, $0 cost).
+- **If it clicks:** Decide whether to fold (a) verb-conjugation/clitic & multi-clause rungs into **Easy Listening** (using free Edge voices `Zariyah`/`Fatima`/`Noura`/`Fahed` for variety—not paid ElevenLabs), (b) a curated 80–120 BAREC-ranked MSA skeleton-chunk pack into Easy Listening / Word Card prepositions (`حَصَلَ (+ عَلَى)`), or keep forced-parsing drills as a finite 2–3 week calibrator outside FSRS.
+
+## 🔵 [PROPOSED 2026-12-06] MSA Audiobook/Podcast Lines (reuse `Dialect Lines` UX for car-waiting audio)
+
+`Dialect Lines` (`app/dialect.tsx`) already implements blind → Arabic → English → word-lookup → replay on sliced native audio clips with its own isolated table (zero FSRS impact). Pointing the same UX at real MSA podcasts or audiobooks that the learner can *almost* follow turns 5–15 min audio-OK phone moments (waiting in car) into direct native-speed oral decoding practice, feeding straight into screen-free walk listening of the same episode.
+
+## 🟢 [PROTOTYPE LIVE 2026-12-06] Laptop Synced Reading-While-Listening (RWL) HTML player (`arabic-sound-joins.pages.dev/rwl/`)
+
+For concentrated laptop sessions (2–3×/wk, 20–30 min): standalone HTML player (`research/rwl-studio-2026-12/build_rwl.py`, live at `https://arabic-sound-joins.pages.dev/rwl/`) pairing free `edge-tts` `WordBoundary` millisecond timestamps (two free voices: `Zariyah` and `Hamed`) with synchronized unvocalized/book-marked Arabic text, speed slider (`0.70× / 0.85× / 1.00× / 1.15×`), live effective-WPM readout, click-any-word seek, sentence-level English translation & glosses toggle, sentence looping for 60-second shadowing, and a built-in silent WPM timer (before vs. after RWL). Pre-loaded with 2 real pages from owned books (`غفوةٌ ذاتَ ظهيرة` p. 87 and `الدُّمية` p. 123); ready to ingest snapped pages from `Capuccino` or `حين إختفى النحل`.
+
+## 🔵 [PROPOSED 2026-12-06] Pre-briefed real MSA podcasts/audiobooks for evening walks
+
+After evaluating the existing Macron Book Club Walk pilot and daily Walk episodes in `/api/podcasts/feed.xml`: extend `scripts/generate_bridge_episode.py` to episode scale—a 4–5 min Zone-2 Arabic pre-brief (8–10 key unknown words glossed in firm Arabic + simple 2-min overview, using free Edge voices) stitched directly in front of a real MSA podcast episode or audiobook chapter at `0.88×` or `1.0×`.
+
+## 🔵 [PROPOSED 2026-12-06] Pre-scored NYC physical MSA book shortlist (`reading_readiness.py`)
+
+Learner wants physical books he owns (dislikes printing pages); currently owns mostly Macron-level non-fiction (294/373 remaining unknowns appear on only 1 page) and plans to browse Arabic bookstores in NYC in ~1 month. Before the trip, score candidate narrative MSA books (modern short fiction, Kanafani, Mahfouz, Hindawi history/biography, translated classics with matching audiobooks) with `scripts/reading_readiness.py` against live prod vocab so he has a shortlist ranked by actual coverage (86–92%) and clause length. Meanwhile, resume **Pre-read** on upcoming Macron pages (stops post-Nov 30 paper-note leak) and evaluate un-suspending recurring Macron leeches (`مَأْلُوف`, `حِقْبَة`, `اِحْتَلَّ`) after the Dec 9 `book_frequency_v1` readout.
+
 ## 🟢 [BUILT 2026-12-04] Easy Listening: a listening ladder kept near 80% understood by ear
 
 Own stock of short sentences from words with stability ≥30 days; a per-sentence difficulty model (words, syllables, word strength, form changes, clitics, waṣl and sun-letter junctions, pauses, repetition, speech rate) and a learner level; cards near 80% predicted by ear; length first, then speed; no scheduling effect. Open: refit the weights from `listening_reviews` once there are a few hundred; per-feature diagnosis (which junctions or forms cost most); natural voices at full speed as a top rung; a "missed by ear" word list fed to Hear first; short two-sentence pairs and mini-dialogues as the next rungs after 10-word sentences; offline stock for the walk.
