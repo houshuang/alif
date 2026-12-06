@@ -1136,6 +1136,7 @@ measured against their own Box-1 load:
 | `FREQUENT_NEW_PER_PASS` | 4 | frequent starts per intake pass (one pass per reviewed session) |
 | `FREQUENT_DAILY_REINTRO` | 6 | suspended frequent leeches reintroduced per UTC day, most frequent first |
 | `FREQUENT_BOX1_LIMIT` | 40 | frequent words in Box 1 at which both close |
+| `FREQUENT_ACQUIRING_RATIO` | 3 | frequent acquiring words interleaved per 1 other word (was 1:1 until 2026-12-06) |
 | `FREQUENT_LEECH_MAX_DELAY_DAYS` | 3 | longest wait after suspending a frequent leech |
 | `ACQUIRING_RESERVED_SLOT_FRACTION` | 0.4 (was 0.3) | base cards reserved for due acquiring words |
 
@@ -2127,7 +2128,7 @@ remaining cards on the next card advance. See Section 8 "Sentence Pre-Warming" f
 | `RETEST_CREDIT_GAP` | 30 min | Quiz-mode (checkpoint/wrap-up) success within this gap of a rating-1 review cannot promote a box, graduate, or count in the leech window (rapid re-exposure experiment, 2026-07-25) |
 | `NEVER_REVIEWED_BOOST` | 5.0 | Score multiplier for sentences targeting acquiring words with 0 reviews OR 0% accuracy |
 | `LAPSED_BOOST` | 3.0 | Score multiplier for sentences targeting any due word in `lapsed` state — drives aggressive re-exposure after a miss |
-| Reserved base cards | 30% + 40% | Before the greedy pass, up to 30% of base cards go to open misses (`missed_word_recovery_v1`) and up to 40% to due acquiring words (30% until 2026-11-25; frequent and other words alternate) (`acquiring_reserved_v1`); card score is coverage ** 1.5, so without the reserve a full stock of 4–6-due-word cards takes every slot (2026-11-20). Default selector policy only |
+| Reserved base cards | 30% + 40% | Before the greedy pass, up to 30% of base cards go to open misses (`missed_word_recovery_v1`, scoped to book main-lane words `book_rank <= 2,000` + reading picks via `ALIF_MISSED_RECOVERY_MAIN_LANE_ONLY=1` since 2026-12-06) and up to 40% to due acquiring words (30% until 2026-11-25; interleaved 3:1 frequent vs. other since 2026-12-06) (`acquiring_reserved_v1`); card score is coverage ** 1.5, so without the reserve a full stock of 4–6-due-word cards takes every slot (2026-11-20). Default selector policy only |
 | `ESTABLISHED_LAPSE_MIN_PRE_STABILITY_DAYS` | 7 days | Latest non-acquisition rating-1 pre-card stability required for the one-slot established-lapse recovery lane |
 | Live selector policy | `r1_established_lapse` | S0 plus at most one workload-neutral later-slot established-lapse swap; rollback is `s0` |
 | `OVERDUE_ESCALATION_DAYS` | 0.5 | Start boosting score after this many days overdue |
