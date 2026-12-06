@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.models import ReviewLog, SentenceReviewLog, UserLemmaKnowledge
 from app.services.acquisition_service import true_new_acquisition_episode_filter
 from app.services.fsrs_service import parse_json_column
+from app.services.known_words import count_known_words
 from app.services.sentence_review_service import _parse_card_datetime
 
 
@@ -81,11 +82,7 @@ def today_progress(db: Session, now: datetime | None = None) -> dict[str, int]:
         before, after = log.get("acquisition_box_before"), log.get("acquisition_box_after")
         if isinstance(before, int) and isinstance(after, int) and after > before:
             moved_up.add(lemma_id)
-    known = (
-        db.query(func.count(UserLemmaKnowledge.id))
-        .filter(UserLemmaKnowledge.knowledge_state.in_(["known", "learning"]))
-        .scalar()
-    )
+    known = count_known_words(db)
     return {
         "cards": len(cards),
         "due_words": len(due_or_target),
