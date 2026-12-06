@@ -39,7 +39,7 @@ def test_today_progress_counts_only_today(client, db_session):
 
     assert today_progress(db_session, now) == {
         "cards": 2, "due_words": 0, "words_reviewed": 4, "words_correct": 3,
-        "new_words": 1, "moved_up": 1, "graduated": 1, "known": 2,
+        "new_words": 1, "moved_up": 1, "graduated": 1, "known": 1,
     }
     assert set(client.get("/api/review/today").json()) == {
         "cards", "due_words", "words_reviewed", "words_correct", "new_words", "moved_up", "graduated", "known",

@@ -6,6 +6,7 @@ from sqlalchemy import func, case, or_
 from collections import Counter
 
 from app.services.attention_policy import maintenance_clause
+from app.services.known_words import count_known_words
 from app.database import get_db
 from app.models import (
     Lemma, UserLemmaKnowledge, ReviewLog, Root,
@@ -337,7 +338,7 @@ def _get_daily_goal(db: Session, new_word_target: int | None = None) -> DailyGoa
 def _get_basic_stats(db: Session) -> StatsOut:
     now = datetime.now(timezone.utc)
     total = db.query(func.count(Lemma.lemma_id)).scalar() or 0
-    known = _count_state(db, "known")
+    known = count_known_words(db)
     learning = _count_state(db, "learning")
     new_count = _count_state(db, "new")
     lapsed = _count_state(db, "lapsed")
@@ -1162,7 +1163,7 @@ def get_analytics(
         )
         .scalar() or 0
     )
-    cefr = _estimate_cefr(basic.known + basic.learning, acquiring_known=acquiring_recognized)
+    cefr = _estimate_cefr(basic.known, acquiring_known=acquiring_recognized)
     history = _get_daily_history(db, days, first_known_dates=first_known_dates)
 
     comp_today = _get_comprehension_breakdown(db, 0)
@@ -1256,7 +1257,7 @@ def get_book_frequency_words(
 
 @router.get("/cefr", response_model=CEFREstimate)
 def get_cefr(db: Session = Depends(get_db)):
-    known = _count_state(db, "known") + _count_state(db, "learning")
+    known = count_known_words(db)
     acq_known = (
         db.query(func.count(UserLemmaKnowledge.id))
         .filter(

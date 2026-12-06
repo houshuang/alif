@@ -33,6 +33,7 @@ from app.schemas import (
 )
 from app.services.listening import get_listening_candidates
 from app.services.interaction_logger import log_interaction
+from app.services.known_words import count_known_words
 from app.services.sentence_selector import build_session
 from app.services.sentence_review_service import submit_sentence_review, undo_sentence_review
 from app.services.sentence_eligibility import (
@@ -1501,11 +1502,7 @@ def get_session_end(session_id: str, db: Session = Depends(get_db)):
     activity = _session_activity_counts(db, session_id)
 
     # --- Known count + reviews today (simple counts) ---
-    known_count = (
-        db.query(func.count(UserLemmaKnowledge.id))
-        .filter(UserLemmaKnowledge.knowledge_state.in_(["known", "learning"]))
-        .scalar() or 0
-    )
+    known_count = count_known_words(db)
     reviews_today = (
         db.query(func.count(ReviewLog.id))
         .filter(ReviewLog.reviewed_at >= today_start)
