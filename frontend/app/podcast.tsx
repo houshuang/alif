@@ -12,11 +12,23 @@ import {
   TextInput,
   Share,
   Platform,
+  AppState,
+  GestureResponderEvent,
 } from "react-native";
-import { Audio } from "expo-av";
+import { Audio, InterruptionModeIOS } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fontFamily, arabicText } from "../lib/theme";
 import { BASE_URL } from "../lib/api";
+import {
+  computeResumeStartMillis,
+  EMPTY_PLAYBACK_STATE,
+  loadPlaybackState,
+  nextPlaybackRate,
+  pickContinueFilename,
+  PodcastPlaybackState,
+  resolveSavedPositionMillis,
+  savePlaybackState,
+} from "../lib/podcast-playback";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const CARD_GAP = 12;
@@ -55,7 +67,57 @@ export default function PodcastScreen() {
   const [completeFeedback, setCompleteFeedback] = useState<string | null>(null);
   const [queue, setQueue] = useState<WalkTopic[]>([]);
   const [topicText, setTopicText] = useState("");
+  const [playbackState, setPlaybackState] = useState<PodcastPlaybackState>(EMPTY_PLAYBACK_STATE);
+  const [barWidth, setBarWidth] = useState(0);
+  const [feedToast, setFeedToast] = useState(false);
   const soundRef = useRef<Audio.Sound | null>(null);
+  const playingRef = useRef<string | null>(null);
+  const statusRef = useRef<{ position: number; duration: number; isPlaying: boolean } | null>(null);
+  const playbackRef = useRef<PodcastPlaybackState>(EMPTY_PLAYBACK_STATE);
+  const lastLocalSaveRef = useRef<number>(0);
+  const lastServerSaveRef = useRef<number>(0);
+
+  const reportProgress = useCallback(async (fn: string, prog: number, done: boolean) => {
+    try {
+      await fetch(`${BASE_URL}/api/podcasts/progress/${fn}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ progress: prog, completed: done }),
+      });
+    } catch {}
+  }, []);
+
+  const commitPlaybackState = useCallback((next: PodcastPlaybackState) => {
+    playbackRef.current = next;
+    setPlaybackState(next);
+    savePlaybackState(next);
+  }, []);
+
+  const recordPosition = useCallback(
+    (fn: string, posMs: number, durMs: number, force = false) => {
+      const now = Date.now();
+      if (!force && now - lastLocalSaveRef.current < 5000) return;
+      lastLocalSaveRef.current = now;
+      const prev = playbackRef.current;
+      const next: PodcastPlaybackState = {
+        ...prev,
+        lastFilename: fn,
+        positions: {
+          ...prev.positions,
+          [fn]: { positionMillis: posMs, durationMillis: durMs, updatedAt: now },
+        },
+      };
+      commitPlaybackState(next);
+      if (durMs > 0 && (force || now - lastServerSaveRef.current >= 15000)) {
+        lastServerSaveRef.current = now;
+        const frac = Math.max(0, Math.min(1, posMs / durMs));
+        reportProgress(fn, frac, false);
+        setPodcasts((list) =>
+          list.map((x) => (x.filename === fn ? { ...x, listen_progress: Math.max(x.listen_progress, frac) } : x))
+        );
+      }
+    },
+    [commitPlaybackState, reportProgress]
+  );
 
   const fetchPodcasts = useCallback(async () => {
     try {
@@ -73,7 +135,26 @@ export default function PodcastScreen() {
     } catch {}
   }, []);
 
-  useEffect(() => { fetchPodcasts(); fetchWalk(); return () => { soundRef.current?.unloadAsync(); }; }, [fetchPodcasts, fetchWalk]);
+  useEffect(() => {
+    fetchPodcasts();
+    fetchWalk();
+    loadPlaybackState().then((loaded) => {
+      playbackRef.current = loaded;
+      setPlaybackState(loaded);
+    });
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active" && playingRef.current && statusRef.current) {
+        recordPosition(playingRef.current, statusRef.current.position, statusRef.current.duration, true);
+      }
+    });
+    return () => {
+      sub.remove();
+      if (playingRef.current && statusRef.current) {
+        recordPosition(playingRef.current, statusRef.current.position, statusRef.current.duration, true);
+      }
+      soundRef.current?.unloadAsync();
+    };
+  }, [fetchPodcasts, fetchWalk, recordPosition]);
 
   const addTopic = async () => {
     const title = topicText.trim();
@@ -97,8 +178,13 @@ export default function PodcastScreen() {
   const shareFeed = async () => {
     const url = `${BASE_URL}/api/podcasts/feed.xml?base=${encodeURIComponent(BASE_URL)}`;
     try {
-      if (Platform.OS === "web") await navigator.clipboard.writeText(url);
-      else await Share.share({ message: url });
+      if (Platform.OS === "web") {
+        await navigator.clipboard.writeText(url);
+        setFeedToast(true);
+        setTimeout(() => setFeedToast(false), 2500);
+      } else {
+        await Share.share({ message: url, url });
+      }
     } catch {}
   };
 
@@ -119,21 +205,14 @@ export default function PodcastScreen() {
     } catch {}
   };
 
-  const reportProgress = async (fn: string, prog: number, done: boolean) => {
-    try {
-      await fetch(`${BASE_URL}/api/podcasts/progress/${fn}`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress: prog, completed: done }),
-      });
-    } catch {}
-  };
-
   const completePodcast = async (fn: string) => {
     try {
       // Stop playback if playing this podcast
       if (playing === fn && soundRef.current) {
         await soundRef.current.unloadAsync();
         soundRef.current = null;
+        playingRef.current = null;
+        statusRef.current = null;
         setPlaying(null);
         setStatus(null);
       }
@@ -147,35 +226,102 @@ export default function PodcastScreen() {
     } catch {}
   };
 
+  const togglePlayPause = async () => {
+    if (!soundRef.current) return;
+    if (statusRef.current?.isPlaying) {
+      await soundRef.current.pauseAsync();
+      if (playingRef.current && statusRef.current) {
+        recordPosition(playingRef.current, statusRef.current.position, statusRef.current.duration, true);
+      }
+    } else {
+      await soundRef.current.playAsync();
+    }
+  };
+
   const playPodcast = async (fn: string) => {
-    if (soundRef.current) { await soundRef.current.unloadAsync(); soundRef.current = null; }
-    if (playing === fn) { setPlaying(null); setStatus(null); return; }
-    await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, staysActiveInBackground: true });
+    if (playingRef.current === fn && soundRef.current) {
+      await togglePlayPause();
+      return;
+    }
+    if (soundRef.current) {
+      if (playingRef.current && statusRef.current) {
+        recordPosition(playingRef.current, statusRef.current.position, statusRef.current.duration, true);
+      }
+      await soundRef.current.unloadAsync();
+      soundRef.current = null;
+    }
+    const pod = podcasts.find((x) => x.filename === fn);
+    const savedMs = pod
+      ? resolveSavedPositionMillis(fn, pod.duration_seconds, pod.listen_progress, playbackRef.current.positions)
+      : 0;
+    const startMs = computeResumeStartMillis(savedMs);
+    const rate = playbackRef.current.rate || 1.0;
+
+    await Audio.setAudioModeAsync({
+      playsInSilentModeIOS: true,
+      staysActiveInBackground: true,
+      interruptionModeIOS: InterruptionModeIOS.DoNotMix,
+      shouldDuckAndroid: false,
+    });
     const { sound } = await Audio.Sound.createAsync(
       { uri: `${BASE_URL}/api/podcasts/audio/${fn}` },
-      { shouldPlay: true },
+      { shouldPlay: true, positionMillis: startMs, rate, shouldCorrectPitch: true },
       (ps) => {
         if (ps.isLoaded) {
-          setStatus({ position: ps.positionMillis, duration: ps.durationMillis || 0, isPlaying: ps.isPlaying });
-          if (ps.didJustFinish) { reportProgress(fn, 1.0, false); setPlaying(null); setStatus(null); }
+          const nextStatus = {
+            position: ps.positionMillis,
+            duration: ps.durationMillis || (pod ? pod.duration_seconds * 1000 : 0),
+            isPlaying: ps.isPlaying,
+          };
+          statusRef.current = nextStatus;
+          setStatus(nextStatus);
+          if (ps.didJustFinish) {
+            recordPosition(fn, nextStatus.duration, nextStatus.duration, true);
+            reportProgress(fn, 1.0, false);
+            playingRef.current = null;
+            statusRef.current = null;
+            setPlaying(null);
+            setStatus(null);
+          } else if (ps.isPlaying) {
+            recordPosition(fn, nextStatus.position, nextStatus.duration, false);
+          }
         }
       }
     );
     soundRef.current = sound;
+    playingRef.current = fn;
     setPlaying(fn);
+    commitPlaybackState({ ...playbackRef.current, lastFilename: fn });
   };
 
-  const togglePlayPause = async () => {
-    if (!soundRef.current) return;
-    if (status?.isPlaying) {
-      await soundRef.current.pauseAsync();
-      if (playing && status) reportProgress(playing, status.duration > 0 ? status.position / status.duration : 0, false);
-    } else { await soundRef.current.playAsync(); }
+  const seekTo = async (targetMs: number) => {
+    if (!soundRef.current || !statusRef.current) return;
+    const clamped = Math.max(0, Math.min(targetMs, statusRef.current.duration));
+    await soundRef.current.setPositionAsync(clamped);
+    if (playingRef.current) {
+      recordPosition(playingRef.current, clamped, statusRef.current.duration, true);
+    }
   };
 
   const seekRelative = async (d: number) => {
-    if (!soundRef.current || !status) return;
-    await soundRef.current.setPositionAsync(Math.max(0, Math.min(status.position + d, status.duration)));
+    if (!statusRef.current) return;
+    await seekTo(statusRef.current.position + d);
+  };
+
+  const cycleRate = async () => {
+    const nextRate = nextPlaybackRate(playbackRef.current.rate || 1.0);
+    commitPlaybackState({ ...playbackRef.current, rate: nextRate });
+    if (soundRef.current) {
+      try {
+        await soundRef.current.setRateAsync(nextRate, true);
+      } catch {}
+    }
+  };
+
+  const handleBarScrub = (e: GestureResponderEvent) => {
+    if (!barWidth || !statusRef.current || statusRef.current.duration <= 0) return;
+    const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / barWidth));
+    seekTo(Math.round(ratio * statusRef.current.duration));
   };
 
   const fmt = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`; };
@@ -187,7 +333,14 @@ export default function PodcastScreen() {
   if (selected) {
     const p = podcasts.find(x => x.filename === selected);
     if (!p) { setSelected(null); return null; }
-    const isPlaying = playing === p.filename;
+    const isCurrent = playing === p.filename;
+    const isPlaying = isCurrent && !!status?.isPlaying;
+    const savedMs = resolveSavedPositionMillis(p.filename, p.duration_seconds, p.listen_progress, playbackState.positions);
+    const playLabel = isPlaying
+      ? "Pause"
+      : savedMs > 5000
+        ? `Resume · ${fmt(savedMs)}`
+        : "Play Episode";
     return (
       <View style={st.container}>
         <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
@@ -218,7 +371,7 @@ export default function PodcastScreen() {
                 onPress={() => playPodcast(p.filename)}
               >
                 <Ionicons name={isPlaying ? "pause" : "play"} size={20} color="#fff" />
-                <Text style={st.detailPlayText}>{isPlaying ? "Pause" : "Play Episode"}</Text>
+                <Text style={st.detailPlayText}>{playLabel}</Text>
               </Pressable>
 
               {!p.listened_at && (
@@ -293,15 +446,31 @@ export default function PodcastScreen() {
           <View style={st.stickyPlayer}>
             <View style={st.progressRow}>
               <Text style={st.time}>{fmt(status.position)}</Text>
-              <View style={st.bar}><View style={[st.barFill, { width: `${progress * 100}%` }]} /></View>
+              <Pressable
+                style={st.barHit}
+                onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+                onPress={handleBarScrub}
+              >
+                <View style={st.bar}><View style={[st.barFill, { width: `${progress * 100}%` }]} /></View>
+              </Pressable>
               <Text style={st.time}>{fmt(status.duration)}</Text>
             </View>
             <View style={st.controls}>
-              <Pressable onPress={() => seekRelative(-15000)}><Ionicons name="play-back" size={20} color={colors.text} /></Pressable>
+              <Pressable onPress={cycleRate} style={st.rateBtn} hitSlop={8}>
+                <Text style={st.rateBtnText}>{playbackState.rate.toFixed(2).replace(/\.00$/, "")}×</Text>
+              </Pressable>
+              <Pressable onPress={() => seekRelative(-15000)} style={st.skipBtn} hitSlop={8}>
+                <Ionicons name="play-back" size={18} color={colors.text} />
+                <Text style={st.skipLabel}>15s</Text>
+              </Pressable>
               <Pressable onPress={togglePlayPause} style={st.miniPlayBtn}>
                 <Ionicons name={status.isPlaying ? "pause" : "play"} size={24} color={colors.bg} />
               </Pressable>
-              <Pressable onPress={() => seekRelative(30000)}><Ionicons name="play-forward" size={20} color={colors.text} /></Pressable>
+              <Pressable onPress={() => seekRelative(30000)} style={st.skipBtn} hitSlop={8}>
+                <Ionicons name="play-forward" size={18} color={colors.text} />
+                <Text style={st.skipLabel}>30s</Text>
+              </Pressable>
+              <View style={st.rateBtnPlaceholder} />
             </View>
           </View>
         )}
@@ -310,12 +479,23 @@ export default function PodcastScreen() {
   }
 
   // Grid view
+  const continueFn = !playing ? pickContinueFilename(podcasts, playbackState) : null;
+  const continuePod = continueFn ? podcasts.find((p) => p.filename === continueFn) : null;
+  const continueSavedMs = continuePod
+    ? resolveSavedPositionMillis(continuePod.filename, continuePod.duration_seconds, continuePod.listen_progress, playbackState.positions)
+    : 0;
+  const continuePct =
+    continuePod && continuePod.duration_seconds > 0
+      ? Math.min(1, continueSavedMs / (continuePod.duration_seconds * 1000))
+      : 0;
+
   return (
     <View style={st.container}>
       <View style={st.header}>
         <Text style={st.headerTitle}>Podcast</Text>
-        <Pressable onPress={shareFeed} hitSlop={12} accessibilityLabel="Podcast feed link">
-          <Ionicons name="logo-rss" size={22} color={colors.textSecondary} />
+        <Pressable onPress={shareFeed} hitSlop={12} style={st.rssBtn} accessibilityLabel="Podcast feed link">
+          <Ionicons name="logo-rss" size={18} color={colors.textSecondary} />
+          <Text style={st.rssLabel}>{feedToast ? "Copied" : "RSS"}</Text>
         </Pressable>
       </View>
 
@@ -344,10 +524,41 @@ export default function PodcastScreen() {
         </View>
       )}
 
+      {/* Continue listening resume card (when nothing actively loaded) */}
+      {!playing && continuePod && (
+        <Pressable
+          style={st.miniBar}
+          onPress={() => {
+            setSelected(continuePod.filename);
+            fetchDetail(continuePod.filename);
+          }}
+        >
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              playPodcast(continuePod.filename);
+            }}
+            style={st.miniBarPlay}
+          >
+            <Ionicons name="play" size={18} color={colors.bg} />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={st.continueKicker}>Continue listening</Text>
+            <Text style={st.miniBarTitle} numberOfLines={1}>{title(continuePod)}</Text>
+            <View style={st.miniBarProgress}>
+              <View style={[st.miniBarFill, { width: `${continuePct * 100}%` }]} />
+            </View>
+          </View>
+          <Text style={st.miniBarTime}>
+            {fmt(continueSavedMs)} / {fmt(continuePod.duration_seconds * 1000)}
+          </Text>
+        </Pressable>
+      )}
+
       {/* Mini player bar when playing */}
       {playing && status && (
         <Pressable style={st.miniBar} onPress={() => { const p = podcasts.find(x => x.filename === playing); if (p) { setSelected(playing); fetchDetail(playing); } }}>
-          <Pressable onPress={togglePlayPause} style={st.miniBarPlay}>
+          <Pressable onPress={(e) => { e.stopPropagation(); togglePlayPause(); }} style={st.miniBarPlay}>
             <Ionicons name={status.isPlaying ? "pause" : "play"} size={18} color={colors.bg} />
           </Pressable>
           <View style={{ flex: 1 }}>
@@ -377,6 +588,8 @@ export default function PodcastScreen() {
             <View style={st.gridRow}>
               {podcasts.filter(p => !p.listened_at).map((p) => {
                 const isPlaying = playing === p.filename;
+                const savedMs = resolveSavedPositionMillis(p.filename, p.duration_seconds, p.listen_progress, playbackState.positions);
+                const cardProg = p.duration_seconds > 0 ? Math.min(1, savedMs / (p.duration_seconds * 1000)) : p.listen_progress;
                 return (
                   <Pressable
                     key={p.filename}
@@ -392,9 +605,9 @@ export default function PodcastScreen() {
                     )}
 
                     {/* Progress overlay */}
-                    {p.listen_progress > 0 && p.listen_progress < 1 && (
+                    {cardProg > 0 && cardProg < 1 && (
                       <View style={st.gridProgress}>
-                        <View style={[st.gridProgressFill, { width: `${p.listen_progress * 100}%` }]} />
+                        <View style={[st.gridProgressFill, { width: `${cardProg * 100}%` }]} />
                       </View>
                     )}
 
@@ -470,6 +683,13 @@ const st = StyleSheet.create({
   ratingText: { fontSize: 14, fontWeight: "600", color: colors.text },
   ratingTextOn: { color: "#fff" },
   headerTitle: { fontSize: 28, fontWeight: "700", color: colors.text },
+  rssBtn: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14,
+    backgroundColor: colors.surface,
+  },
+  rssLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary },
+  continueKicker: { fontSize: 10, fontWeight: "700", color: colors.accent, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 1 },
 
   // Mini player bar
   miniBar: {
@@ -586,10 +806,19 @@ const st = StyleSheet.create({
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 30,
   },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
-  bar: { flex: 1, height: 4, backgroundColor: colors.surfaceLight, borderRadius: 2, overflow: "hidden" },
-  barFill: { height: "100%", backgroundColor: colors.accent, borderRadius: 2 },
-  time: { fontSize: 11, color: colors.textSecondary, fontVariant: ["tabular-nums"], width: 36, textAlign: "center" },
-  controls: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 28 },
+  barHit: { flex: 1, paddingVertical: 10, justifyContent: "center" },
+  bar: { height: 5, backgroundColor: colors.surfaceLight, borderRadius: 3, overflow: "hidden" },
+  barFill: { height: "100%", backgroundColor: colors.accent, borderRadius: 3 },
+  time: { fontSize: 11, color: colors.textSecondary, fontVariant: ["tabular-nums"], width: 40, textAlign: "center" },
+  controls: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 8 },
+  skipBtn: { flexDirection: "row", alignItems: "center", gap: 3, padding: 6 },
+  skipLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary, fontVariant: ["tabular-nums"] },
+  rateBtn: {
+    minWidth: 48, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12,
+    backgroundColor: colors.surfaceLight, alignItems: "center",
+  },
+  rateBtnText: { fontSize: 12, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] },
+  rateBtnPlaceholder: { minWidth: 48 },
   miniPlayBtn: {
     width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent,
     justifyContent: "center", alignItems: "center",

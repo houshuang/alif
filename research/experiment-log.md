@@ -118,6 +118,21 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-06 (3): Easy Listening 6-word cap + 350 ms leading silence; Podcast resume memory & player controls
+
+**Why (learner session + telemetry, 245 Easy Listening reviews).**
+1. **Starting-sound misses = 47.4% of tagged misses (`pos 0`: 9/19 vs `pos 1`: 0/19; 8/9 began with `أَ`/`اِ`):** Inspecting the 8 latest ElevenLabs v4 Easy Listening MP3s on prod via `ffmpeg silencedetect` showed only **20–48 ms** of leading silence before speech begins — shorter than iOS/Bluetooth A2DP audio wake-up (150–350 ms), clipping the initial syllable.
+2. **Long-sentence overload (`pos 5+`: 31% missed, 10–12w needing 1.67–2.50 replays):** As `theta` rose to 3.4+, `select_cards()` kept `-30%` rate and stretched sentence length to 8–12 words while only 39 unheard `2–6w` items remained. Learner asked to drop long sentences and drill high-volume short sentences across varied words and verb tenses.
+3. **Podcast playback:** Learner completed `Macron Book Club 1` (which automatically re-enabled the 04:00 daily walk generator: `will_generate: true`) and started `Ibn Fadlan 1` (27%), requesting real audio-player behavior (remember position, background/headphone controls). Note: `podcast.tsx` previously unloaded audio on detail Pause and always started at `positionMillis: 0`; native lock-screen/AirPods controls inside Alif require `UIBackgroundModes: ["audio"]` + a native audio module rebuild (`eas build`), while the existing private RSS feed (`/api/podcasts/feed.xml`) already works in Apple Podcasts/Overcast immediately.
+
+**Changes:**
+1. **350 ms leading silence on listening audio (`tts.ensure_leading_silence`, `LISTENING_LEAD_SILENCE_MS = 350`):** `listening_generate_and_cache()` returns a locally cached `_lead350.mp3` padded via `ffmpeg adelay=350:all=1` (zero extra ElevenLabs synthesis; clean fallback if `ffmpeg` unavailable or invalid audio).
+2. **6-word Easy Listening cap (`listening_ladder.MAX_SERVED_WORDS = 6`, env `ALIF_LISTENING_MAX_WORDS`):** `select_cards()` restricts served cards to `<= 6` words (falling back only if fewer than `limit` short items exist), assigns hardest target slots first so `0.6`/`0.92` spread stays intact under the cap, and relaxes the slow-rate tie-breaker (`0.05 -> 0.01`) so difficulty climbs through rate/forms/spoken style rather than length.
+3. **Short, diverse sentence generation (`scripts/generate_listening_sentences.py`):** Caps generated sentences at `MAX_WORDS = 6` (`3–6w` distribution), rejects `>6w` outputs, and rotates least-used firm lemmas into each batch's `UNDER-USED FOCUS WORDS` prompt with explicit tense/person variety.
+4. **Podcast player resume & controls (`frontend/app/podcast.tsx`, `frontend/lib/podcast-playback.ts`):** Persists per-episode position + last episode + speed in `AsyncStorage` (throttled every 5s + pause/seek/background/unmount) and syncs to `/api/podcasts/progress/{fn}`, auto-resumes with `-3s` context rewind, fixes detail Pause unloading bug, adds "Continue listening" card, tap-to-scrub progress bar, speed toggle (`0.85×–1.25×`), and `RSS` share button label.
+
+**Readout (~2026-12-20):** Check `pos 0` miss share in `listening_reviews` after padding (baseline 47.4%), median replays per card, and whether walk episodes generate daily while learner listens.
+
 ## 2026-12-06 (2): Focus VIP recovery & acquiring on top-2,000 book words; cap verb-seeded stability; frequent-leech audit
 
 **Why (from Day-11 readout below).** Post-Nov-25 `book_frequency_v1` improved green cards (44.1% → 54.7%) and cleared Band 1–500 (`not_started` 30 → 0, `suspended` 1 → 0), yet 45.3% of word reviews still went to `>2,000/unranked` words because of two leaks: (1) 118/251 (47%) of missed established words were `>2,000` and entered the 30% VIP missed-word lane + phrase follow-ups; (2) 1:1 frequent/other acquiring alternation against 96 Snap tail words pinned frequent Box 1 at its 40/40 cap, blocking Band 501–1,000 intake and frequent leech reintroduction. Also, 60 reviewed verb-seeded derived words scored 63.1% vs. 81.3% on their parent verbs.

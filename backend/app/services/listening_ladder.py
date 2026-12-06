@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -35,6 +36,27 @@ INITIAL_THETA = 1.0
 RECENT_DAYS = 2
 WEAK_DAYS = 60.0
 NEW_DAYS = 30.0
+# Keep served sentences short so listening stays fast-paced across varied vocabulary,
+# tenses and rates rather than stretching into 8-12 word working-memory loads (learner, 2026-12-06).
+MAX_SERVED_WORDS = 6
+MAX_SERVED_WORDS_ENV = "ALIF_LISTENING_MAX_WORDS"
+
+
+def max_served_words() -> int:
+    raw = os.environ.get(MAX_SERVED_WORDS_ENV)
+    if raw is None or not raw.strip():
+        return MAX_SERVED_WORDS
+    try:
+        return int(raw.strip())
+    except ValueError:
+        return MAX_SERVED_WORDS
+
+
+def _item_word_count(item: ListeningItem) -> int:
+    feat = item.features_json or {}
+    if feat.get("n_words") is not None:
+        return int(feat["n_words"])
+    return len(item.words_json or [])
 
 # Hand-set version-1 weights on the logit scale; refit from listening_reviews once there is data.
 DIFFICULTY_WEIGHTS = {
@@ -313,6 +335,11 @@ def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, n
         i for i in db.query(ListeningItem).filter(ListeningItem.retired_at.is_(None))
         if not exclude or i.id not in exclude
     ]
+    cap = max_served_words()
+    if cap > 0:
+        short_items = [i for i in items if _item_word_count(i) <= cap]
+        if len(short_items) >= min(limit, len(items)):
+            items = short_items
     cutoff = now - timedelta(days=RECENT_DAYS)
     fresh = [i for i in items if not i.last_heard_at or i.last_heard_at < cutoff]
     pool = fresh if len(fresh) >= limit else sorted(items, key=lambda i: i.last_heard_at or datetime.min)
@@ -323,16 +350,26 @@ def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, n
     }
 
     def best_for(item_rates, target_d):
-        # The slower rate wins near-ties: length grows before speed.
+        # Gentle preference for the slower rate only on near-ties so difficulty can climb via rate
+        # once sentence length is capped.
         return min(
-            ((abs(d - target_d) + 0.05 * (rate - RATES[0]) / 10, rate, d) for rate, d in item_rates),
+            ((abs(d - target_d) + 0.01 * (rate - RATES[0]) / 10, rate, d) for rate, d in item_rates),
             key=lambda row: row[0],
         )
 
-    chosen = []
+    n_slots = min(limit, len(options))
+    # Assign hardest target slots first (0.6 -> 0.8 -> 0.92) so earlier 0.8 slots do not
+    # steal the stretch item and 0.92 always lands strictly easier than 0.8 when length is capped,
+    # while returning cards in SLOT_TARGETS order.
+    slot_order = sorted(
+        range(n_slots),
+        key=lambda s: (SLOT_TARGETS[s % len(SLOT_TARGETS)], s),
+    )
+    chosen_by_slot: dict[int, tuple] = {}
     used: set[int] = set()
-    for slot in range(min(limit, len(options))):
-        slot_d = theta - _offset(SLOT_TARGETS[slot % len(SLOT_TARGETS)])
+    for slot in slot_order:
+        slot_target = SLOT_TARGETS[slot % len(SLOT_TARGETS)]
+        slot_d = theta - _offset(slot_target)
         candidates = []
         for item_id, (_, rates) in options.items():
             if item_id not in used:
@@ -340,7 +377,8 @@ def select_cards(db: Session, limit: int = 5, exclude: set[int] | None = None, n
                 candidates.append((cost, item_id, rate, d))
         _, item_id, rate, d = min(candidates)
         used.add(item_id)
-        chosen.append((options[item_id][0], rate, d, SLOT_TARGETS[slot % len(SLOT_TARGETS)]))
+        chosen_by_slot[slot] = (options[item_id][0], rate, d, slot_target)
+    chosen = [chosen_by_slot[s] for s in range(n_slots)]
     fresh_ids = {i.id for i in fresh}
     near = sum(1 for item_id, (_, rates) in options.items()
                if item_id in fresh_ids and best_for(rates, target)[0] < 0.75)

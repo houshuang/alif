@@ -37,16 +37,20 @@ logger = logging.getLogger("listening")
 FIRM_DAYS = 30.0
 KNOWN_DAYS = 7.0
 PER_CALL = 30
-# Initial spread of sentence lengths (words): mostly short, so the ladder can start easy.
-INITIAL_LENGTHS = {2: 0.06, 3: 0.12, 4: 0.16, 5: 0.17, 6: 0.15, 7: 0.12, 8: 0.1, 9: 0.08, 10: 0.05, 12: 0.05}
+MAX_WORDS = ladder.MAX_SERVED_WORDS
+# Keep sentences short (3-6 words) and focus variety on vocabulary, verb tenses, and persons
+# rather than long multi-clause sentences (learner request, 2026-12-06).
+INITIAL_LENGTHS = {3: 0.24, 4: 0.30, 5: 0.28, 6: 0.18}
 _ARABIC_LETTER = re.compile(r"[ء-ي]")
 
 SYSTEM_PROMPT = """You write single spoken sentences for a private Arabic listening programme. One \
 adult learner reads Modern Standard Arabic well but has heard little of it, so every sentence must \
 use ONLY the vocabulary you are given. Sentences are heard one at a time without context: each must \
-be complete, natural and meaningful on its own: everyday life, people, places, work, nature, \
-history, feelings. Vary subjects, persons, tenses and sentence types (statements, questions, \
-negatives). Never write like a children's textbook and never mention language learning."""
+be short, crisp, complete, natural and meaningful on its own: everyday life, people, places, work, \
+nature, history, feelings. Actively vary verbs, tenses (past, present, future سَـ, imperative, \
+negated لَمْ/لَنْ/لَا), grammatical persons (I, you m/f, he, she, we, they), and sentence types \
+(statements, questions, negatives). Avoid repeating the same scenes or verbs across sentences. \
+Never write like a children's textbook and never mention language learning."""
 
 SCHEMA = {
     "type": "object",
@@ -76,23 +80,37 @@ def length_plan(count: int, weights: dict[int, float], rng: random.Random) -> li
 
 
 def lengths_near_level(db, count: int, rng: random.Random) -> list[int]:
-    """Lengths around the sentences the ladder would serve now, leaning a little longer."""
+    """Short sentence lengths (capped at MAX_WORDS) centered near the current listening level."""
     cards = ladder.select_cards(db, limit=10)["cards"]
     current = sorted(len(c["words"]) for c in cards) or [4]
-    middle = current[len(current) // 2]
-    # Wide enough for the easier checks and harder stretches in each group of cards.
+    middle = min(MAX_WORDS, current[len(current) // 2])
+    if middle >= MAX_WORDS - 1:
+        return length_plan(count, INITIAL_LENGTHS, rng)
     weights: dict[int, float] = {}
-    for step, w in ((-2, 0.08), (-1, 0.14), (0, 0.24), (1, 0.22), (2, 0.16), (3, 0.1), (4, 0.06)):
-        length = max(2, middle + step)  # two-word sentences keep easy checks possible at a low level
+    for step, w in ((-1, 0.20), (0, 0.32), (1, 0.30), (2, 0.18)):
+        length = max(2, min(MAX_WORDS, middle + step))
         weights[length] = weights.get(length, 0) + w
     return length_plan(count, weights, rng)
 
 
-def prompt_for(lengths: list[int], firm: dict[int, Lemma], extra: dict[int, Lemma]) -> str:
+def prompt_for(
+    lengths: list[int],
+    firm: dict[int, Lemma],
+    extra: dict[int, Lemma],
+    focus: list[Lemma] | None = None,
+) -> str:
     wanted = Counter(lengths)
     plan = "\n".join(f"- {n} sentences of exactly {length} Arabic words" for length, n in sorted(wanted.items()))
     vocab = "\n".join(sorted(f"{lem.lemma_ar} = {(lem.gloss_en or '').split(';')[0][:40]}" for lem in firm.values()))
     sparing = "\n".join(sorted(f"{lem.lemma_ar} = {(lem.gloss_en or '').split(';')[0][:40]}" for lem in extra.values()))
+    focus_block = ""
+    if focus:
+        focus_lines = "\n".join(f"{lem.lemma_ar} = {(lem.gloss_en or '').split(';')[0][:40]}" for lem in focus)
+        focus_block = (
+            "\n\nUNDER-USED FOCUS WORDS (try to include as many of these as naturally fit, "
+            "each in a different sentence, with varied verb tenses and persons):\n"
+            f"{focus_lines}"
+        )
     return f"""Write {len(lengths)} sentences:
 {plan}
 
@@ -100,10 +118,12 @@ RULES
 1. Every noun, verb, adjective and adverb must be an inflected form of a word in VOCABULARY, or at \
 most one word per sentence from SPARING (use SPARING in about one sentence in four). Particles, \
 pronouns, prepositions and conjunctions are free.
-2. Count words as written units separated by spaces; attached prefixes and pronouns do not add words.
+2. Count words as written units separated by spaces; attached prefixes and pronouns do not add words. \
+Never exceed {MAX_WORDS} Arabic words.
 3. Full vowel marks (tashkeel) on every word, including shadda and case endings.
 4. No digits and no proper names.
 5. "en" is a plain, faithful English translation.
+6. Spread across many different verbs, tenses (past, present, future, imperative, negated), and persons.{focus_block}
 
 VOCABULARY (Arabic = meaning):
 {vocab}
@@ -146,15 +166,29 @@ def generate(db, lengths: list[int], dry_run: bool) -> int:
     lemma_bare = {lid: lem.lemma_ar_bare for lid, lem in known.items()}
     verifier = Verifier(db, known, targets=[])
     existing = {t for (t,) in db.query(ListeningItem.arabic_text)}
+    lemma_usage: Counter[int] = Counter()
+    for (words_json,) in db.query(ListeningItem.words_json).filter(ListeningItem.retired_at.is_(None)):
+        for w in words_json or []:
+            lid = w.get("lemma_id")
+            if lid:
+                lemma_usage[int(lid)] += 1
     db.commit()  # read phase over: hold no transaction during the model calls
-    logger.info("vocabulary: %d firm, %d sparing; writing %d sentences", len(firm), len(extra), len(lengths))
+    logger.info("vocabulary: %d firm, %d sparing; writing %d sentences (max %d words)",
+                len(firm), len(extra), len(lengths), MAX_WORDS)
 
+    # Rotate through least-used firm lemmas so new batches span wide vocabulary instead of repeating favourites.
+    firm_by_usage = sorted(firm.values(), key=lambda lem: (lemma_usage.get(lem.lemma_id, 0), lem.lemma_id))
+    focus_cursor = 0
     candidates = []
     for start in range(0, len(lengths), PER_CALL):
         chunk = lengths[start:start + PER_CALL]
+        focus_slice = firm_by_usage[focus_cursor:focus_cursor + len(chunk)] if firm_by_usage else []
+        focus_cursor += len(chunk)
+        if focus_cursor >= len(firm_by_usage):
+            focus_cursor = 0
         try:
             out = generate_completion(
-                prompt_for(chunk, firm, extra), system_prompt=SYSTEM_PROMPT, json_schema=SCHEMA,
+                prompt_for(chunk, firm, extra, focus=focus_slice), system_prompt=SYSTEM_PROMPT, json_schema=SCHEMA,
                 model_override=os.environ.get("ALIF_LISTENING_WRITER", "claude_sonnet"),
                 timeout=600, task_type="listening_ladder_write",
             )
@@ -166,6 +200,9 @@ def generate(db, lengths: list[int], dry_run: bool) -> int:
             if not ar or not en or ar in existing:
                 continue
             checked = verifier.check(ar, set())
+            if len(checked) > MAX_WORDS:
+                logger.info("rejected (too long, %dw > %dw): %s", len(checked), MAX_WORDS, ar)
+                continue
             if not acceptable(checked):
                 logger.info("rejected (vocabulary): %s  %s", ar,
                             [t["surface"] for t in checked if t["status"] not in ("firm", "target", "function")])
