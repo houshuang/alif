@@ -245,3 +245,58 @@ def test_generator_runs_only_after_recent_use(db_session):
     ladder.record_review(db_session, item_id=item.id, outcome="ear", rate=-30, now=NOW - timedelta(days=2))
     assert used_recently(db_session, 3, now=NOW)
     assert not used_recently(db_session, 1, now=NOW)
+
+
+def test_select_cards_caps_served_sentence_length_at_six_words(db_session, monkeypatch):
+    for n in (3, 4, 5, 6, 8, 10, 12):
+        _item(db_session, " ".join(["كَلِمَةٌ"] * n) + f" {n}", [_w("كَلِمَةٌ")] * n)
+    # Add two more 5-word items so 5+ short items exist
+    _item(db_session, "كَتَبَ الْوَلَدُ الدَّرْسَ فِي الْبَيْتِ", [_w("كَلِمَةٌ")] * 5)
+    _item(db_session, "قَرَأَ الطَّالِبُ الْكِتَابَ فِي الصَّبَاحِ", [_w("كَلِمَةٌ")] * 5)
+    db_session.add(ListeningState(id=1, theta=4.5, reviews=60))
+    db_session.commit()
+
+    cards = ladder.select_cards(db_session, limit=5, now=NOW)["cards"]
+    assert len(cards) == 5
+    assert all(len(c["words"]) <= ladder.MAX_SERVED_WORDS for c in cards)
+
+    monkeypatch.setenv(ladder.MAX_SERVED_WORDS_ENV, "0")
+    uncapped = ladder.select_cards(db_session, limit=5, now=NOW)["cards"]
+    assert any(len(c["words"]) > ladder.MAX_SERVED_WORDS for c in uncapped)
+
+
+def test_lengths_near_level_stays_within_max_words(db_session):
+    import random
+    from scripts.generate_listening_sentences import MAX_WORDS, lengths_near_level
+
+    for n in (4, 5, 6):
+        _item(db_session, " ".join(["كَلِمَةٌ"] * n) + f" {n}", [_w("كَلِمَةٌ")] * n)
+    db_session.add(ListeningState(id=1, theta=4.5, reviews=50))
+    db_session.commit()
+
+    plan = lengths_near_level(db_session, 60, random.Random(42))
+    assert len(plan) == 60
+    assert max(plan) <= MAX_WORDS
+    assert min(plan) >= 2
+
+
+def test_ensure_leading_silence_falls_back_on_invalid_bytes_and_pads_real_audio(tmp_path):
+    import shutil
+    import subprocess
+    from app.services.tts import ensure_leading_silence
+
+    fake = tmp_path / "fake.mp3"
+    fake.write_bytes(b"not-an-mp3")
+    assert ensure_leading_silence(fake, lead_ms=350) == fake
+
+    if shutil.which("ffmpeg"):
+        src = tmp_path / "tone.mp3"
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.4",
+             "-c:a", "libmp3lame", "-q:a", "2", str(src)],
+            check=True,
+        )
+        padded = ensure_leading_silence(src, lead_ms=350)
+        assert padded != src and padded.exists() and padded.stat().st_size > 0
+        # Second call hits cached padded file immediately
+        assert ensure_leading_silence(src, lead_ms=350) == padded

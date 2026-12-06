@@ -257,7 +257,49 @@ async def free_generate_and_cache(text: str, voice: str = FREE_VOICE, rate: str 
 LISTENING_VOICE_ID = "G1HOkzin3NMwRHSq60UI"  # Arabic Knight PVC
 LISTENING_MODEL = "eleven_v4"
 LISTENING_PAUSE_S = 3600
+LISTENING_LEAD_SILENCE_MS = 350
 _listening_paused_until = 0.0
+
+
+def ensure_leading_silence(path: Path, lead_ms: int = LISTENING_LEAD_SILENCE_MS) -> Path:
+    """Return a cached copy of ``path`` with ``lead_ms`` of silence prepended.
+
+    TTS clips start speaking within 20-50ms of t=0, so iOS/Bluetooth audio wake-up
+    clips the first syllable (observed: 47% of tagged listening misses were pos 0).
+    Falls back cleanly to ``path`` if ffmpeg is unavailable or the file is not valid audio.
+    """
+    if lead_ms <= 0 or not path.exists():
+        return path
+    padded = path.with_name(f"{path.stem}_lead{lead_ms}{path.suffix}")
+    if padded.exists() and padded.stat().st_size > 0:
+        return padded
+    import subprocess
+    tmp = path.with_name(f"{path.stem}_lead{lead_ms}.{os.getpid()}.tmp{path.suffix}")
+    try:
+        proc = subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error",
+                "-i", str(path),
+                "-af", f"adelay={lead_ms}:all=1",
+                "-c:a", "libmp3lame", "-q:a", "2",
+                str(tmp),
+            ],
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
+        if proc.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
+            os.replace(tmp, padded)
+            return padded
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.debug("Leading-silence pad skipped for %s: %s", path.name, exc)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+    return path
 
 
 def listening_voice_enabled() -> bool:
@@ -276,7 +318,7 @@ async def listening_generate_and_cache(text: str, rate: str = FREE_RATE) -> Path
         key = cache_key_for(text, f"eleven:{LISTENING_VOICE_ID}:{LISTENING_MODEL}:{speed}")
         cached = get_cached_path(key)
         if cached:
-            return cached
+            return ensure_leading_silence(cached)
         if _time.time() >= _listening_paused_until:
             try:
                 async with httpx.AsyncClient() as client:
@@ -291,12 +333,12 @@ async def listening_generate_and_cache(text: str, rate: str = FREE_RATE) -> Path
                     _ensure_audio_dir()
                     path = AUDIO_DIR / f"{key}.mp3"
                     path.write_bytes(resp.content)
-                    return path
+                    return ensure_leading_silence(path)
                 logger.warning("Listening voice refused (%s): %s", resp.status_code, resp.text[:200])
             except httpx.HTTPError as exc:
                 logger.warning("Listening voice failed: %s", exc)
             _listening_paused_until = _time.time() + LISTENING_PAUSE_S
-    return await free_generate_and_cache(text, rate=rate)
+    return ensure_leading_silence(await free_generate_and_cache(text, rate=rate))
 
 
 def update_index(sentence_id: int | str, filename: str) -> None:
