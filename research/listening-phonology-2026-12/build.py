@@ -61,6 +61,10 @@ def voice_text(text: str) -> str:
     return pausal(text).replace("\u064b\u0651ا", "\u0651ا\u064b").replace("\u064bا", "ا\u064b")
 
 
+def all_examples(rule: dict) -> list:
+    return list(rule["examples"]) + [e for group in rule.get("pairs", []) for e in group]
+
+
 def clip_name(text: str, rate: str) -> str:
     return hashlib.sha256(f"{VOICE}|{rate}|{text}".encode()).hexdigest()[:16] + ".mp3"
 
@@ -95,7 +99,7 @@ async def build() -> None:
     jobs: set[tuple[str, str]] = set()
     for section in SECTIONS:
         for rule in section["rules"]:
-            for arabic, _heard, _english, *extra in rule["examples"]:
+            for arabic, _heard, _english, *extra in all_examples(rule):
                 opts = extra[0] if extra else {}
                 tts_input = opts.get("voice") or (for_voice(arabic) if opts.get("for_voice") else voice_text(arabic))
                 for rate in RATES.values():
@@ -125,26 +129,46 @@ async def build() -> None:
     for section in SECTIONS:
         rules_html = []
         for rule in section["rules"]:
-            examples_html = []
-            for arabic, heard, english, *extra in rule["examples"]:
+            async def card(arabic, heard, english, *extra, label=""):
                 buttons = []
                 opts = extra[0] if extra else {}
                 tts_input = opts.get("voice") or (for_voice(arabic) if opts.get("for_voice") else voice_text(arabic))
-                for label, rate in RATES.items():
-                    src = await make_clip(tts_input, rate, sem)
-                    buttons.append(f'<button data-src="{src}">{label}</button>')
+                srcs = {}
+                for name, rate in RATES.items():
+                    srcs[name] = await make_clip(tts_input, rate, sem)
+                    buttons.append(f'<button data-src="{srcs[name]}">{name}</button>')
                 spoken_line = ""
                 if "spoken" in opts:
                     tts, spoken_heard = opts["spoken"]
                     src = await make_clip(tts, RATES["slow"], sem)
                     buttons.append(f'<button data-src="{src}">no endings</button>')
                     spoken_line = f'<div class="heard">no endings: {html.escape(spoken_heard)}</div>'
-                examples_html.append(
-                    f'<div class="ex"><div class="ar" lang="ar" dir="rtl">{html.escape(arabic)}</div>'
+                tag = f'<span class="pair-tag">{label}</span>' if label else ""
+                return srcs, (
+                    f'<div class="ex">{tag}<div class="ar" lang="ar" dir="rtl">{html.escape(arabic)}</div>'
                     f'<div class="heard">{html.escape(heard)}</div>{spoken_line}'
                     f'<div class="en">{html.escape(english)}</div>'
                     f'<div class="btns">{"".join(buttons)}</div></div>'
                 )
+
+            examples_html = []
+            for example in rule["examples"]:
+                examples_html.append((await card(*example))[1])
+            for group in rule.get("pairs", []):
+                cards, seqs = [], {name: [] for name in RATES}
+                for i, example in enumerate(group):
+                    srcs, card_html = await card(*example, label="ABC"[i])
+                    cards.append(card_html)
+                    for name in RATES:
+                        seqs[name].append(srcs[name])
+                if len(group) > 1:
+                    compare = "".join(
+                        f'<button class="primary" data-seq="{"|".join(seqs[name])}">compare {name}</button>'
+                        for name in RATES
+                    )
+                    examples_html.append(f'<div class="pair">{"".join(cards)}<div class="btns">{compare}</div></div>')
+                else:
+                    examples_html.append("".join(cards))
             rules_html.append(f'<div class="rule"><p>{html.escape(rule["rule"])}</p>{"".join(examples_html)}</div>')
         parts.append(f'<section id="{section["id"]}"><h2>{html.escape(section["title"])}</h2>{"".join(rules_html)}</section>')
 
@@ -271,6 +295,8 @@ PAGE = """<!DOCTYPE html>
   nav.toc a {{ color:var(--gold); text-decoration:none; font-size:13px; border:1px solid var(--border); border-radius:12px; padding:4px 10px; background:var(--surface); }}
   h2 {{ font-size:19px; color:var(--gold); margin:30px 0 8px; }}
   .rule p {{ margin:12px 0 10px; }}
+  .pair {{ border-left:3px solid var(--gold); padding:4px 0 10px 10px; margin:14px 0; }}
+  .pair-tag {{ float:left; color:var(--gold); font-weight:700; font-size:14px; }}
   .ex {{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin:8px 0; }}
   .ar {{ font-family:'Scheherazade New', serif; font-size:30px; line-height:1.75; text-align:right; padding-top:4px; }}
   .ar.big {{ font-size:36px; text-align:center; }}
@@ -410,6 +436,21 @@ player.addEventListener('ended', () => {{
   if (playingBtn) playingBtn.classList.remove('playing');
   playingBtn = null;
 }});
+
+// Pair comparison: play each clip in turn with a short gap; any other click cancels it
+let seqToken = 0;
+document.addEventListener('click', e => {{ if (!e.target.closest('button[data-seq]')) seqToken++; }}, true);
+document.querySelectorAll('button[data-seq]').forEach(b => b.addEventListener('click', () => {{
+  const seq = b.dataset.seq.split('|');
+  const token = ++seqToken;
+  let i = 0;
+  const next = () => {{
+    if (token !== seqToken || i >= seq.length) return;
+    playAudio(seq[i++], b);
+    player.addEventListener('ended', () => setTimeout(next, 700), {{ once: true }});
+  }};
+  next();
+}}));
 
 // Guide audio buttons
 document.querySelectorAll('button[data-src]').forEach(b => b.addEventListener('click', () => {{

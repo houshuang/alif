@@ -246,6 +246,100 @@ SECTIONS = [
         ],
     },
     {
+        "id": "pairs",
+        "title": "Hear the difference: contrasting pairs",
+        "rules": [
+            {
+                "rule": "al- before a sun letter is heard only as a doubled consonant, so “the” versus “a” comes down to how long one consonant is held. In كَتَبَ الْوَلَدُ الدَّرْسَ nothing like “ul” comes before dars: listen for wa·la·dud-dars, a held d. The grammar does not force “the” here (the boy could write دَرْسًا, a lesson), so the doubling is the real cue.",
+                "examples": [],
+                "pairs": [
+                    [
+                        ("كَتَبَ الْوَلَدُ دَرْسًا طَوِيلًا.", "ka·ta·bal-wa·la·du dar·san ṭa·wī·lan", "The boy wrote a long lesson.", {"for_voice": True}),
+                        ("كَتَبَ الْوَلَدُ الدَّرْسَ الطَّوِيلَ.", "ka·ta·bal-wa·la·dud-dar·saṭ-ṭa·wīl", "The boy wrote the long lesson. (the: dd, ṭṭ)", {"for_voice": True}),
+                    ],
+                    [
+                        ("هَذَا كِتَابُ طَالِبٍ.", "hā·dhā ki·tā·bu ṭā·lib", "This is a student's book.", {"for_voice": True}),
+                        ("هَذَا كِتَابُ الطَّالِبِ.", "hā·dhā ki·tā·buṭ-ṭā·lib", "This is the student's book. (only cue: ṭṭ)", {"for_voice": True}),
+                    ],
+                    [
+                        ("هَذَا كِتَابُ مُعَلِّمٍ.", "hā·dhā ki·tā·bu mu·ʿal·lim", "This is a teacher's book.", {"for_voice": True}),
+                        ("هَذَا كِتَابُ الْمُعَلِّمِ.", "hā·dhā ki·tā·bul-mu·ʿal·lim", "This is the teacher's book. (moon letter: l heard)", {"for_voice": True}),
+                    ],
+                ],
+            },
+            {
+                "rule": "al- on the adjective is what separates a phrase (“the handsome man”) from a sentence (“the man is handsome”). Before a sun letter the whole difference is again one doubled consonant. When an English sentence would be ambiguous, Arabic adds هُوَ / هِيَ between the two halves.",
+                "examples": [],
+                "pairs": [
+                    [
+                        ("الرَّجُلُ الْوَسِيمُ", "ʾar-ra·ju·lul-wa·sīm", "the handsome man (a phrase)", {"for_voice": True}),
+                        ("الرَّجُلُ وَسِيمٌ.", "ʾar-ra·ju·lu wa·sīm", "The man is handsome. (a sentence)", {"for_voice": True}),
+                    ],
+                    [
+                        ("الْبِنْتُ الصَّغِيرَةُ", "ʾal-bin·tuṣ-ṣa·ghī·ra(h)", "the little girl", {"for_voice": True}),
+                        ("الْبِنْتُ صَغِيرَةٌ.", "ʾal-bin·tu ṣa·ghī·ra(h)", "The girl is little. (only cue: ṣṣ vs ṣ)", {"for_voice": True}),
+                    ],
+                    [
+                        ("بَيْتٌ كَبِيرٌ", "bay·tun ka·bīr", "a big house", {"for_voice": True}),
+                        ("الْبَيْتُ كَبِيرٌ.", "ʾal-bay·tu ka·bīr", "The house is big.", {"for_voice": True}),
+                        ("الْبَيْتُ الْكَبِيرُ", "ʾal-bay·tul-ka·bīr", "the big house", {"for_voice": True}),
+                    ],
+                    [
+                        ("هَذَا كِتَابٌ.", "hā·dhā ki·tāb", "This is a book.", {"for_voice": True}),
+                        ("هَذَا الْكِتَابُ", "hā·dhal-ki·tāb", "this book … (a phrase: the sentence must go on)", {"for_voice": True}),
+                        ("هَذَا هُوَ الْكِتَابُ.", "hā·dhā hu·wal-ki·tāb", "This is the book. (هُوَ splits it into a sentence)", {"for_voice": True}),
+                    ],
+                ],
+            },
+            {
+                "rule": "Inside a word, a doubled consonant or a long vowel makes a different word. These are the same skill as the sun letters: hold time, not an extra sound.",
+                "examples": [],
+                "pairs": [
+                    [
+                        ("هَذَا حَمَامٌ.", "hā·dhā ḥa·mām", "These are pigeons.", {"for_voice": True}),
+                        ("هَذَا حَمَّامٌ.", "hā·dhā ḥam·mām", "This is a bathroom.", {"for_voice": True}),
+                    ],
+                    [
+                        ("دَرَسَ أَحْمَدُ النَّحْوَ.", "da·ra·sa ʾaḥ·ma·dun-naḥw", "Ahmad studied grammar.", {"for_voice": True}),
+                        ("دَرَّسَ أَحْمَدُ النَّحْوَ.", "dar·ra·sa ʾaḥ·ma·dun-naḥw", "Ahmad taught grammar.", {"for_voice": True}),
+                    ],
+                    [
+                        ("قَتَلَ الْجُنُودُ الْعَدُوَّ.", "qa·ta·lal-ju·nū·dul-ʿa·duww", "The soldiers killed the enemy.", {"for_voice": True}),
+                        ("قَاتَلَ الْجُنُودُ الْعَدُوَّ.", "qā·ta·lal-ju·nū·dul-ʿa·duww", "The soldiers fought the enemy. (long ā)", {"for_voice": True}),
+                    ],
+                ],
+            },
+            {
+                "rule": "Short vowels alone can change who acts or whether the verb is passive. They survive inside a phrase, so listen in the middle of the sentence, not at its end.",
+                "examples": [],
+                "pairs": [
+                    [
+                        ("كَتَبْتُ الرِّسَالَةَ.", "ka·tab·tur-ri·sā·la(h)", "I wrote the letter.", {"for_voice": True}),
+                        ("كَتَبْتَ الرِّسَالَةَ.", "ka·tab·tar-ri·sā·la(h)", "You (m.) wrote the letter.", {"for_voice": True}),
+                        ("كَتَبَتِ الرِّسَالَةَ.", "ka·ta·ba·tir-ri·sā·la(h)", "She wrote the letter. (one syllable more)", {"for_voice": True}),
+                    ],
+                    [
+                        ("كَتَبَ الصَّحَفِيُّ الْمَقَالَ.", "ka·ta·baṣ-ṣa·ḥa·fiy·yul-ma·qāl", "The journalist wrote the article.", {"for_voice": True}),
+                        ("كُتِبَ الْمَقَالُ أَمْسِ.", "ku·ti·bal-ma·qā·lu ʾams", "The article was written yesterday. (u–i)", {"for_voice": True}),
+                    ],
+                ],
+            },
+            {
+                "rule": "Some differences disappear in speech. At a pause -tu and -ta both drop, so “I wrote” and “you wrote” sound alike; the pronoun or the situation decides. In spontaneous speech most case endings go the same way (play this one with no endings): word order and meaning carry who did what, and the brain fills in what the grammar requires.",
+                "examples": [],
+                "pairs": [
+                    [
+                        ("أَنَا كَتَبْتُ.", "ʾa·nā ka·tabt", "I wrote.", {"for_voice": True}),
+                        ("أَنْتَ كَتَبْتَ.", "ʾan·ta ka·tabt", "You wrote. (at a pause the verb sounds the same)", {"for_voice": True}),
+                    ],
+                    [
+                        ("رَأَيْتُ الْمُعَلِّمَ فِي السُّوقِ.", "ra·ʾay·tul-mu·ʿal·li·ma fis-sūq", "I saw the teacher in the market.", {"for_voice": True, "spoken": ("رَأَيْتِ لْمُعَلِّمْ فِسُّوقْ.", "ra·ʾay·til-mu·ʿal·lim fis-sūq")}),
+                    ],
+                ],
+            },
+        ],
+    },
+    {
         "id": "who-did-what",
         "title": "Who did what? Subject, object and attached pronouns",
         "rules": [
