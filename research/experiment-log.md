@@ -118,6 +118,28 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-06 (2): Focus VIP recovery & acquiring on top-2,000 book words; cap verb-seeded stability; frequent-leech audit
+
+**Why (from Day-11 readout below).** Post-Nov-25 `book_frequency_v1` improved green cards (44.1% → 54.7%) and cleared Band 1–500 (`not_started` 30 → 0, `suspended` 1 → 0), yet 45.3% of word reviews still went to `>2,000/unranked` words because of two leaks: (1) 118/251 (47%) of missed established words were `>2,000` and entered the 30% VIP missed-word lane + phrase follow-ups; (2) 1:1 frequent/other acquiring alternation against 96 Snap tail words pinned frequent Box 1 at its 40/40 cap, blocking Band 501–1,000 intake and frequent leech reintroduction. Also, 60 reviewed verb-seeded derived words scored 63.1% vs. 81.3% on their parent verbs.
+
+**Changes:**
+1. **`missed_word_recovery_v1` main-lane scope (`missed_word_recovery.filter_recovery_lane_misses`, env `ALIF_MISSED_RECOVERY_MAIN_LANE_ONLY=1`):** When `book_frequency_v1` is active, only book main-lane words (`book_rank <= 2,000`, `snap`/`preread` picks, or reading targets/recurrence) enter the 30% VIP recovery lane, phrase follow-ups, and extra due-menu generation (`sentence_selector.py`, `material_generator.py`). Slow-lane misses still receive normal FSRS scheduling and leech-priority protection. Rollback: `ALIF_MISSED_RECOVERY_MAIN_LANE_ONLY=0`.
+2. **3:1 frequent acquiring ratio (`frequent_intake.FREQUENT_ACQUIRING_RATIO = 3`):** `interleave_frequent()` now serves 3 frequent acquiring words per 1 tail word instead of 1:1, draining frequent Box 1 below 40 so Band 501–1,000 intake and frequent leech reintroduction keep flowing.
+3. **Cap verb-seeded stability (`scripts/seed_derived_from_verb.py`, `MAX_SEEDED_STABILITY_DAYS = 14.0`):** Future verb-seeded participles/verbal nouns inherit at most 14 days of stability (and due ≤14d out) so each derived form gets an early verification check before counting as firm.
+
+**Readout (~2026-12-20):** Share of word reviews in top-2,000 bands (baseline 54.7%), frequent Box-1 occupancy (baseline 40/40), Band 501–1,000 `not_started` (baseline 69) and `suspended` (baseline 8), and retention on reintroduced frequent leeches.
+
+## 2026-12-06: Day-11 readout (`book_frequency_v1`, seeded derived words, Easy Listening); phonology drills & RWL prototypes
+
+Read-only live prod readout (`alif.db` at 14:49 UTC; full writeup in `research/analysis-2026-12-06-fluency-syntax-and-slots.md`). No scheduler or DB changes.
+
+- **Book-frequency steering working:** Band 1–500 `not_started` 30 → 0, `suspended` 1 → 0 (470/500 known); Band 501–1,000 `not_started` 91 → 69, `suspended` 21 → 8. Nov 26–Dec 6 (472 cards) vs. Nov 18–24 (388 cards): green cards **44.1% → 54.7%**, collateral accuracy **73.1% → 80.0%**, primary **79.4% → 83.5%**, acquiring share **13.7% → 31.3%**, top-2,000 effort **43.4% → 54.7%**. Frequent Box 1 is at its 40/40 cap alongside 96 tail words (97 Snap).
+- **Seeded derived words too optimistic:** 60 distinct seeded participles/verbal nouns reviewed (179 reviews) scored **63.1% green** vs. **81.3%** (74/91) on their parent verbs (−18.2 pp). Cap future seeded stability at 7–14 days instead of inheriting 100–290d.
+- **Firm-word dip explained:** 105 firm words dropped below S=30d vs. 62 gains (median overdue **−45.8 days** — over half not due yet; 50/105 in `>2,000`, only 13 in `1–500`), driven by seeded derived words failing on first contact and not-due collateral misses on tail words.
+- **Easy Listening surging:** 208 reviews in 3 days (60 / 66 / 82), `theta` **0.37 → 3.40**, avg length **3.0 → 5.5 w**, Dec 5–6 accuracy **84.5–85.0%** on both `full` and `spoken` styles (+6–7 pp above model prediction, 0 odd-sound flags, rate still −30%). Ready for `DIFFICULTY_WEIGHTS` refit at ~300 reviews.
+- **Confusion pairs:** 166/177 scored attempts correct (93.8%), 0 misreads across 78 pairs. Clean reading speed unchanged: 28.5 wpm (Nov 21–28, n=174) / 26.1 wpm (Nov 29–Dec 6, n=132).
+- **Standalone prototypes deployed (zero DB/scheduler effects, $0 free Edge TTS):** Expanded `https://arabic-sound-joins.pages.dev` (`research/listening-phonology-2026-12/`) with 4 morphosyntax/chunk sections, 44 Ear & Eye forced-parsing drills, 6 multi-clause unfolding passages, and a 40-item Fast Eyes flush, plus `https://arabic-sound-joins.pages.dev/rwl/` (`research/rwl-studio-2026-12/`) for synced WordBoundary Reading-While-Listening (`Zariyah` + `Hamed`).
+
 ## 2026-12-05 (3): Odd sound flag; Easy Listening and Hear first switched to Arabic Knight on Eleven v4
 
 **Odd sound (PR #407).** The learner heard انتظرني as "intighar" and غاضب as "whadib" and could not tell

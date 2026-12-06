@@ -1,5 +1,10 @@
 # Alif — Research Index
 
+## Fluency, syntax, morphosyntax, and non-fungible study slots — December 6, 2026
+
+[Strategic review & slot-native plan](analysis-2026-12-06-fluency-syntax-and-slots.md):
+reconciled through Dec 6 live-prod state (161 words known in 14d, firm words 1,978→1,912, Macron 40→27 unknowns/page with 294/373 1-page long tail, realistic coverage timeline ~87–88% Feb 1 / 95% Apr 2027 / 98% Aug 2027), Alif-vs-*Momo* syntax chasm (8w vs 17–61w; 3–8× fewer subordinators, negation, discourse connectors, relatives), non-transparent verb+preposition & discourse skeleton chunks, and non-fungible time-slot plan. Expanded [listening-phonology-2026-12/](listening-phonology-2026-12/README.md) (`https://arabic-sound-joins.pages.dev`) with 4 morphosyntax/chunk sections, 44 forced-parsing Ear & Eye drills, 6 multi-clause unfolding passages, and a 40-item Fast Eyes unvocalized chunk flush, plus [rwl-studio-2026-12/](rwl-studio-2026-12/README.md) (`https://arabic-sound-joins.pages.dev/rwl/`) for synced Reading-While-Listening with exact `edge-tts` `WordBoundary` highlighting (`Zariyah` + `Hamed`).
+
 ## Outside-view reassessment & Zone-2 listening bridge — November 29, 2026
 
 [Reassessment & Macron audio experiments](analysis-2026-11-29-outside-view-and-listening-bridge.md):

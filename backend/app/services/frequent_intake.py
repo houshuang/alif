@@ -38,6 +38,7 @@ FREQUENT_NEW_PER_PASS = 4
 # New and reintroduced frequent words share this Box-1 ceiling. It is the real
 # throttle: intake follows how fast the learner clears frequent words.
 FREQUENT_BOX1_LIMIT = 40
+FREQUENT_ACQUIRING_RATIO = 3
 FREQUENT_LEECH_MAX_DELAY_DAYS = 3
 TEXTBOOK_TARGET_PROGRAMS = frozenset({"alkitaab_part1", "madinah_book1"})
 
@@ -159,23 +160,32 @@ def admits_new_frequent_word(db: Session, lemma_id: int, now: datetime) -> bool:
     )
 
 
-def interleave_frequent(db: Session, ordered_ids: list[int]) -> list[int]:
-    """Alternate frequent and other words, keeping each group's own order.
+def interleave_frequent(
+    db: Session,
+    ordered_ids: list[int],
+    frequent_per_other: int = FREQUENT_ACQUIRING_RATIO,
+) -> list[int]:
+    """Interleave frequent and other words at ``frequent_per_other`` : 1.
 
-    Used for the reserved acquiring cards: frequent words and the learner's
-    reading picks each get every second card instead of queueing by overdue
-    time alone.
+    Used for the reserved acquiring cards so frequent words (book rank <= 2,000
+    and textbook targets) clear Box 1 fast enough to keep frequent intake and
+    leech reintroduction open while still advancing learner picks.
     """
     if not ordered_ids or not frequent_intake_active(db):
         return ordered_ids
     frequent = frequent_lemma_ids(db, set(ordered_ids))
     first = [lid for lid in ordered_ids if lid in frequent]
     second = [lid for lid in ordered_ids if lid not in frequent]
+    step = max(1, frequent_per_other)
     merged: list[int] = []
-    for index in range(max(len(first), len(second))):
-        if index < len(first):
-            merged.append(first[index])
-        if index < len(second):
-            merged.append(second[index])
+    i = j = 0
+    while i < len(first) or j < len(second):
+        for _ in range(step):
+            if i < len(first):
+                merged.append(first[i])
+                i += 1
+        if j < len(second):
+            merged.append(second[j])
+            j += 1
     return merged
 

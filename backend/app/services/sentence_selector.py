@@ -1875,6 +1875,7 @@ def build_session(
         ACQUIRING_RESERVED_SLOT_FRACTION,
         MISSED_RECOVERY_SLOT_FRACTION,
         MISSED_RECOVERY_VERSION,
+        filter_recovery_lane_misses,
         open_misses,
         recovery_order,
         reserved_slots,
@@ -1882,11 +1883,14 @@ def build_session(
     reserved_lanes_enabled = (
         selector_policy == SELECTOR_POLICY_RECOVERY and mode == "reading"
     )
+    raw_open_missed = (
+        filter_recovery_lane_misses(db, open_misses(db, now), knowledge_by_id)
+        if reserved_lanes_enabled
+        else {}
+    )
     open_missed = {
         lid: miss
-        for lid, miss in (
-            open_misses(db, now).items() if reserved_lanes_enabled else ()
-        )
+        for lid, miss in raw_open_missed.items()
         if lid in all_actionable_due_lemma_ids
         and lid in knowledge_by_id
         and knowledge_by_id[lid].knowledge_state in ("known", "learning", "lapsed")

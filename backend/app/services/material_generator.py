@@ -1666,11 +1666,18 @@ def generate_due_menu_material(
             if len(lemma_ids) >= DUE_MENU_MIN_PRIORITY:
                 stats["stock"] += 1
                 stocked |= lemma_ids
-        from app.services.missed_word_recovery import open_misses, recovery_order
+        from app.services.missed_word_recovery import (
+            filter_recovery_lane_misses,
+            open_misses,
+            recovery_order,
+        )
 
+        lane_misses = filter_recovery_lane_misses(
+            db, open_misses(db, datetime.now(timezone.utc))
+        )
         missed_order = [
             lid
-            for lid in recovery_order(open_misses(db, datetime.now(timezone.utc)))
+            for lid in recovery_order(lane_misses)
             if lid in due_ids and lid not in stocked
         ]
         stats["missed_uncovered"] = len(missed_order)
