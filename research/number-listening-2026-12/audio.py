@@ -17,11 +17,11 @@ def clip_name(voice: str, text: str, rate: str = "+0%") -> str:
     return hashlib.sha256(f"{voice}|{rate}|{text}".encode()).hexdigest()[:16] + ".mp3"
 
 
-async def make_clips(jobs: set[tuple[str, str]], rate: str = "+0%") -> None:
+async def make_clips(jobs: set[tuple[str, str, str]]) -> None:
     AUDIO.mkdir(exist_ok=True)
     sem = asyncio.Semaphore(6)
 
-    async def one(voice: str, text: str) -> None:
+    async def one(voice: str, text: str, rate: str) -> None:
         path = AUDIO / clip_name(voice, text, rate)
         if path.exists() and path.stat().st_size:
             return
@@ -41,7 +41,7 @@ async def make_clips(jobs: set[tuple[str, str]], rate: str = "+0%") -> None:
                 await asyncio.sleep(2 * (attempt + 1))
             raise RuntimeError(f"no audio: {voice}: {text}")
 
-    await asyncio.gather(*(one(v, t) for v, t in sorted(jobs)))
+    await asyncio.gather(*(one(*job) for job in sorted(jobs)))
 
 
 PROMPT = """Each clip is Arabic speech containing one number, year, decade, century or year range. Clips are unrelated.

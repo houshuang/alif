@@ -103,6 +103,8 @@ def build_items() -> list[dict]:
             says = [(EVERYDAY, half, half.replace("ن وَ", "نْ وَ") + "ْ"), *says[1:]]
         if n < 10**6:
             says.append((FORMAL, *formal(n)))
+        if n in (*range(20, 100, 10), 1000):  # alone and closed with a sukun these were heard cut short (sabʿīn as sabʿ)
+            says = [(style, text, text.rstrip("\u064e\u064c") + ("" if n == 1000 else ".")) for style, text, _ in says]
         return says
 
     for n in range(1, 100):

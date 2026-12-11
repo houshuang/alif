@@ -48,18 +48,41 @@
   .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .row .chips { flex-wrap:nowrap; }
   #score { color:var(--dim); font-size:14px; font-variant-numeric:tabular-nums; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .tabs button { min-height:38px; font-size:15px; color:var(--dim); }
+  .tabs button[aria-pressed=true] { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); }
+  #steps, #sets { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -14px; padding:0 14px; }
+  #steps::-webkit-scrollbar, #sets::-webkit-scrollbar { display:none; }
+  #steps button, #sets button { flex:none; }
+  #steps .done { color:var(--green); }
+  @media (min-width:600px) { #steps, #sets { flex-wrap:wrap; } }
+  .lead h2 { font-size:30px; margin:0 0 6px; }
+  .lead p { margin:0; color:var(--dim); font-size:17px; max-width:30ch; }
+  .tr { font-size:19px; color:var(--gold); }
+  .pieces { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; direction:rtl; }
+  .pieces div { display:flex; flex-direction:column; align-items:center; }
+  .pieces .tr { font-size:16px; direction:ltr; }
+  .pieces b { font-size:16px; font-weight:600; direction:ltr; }
+  .actions { position:sticky; bottom:max(10px, env(safe-area-inset-bottom)); display:flex; gap:8px; }
+  .actions #alt { flex:1; height:50px; font-size:17px; }
+  .actions .go { position:static; flex:1.4; }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <main>
   <div class="row"><h1>Arabic numbers by ear</h1><span id="score" aria-live="polite"></span></div>
+  <div class="tabs"><button id="learn">Learn</button><button id="practise">Practise</button></div>
+  <div class="chips" id="steps"></div>
   <div class="chips" id="sets"></div>
   <section class="card">
+    <div class="lead" id="lead"></div>
     <button id="play" aria-label="Play again"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
     <div class="answer" id="answer" aria-live="polite"></div>
     <div class="east" id="east"></div>
     <div class="ar" id="ar" lang="ar" dir="rtl"></div>
+    <div class="tr" id="tr"></div>
+    <div class="pieces" id="pieces" lang="ar"></div>
     <div class="en" id="en"></div>
     <div class="ways" id="ways"></div>
   </section>
@@ -68,18 +91,19 @@
     <div class="chips"><button id="auto" aria-pressed="false">Hands-free</button></div>
   </div>
   <div class="pad" id="pad"></div>
-  <button class="go" id="go">Start</button>
+  <div class="actions"><button id="alt" hidden></button><button class="go" id="go">Start</button></div>
 </main>
 <script>
 const ITEMS = /*ITEMS*/[];
 const SETS = [["n99", "1–99"], ["n999", "100–999"], ["big", "Thousands +"], ["y20", "Years 1900–"], ["yold", "Earlier years"],
   ["dec", "Decades"], ["cen", "Centuries"], ["sen", "In sentences"], ["mix", "7 or 9, 3 or 8"], ["miss", "Missed"]];
+const STEPS = /*STEPS*/[];
 const SPEEDS = [0.7, 0.85, 1, 1.2];
 const KEY = "arabic-numbers-v1";
 const $ = id => document.getElementById(id);
 const byId = new Map(ITEMS.map(i => [i.id, i]));
 
-let store = { sets: ["n99", "n999", "y20", "dec"], speed: 1, miss: {} };
+let store = { mode: "learn", step: 0, done: {}, got: {}, sets: ["n99", "n999", "y20", "dec"], speed: 1, miss: {} };
 try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
 for (const id of Object.keys(store.miss)) if (!byId.has(id)) delete store.miss[id];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
@@ -89,7 +113,7 @@ const tail = a => a.length > 3 ? a.slice(-2) : a;
 const isMix = i => ["n99", "n999", "y20"].includes(i.g) && /^(?=.*[3789])[37890]+$/.test(tail(i.a));
 const inSet = (i, s) => s === "mix" ? isMix(i) : s === "miss" ? i.id in store.miss : i.g === s;
 
-let cur = null, clip = null, next = null, typed = "", shown = false, right = 0, total = 0, turn = 0, timer = 0, auto = false, wake = null;
+let cur = null, clip = null, next = null, typed = "", shown = false, right = 0, total = 0, turn = 0, L = null, timer = 0, auto = false, wake = null;
 const again = [];   // missed items with the turn they return on
 const recent = [];
 const audio = new Audio();
@@ -134,51 +158,77 @@ function draw() {
   if (cur && !shown && !typed) { value.className = "caret"; value.textContent = "–"; }
   if (cur && cur.suffix) { const s = document.createElement("span"); s.className = "suffix"; s.textContent = cur.suffix; a.append(s); }
   a.classList.toggle("long", body.length > 7);
-  $("go").textContent = !cur ? "Start" : auto ? "Stop" : shown ? "Next" : typed ? "Check" : "Show";
-  $("pad").hidden = auto || shown;
-  $("score").textContent = total ? `${right} / ${total}` : "";
+  const stage = L && !cur, teaching = L && L.teaching;
+  $("play").hidden = a.hidden = !!stage;
+  $("alt").hidden = !(teaching || stage && L.step.teach.length);
+  $("alt").textContent = teaching ? "Know it" : "Test me";
+  $("auto").hidden = !!L;
+  $("go").textContent = stage ? (L.step.teach.length ? "Teach me" : "Start") : !cur ? "Start" : auto ? "Stop" : shown ? "Next" : typed ? "Check" : "Show";
+  $("pad").hidden = auto || shown || !!stage;
+  $("score").textContent = L ? (cur ? `${L.queue.length + 1} left` : "") : total ? `${right} / ${total}` : "";
+}
+function clear() {
+  clearTimeout(timer);
+  $("answer").className = "answer";
+  for (const id of ["lead", "east", "ar", "tr", "pieces", "en", "ways"]) $(id).replaceChildren();
 }
 function ask() {
-  clearTimeout(timer);
   if (!next) prepare();
   ({ item: cur, clip } = next);
-  next = null; typed = ""; shown = false; turn++;
+  next = null;
+  pose();
+  prepare();
+}
+function pose() {
+  clear();
+  typed = ""; shown = false; turn++;
   recent.push(cur.id); if (recent.length > 12) recent.shift();
-  $("answer").className = "answer";
-  for (const id of ["east", "ar", "en", "ways"]) $(id).replaceChildren();
   draw();
   play(clip, null, auto ? () => { timer = setTimeout(autoReveal, 2500); } : null);
-  prepare();
 }
 function way(label, c, cls) {
   const b = document.createElement("button");
   b.textContent = "▶ " + label;
   if (cls) b.className = cls;
-  b.onclick = () => { clearTimeout(timer); if (!cls) $("ar").textContent = c[1]; play(c, b); };
+  b.onclick = () => { clearTimeout(timer); if (!cls) words(c); play(c, b); };
   return b;
+}
+const form = c => c[2].split(" · ")[1];
+function words(c) {
+  const p = cur.p && c[1] === cur.p.map(x => x[1]).join(" ") ? cur.p : null;
+  $("ar").textContent = p ? "" : c[1];
+  $("tr").textContent = p ? "" : c[3] || "";
+  $("pieces").replaceChildren(...(p || []).map(([value, ar, tr]) => {
+    const d = document.createElement("div");
+    for (const [tag, cls, text] of [["span", "ar", ar], ["span", "tr", tr], ["b", "", value]]) {
+      const e = document.createElement(tag); e.className = cls; e.textContent = text; d.append(e);
+    }
+    return d;
+  }));
 }
 function reveal() {
   shown = true;
   const range = cur.s.match(/^[\d,–]+/);
   $("east").textContent = range ? eastern(range[0]).split("–").join(" – ") : "";
-  $("ar").textContent = clip[1];
+  words(clip);
   $("en").textContent = cur.en || cur.note || "";
-  $("ways").replaceChildren(...[clip, ...cur.clips.filter(c => c !== clip)].map(c => way(c[2], c)));
+  $("ways").replaceChildren(...[clip, ...cur.clips.filter(c => c !== clip && (!L || !cur.p || form(c) === form(clip)))].map(c => way(c[2], c)));
   draw();
 }
 function check() {
   const ok = typed === cur.a;
   const mine = !ok && typed ? ITEMS.find(i => i.g === cur.g && i.a === typed && i.suffix === cur.suffix && !cur.en) : null;
   total++; if (ok) right++;
+  if (L) graded(ok);
   if (ok) { if (cur.id in store.miss && ++store.miss[cur.id] >= 2) delete store.miss[cur.id]; }
-  else { store.miss[cur.id] = 0; again.push({ id: cur.id, at: turn + 4 }, { id: cur.id, at: turn + 13 }); }
+  else { store.miss[cur.id] = 0; if (!L) again.push({ id: cur.id, at: turn + 4 }, { id: cur.id, at: turn + 13 }); }
   save(); drawSets();
   const wrong = typed && !ok ? group(typed, cur) : "";
   reveal();
   $("answer").classList.add(ok ? "good" : "bad");
   if (wrong && !mine) $("en").textContent = `You typed ${wrong}` + ($("en").textContent ? ` · ${$("en").textContent}` : "");
   if (mine) $("ways").prepend(way(`You typed ${wrong}`, mine.clips.find(c => c[2].split(" · ")[1] === clip[2].split(" · ")[1]) || mine.clips[0], "mine"));
-  if (ok) { if (!cur.en) timer = setTimeout(ask, 1300); }
+  if (ok) { if (!cur.en) timer = setTimeout(advance, L ? 900 : 1300); }
   else play(clip);
 }
 function autoReveal() {
@@ -200,10 +250,103 @@ function press(d) {
 }
 function go() {
   if (auto) { setAuto(false); audio.pause(); if (!shown) reveal(); draw(); }
-  else if (!cur || shown) ask();
+  else if (!cur && L) teach();
+  else if (!cur || shown) advance();
   else check();
 }
-function replay() { if (!cur) return ask(); clearTimeout(timer); if (auto) { setAuto(false); draw(); } play(clip); }
+function replay() { if (!cur) return go(); clearTimeout(timer); if (auto) { setAuto(false); draw(); } play(clip); }
+
+// Learn: each step shows a few numbers, asks them, and closes with a mixed round
+const shuffle = list => { const a = [...list]; for (let i = a.length; i > 1;) { const j = Math.floor(Math.random() * i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const itemOf = entry => byId.get(entry.split("|")[0]);
+function clipOf(entry) {
+  const style = entry.split("|")[1] || "everyday", item = itemOf(entry);
+  const fit = item.clips.filter(c => c[2].endsWith(" · " + style));
+  return pick(fit.length ? fit : item.clips);
+}
+const quiz = entries => entries.map(entry => ({ entry }));
+function openStep(n) {
+  audio.pause(); clear(); cur = null; shown = false; typed = "";
+  store.step = n; save();
+  L = { step: STEPS[n], queue: [], teaching: false, test: false };
+  const h = document.createElement("h2"), p = document.createElement("p");
+  h.textContent = L.step.name; p.textContent = L.step.rule;
+  $("lead").append(h, p);
+  drawSteps(); draw();
+}
+function closing() {
+  const { teach, ask, n } = L.step;
+  const old = shuffle(STEPS.filter(s => store.done[s.k] && s !== L.step && s.k !== "sentences").flatMap(s => s.teach)).slice(0, 2);
+  return quiz(shuffle([...(ask.length ? shuffle(ask).slice(0, n) : teach), ...old]));
+}
+function teach() {
+  const fresh = L.step.teach.filter(e => !store.got[e]);
+  L.queue = []; L.test = false;
+  for (let i = 0; i < fresh.length;) {
+    const size = fresh.length - i === 4 ? 2 : 3, group = fresh.slice(i, i += size);
+    L.queue.push(...group.map(entry => ({ entry, teach: true })), ...quiz(shuffle(group)));
+  }
+  L.queue.push(...closing());
+  advance();
+}
+function test() {
+  L.test = true;
+  L.queue = quiz(shuffle(L.step.ask.length ? L.step.ask : L.step.teach).slice(0, 6));
+  advance();
+}
+function advance() {
+  if (!L) return ask();
+  if (L.failed) { L.failed = false; return teach(); }
+  const now = L.queue.shift();
+  if (!now) return finish();
+  L.now = now; cur = itemOf(now.entry); L.teaching = !!now.teach;
+  const ahead = L.queue[0];
+  if (ahead && !ahead.teach) { ahead.clip = clipOf(ahead.entry); fetch(url(ahead.clip)).catch(() => {}); }
+  clip = now.teach ? (now.entry.includes("|") ? clipOf(now.entry) : cur.t) : now.clip || clipOf(now.entry);
+  if (!now.teach) return pose();
+  clear(); typed = ""; reveal(); $("ways").replaceChildren(); $("en").textContent = now.entry.split("|")[1] || cur.note || ""; play(clip);
+}
+function graded(ok) {
+  const { entry } = L.now;
+  if (ok) { if (L.test) store.got[entry] = 1; return; }
+  delete store.got[entry];
+  if (L.test) { L.failed = true; return; }
+  L.queue.splice(2, 0, { entry }); L.queue.splice(6, 0, { entry });
+}
+function know() {
+  const { entry } = L.now;
+  store.got[entry] = 1; save();
+  const first = L.queue.findIndex(q => q.entry === entry);
+  if (first >= 0 && L.queue.slice(first + 1).some(q => q.entry === entry)) L.queue.splice(first, 1);
+  advance();
+}
+function finish() {
+  store.done[L.step.k] = 1;
+  for (const e of L.step.teach) delete store.got[e];
+  const after = STEPS.findIndex((s, i) => i > store.step && !store.done[s.k]);
+  const open = after >= 0 ? after : STEPS.findIndex(s => !store.done[s.k]);
+  if (open >= 0) openStep(open); else setMode("practise");
+}
+function drawSteps() {
+  $("steps").replaceChildren(...STEPS.map((s, i) => {
+    const b = document.createElement("button");
+    b.textContent = (store.done[s.k] ? "✓ " : "") + s.name;
+    b.className = store.done[s.k] ? "done" : "";
+    b.setAttribute("aria-pressed", i === store.step);
+    b.onclick = () => openStep(i);
+    return b;
+  }));
+  const on = $("steps").children[store.step];
+  if (on) $("steps").scrollLeft = on.offsetLeft - $("steps").clientWidth / 2 + on.offsetWidth / 2;
+}
+function setMode(mode) {
+  if (auto) setAuto(false);
+  audio.pause(); store.mode = mode; save();
+  for (const m of ["learn", "practise"]) $(m).setAttribute("aria-pressed", m === mode);
+  $("steps").hidden = mode !== "learn"; $("sets").hidden = mode === "learn";
+  if (mode === "learn") return openStep(Math.min(store.step, STEPS.length - 1));
+  L = null; cur = null; clear(); shown = false; typed = ""; draw();
+}
 
 function drawSets() {
   $("sets").replaceChildren(...SETS.map(([id, name]) => {
@@ -239,6 +382,8 @@ $("pad").append(...["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "ba
   return b;
 }));
 $("go").onclick = go;
+$("alt").onclick = () => L.teaching ? know() : test();
+for (const m of ["learn", "practise"]) $(m).onclick = () => setMode(m);
 $("play").onclick = replay;
 $("auto").onclick = async () => { const on = !auto; await setAuto(on); if (on) ask(); else { audio.pause(); if (cur && !shown) reveal(); draw(); } };
 addEventListener("keydown", e => {
@@ -248,7 +393,7 @@ addEventListener("keydown", e => {
   else if (e.key === "Enter") { e.preventDefault(); go(); }
   else if (e.key === " ") { e.preventDefault(); replay(); }
 });
-drawSets(); draw();
+drawSets(); setMode(store.mode);
 </script>
 </body>
 </html>
