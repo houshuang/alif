@@ -298,6 +298,7 @@ Published benchmarks are inflated by data leakage (34.6% of a standard test set 
 
 ### Walk audio (2026-11)
 
+- `number-listening-2026-12/` — listening practice for numbers, years, decades and centuries in 19 voices: hear it, type the digits; live at https://arabic-sound-joins.pages.dev/numbers/
 - `listening-phonology-2026-12/` — reference page with audio: how Arabic words join when spoken (waṣl, helping vowels, sun letters, pausal forms, endings to predict); live at https://arabic-sound-joins.pages.dev
 - `listening-ladder-2026-12/readout-2026-12-05.md` — first-day Easy Listening readout (60 reviews): fast level rise, misses are conjugated verbs of well-known words.
 - `listening-ladder-2026-12/voice-text/README.md` — what the Edge voice actually says vs the text (blind gemini-4-neon check), the respelling rules in `arabic_voice.py`, harness to re-measure.

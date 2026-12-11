@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#12121f">
+<title>Arabic numbers by ear</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#12121f; --surface:#1a1a2e; --surface2:#24243d; --border:#33334f; --text:#e8e6e0; --dim:#a3a1ab;
+          --gold:#d4a056; --gold-dim:rgba(212,160,86,.16); --green:#5fc08d; --red:#ec7f87; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 -apple-system, system-ui, sans-serif; }
+  main { max-width:560px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column; gap:8px;
+         padding:max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); }
+  h1 { font-size:19px; margin:0; }
+  button { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:12px;
+           cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  button:active { background:var(--surface2); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button { min-height:34px; padding:0 10px; font-size:13.5px; color:var(--dim); border-radius:18px; }
+  .chips button[aria-pressed=true] { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); }
+  .card { flex:1; min-height:164px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:12px 14px;
+          display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; }
+  .answer { font-size:44px; font-weight:650; line-height:1.15; font-variant-numeric:tabular-nums; min-height:51px; overflow-wrap:anywhere; }
+  .answer.long { font-size:32px; }
+  .answer .suffix { font-size:.5em; color:var(--dim); font-weight:500; }
+  .answer .caret { color:var(--border); font-weight:300; }
+  .answer.good { color:var(--green); } .answer.bad { color:var(--red); }
+  .east { color:var(--dim); font-size:18px; }
+  .ar { font-family:'Scheherazade New', serif; font-size:27px; line-height:1.7; }
+  .en { color:var(--dim); font-size:15px; }
+  #play { width:76px; height:76px; border-radius:50%; background:var(--gold-dim); border-color:var(--gold); display:grid; place-items:center; flex:none; }
+  #play svg { width:34px; height:34px; fill:var(--gold); }
+  #play.on { background:var(--gold); } #play.on svg { fill:var(--bg); }
+  .ways { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:4px; }
+  .ways button { min-height:40px; padding:0 11px; font-size:13px; }
+  .ways button.on { border-color:var(--gold); color:var(--gold); }
+  .ways button.mine { color:var(--red); border-color:var(--red); }
+  .pad { display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; }
+  .pad button { height:46px; font-size:22px; font-variant-numeric:tabular-nums; }
+  .pad .minor { font-size:17px; color:var(--dim); }
+  .go { position:sticky; bottom:max(10px, env(safe-area-inset-bottom)); width:100%; height:50px; flex:none; font-size:17px; font-weight:600; background:#3a2f2b; border-color:var(--gold); color:var(--gold); }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .row .chips { flex-wrap:nowrap; }
+  #score { color:var(--dim); font-size:14px; font-variant-numeric:tabular-nums; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><h1>Arabic numbers by ear</h1><span id="score" aria-live="polite"></span></div>
+  <div class="chips" id="sets"></div>
+  <section class="card">
+    <button id="play" aria-label="Play again"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <div class="answer" id="answer" aria-live="polite"></div>
+    <div class="east" id="east"></div>
+    <div class="ar" id="ar" lang="ar" dir="rtl"></div>
+    <div class="en" id="en"></div>
+    <div class="ways" id="ways"></div>
+  </section>
+  <div class="row">
+    <div class="chips" id="speeds"></div>
+    <div class="chips"><button id="auto" aria-pressed="false">Hands-free</button></div>
+  </div>
+  <div class="pad" id="pad"></div>
+  <button class="go" id="go">Start</button>
+</main>
+<script>
+const ITEMS = /*ITEMS*/[];
+const SETS = [["n99", "1–99"], ["n999", "100–999"], ["big", "Thousands +"], ["y20", "Years 1900–"], ["yold", "Earlier years"],
+  ["dec", "Decades"], ["cen", "Centuries"], ["sen", "In sentences"], ["mix", "7 or 9, 3 or 8"], ["miss", "Missed"]];
+const SPEEDS = [0.7, 0.85, 1, 1.2];
+const KEY = "arabic-numbers-v1";
+const $ = id => document.getElementById(id);
+const byId = new Map(ITEMS.map(i => [i.id, i]));
+
+let store = { sets: ["n99", "n999", "y20", "dec"], speed: 1, miss: {} };
+try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+for (const id of Object.keys(store.miss)) if (!byId.has(id)) delete store.miss[id];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+
+// Numbers whose digits are easily misheard for each other: 7/9 (sabʿ/tisʿ) and 3/8 (thalāth/thamān)
+const tail = a => a.length > 3 ? a.slice(-2) : a;
+const isMix = i => ["n99", "n999", "y20"].includes(i.g) && /^(?=.*[3789])[37890]+$/.test(tail(i.a));
+const inSet = (i, s) => s === "mix" ? isMix(i) : s === "miss" ? i.id in store.miss : i.g === s;
+
+let cur = null, clip = null, next = null, typed = "", shown = false, right = 0, total = 0, turn = 0, timer = 0, auto = false, wake = null;
+const again = [];   // missed items with the turn they return on
+const recent = [];
+const audio = new Audio();
+audio.preservesPitch = audio.webkitPreservesPitch = true;
+
+const url = c => `audio/${c[0]}.mp3`;
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+function choose() {
+  const due = again.findIndex(x => x.at <= turn);
+  if (due >= 0) return byId.get(again.splice(due, 1)[0].id);
+  const pools = store.sets.map(s => ITEMS.filter(i => inSet(i, s))).filter(p => p.length);
+  const all = pools.length ? pick(pools) : ITEMS.filter(i => i.g === "n99");
+  const fresh = all.filter(i => !recent.includes(i.id));
+  const pool = fresh.length ? fresh : all;
+  let r = Math.random() * pool.reduce((s, i) => s + (i.w || 1), 0);
+  return pool.find(i => (r -= i.w || 1) <= 0) || pool[0];
+}
+function prepare() {
+  const item = choose();
+  next = { item, clip: pick(item.clips) };
+  fetch(url(next.clip)).catch(() => {});
+}
+function play(c, button, done) {
+  document.querySelectorAll(".on").forEach(e => e.classList.remove("on"));
+  (button || $("play")).classList.add("on");
+  audio.onended = () => { document.querySelectorAll(".on").forEach(e => e.classList.remove("on")); if (done) done(); };
+  audio.src = url(c);
+  audio.defaultPlaybackRate = audio.playbackRate = store.speed;
+  audio.play().catch(e => { if (e.name !== "AbortError") audio.onended(); });
+}
+const group = (digits, item) => item.cut && digits.length > item.cut ? digits.slice(0, item.cut) + "–" + digits.slice(item.cut)
+  : item.g === "big" || /,/.test(item.s) ? digits.replace(/\B(?=(\d{3})+$)/g, ",") : digits;
+const eastern = s => s.replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]).replace(/,/g, "٬");
+
+function draw() {
+  const a = $("answer");
+  const value = document.createElement("span");
+  const body = shown ? cur.s.replace(cur.suffix || "\0", "") : cur ? group(typed, cur) : "";
+  value.textContent = cur && cur.g === "cen" && shown ? cur.s.split(" ")[0] : body;
+  a.replaceChildren(value);
+  if (cur && !shown && !typed) { value.className = "caret"; value.textContent = "–"; }
+  if (cur && cur.suffix) { const s = document.createElement("span"); s.className = "suffix"; s.textContent = cur.suffix; a.append(s); }
+  a.classList.toggle("long", body.length > 7);
+  $("go").textContent = !cur ? "Start" : auto ? "Stop" : shown ? "Next" : typed ? "Check" : "Show";
+  $("pad").hidden = auto || shown;
+  $("score").textContent = total ? `${right} / ${total}` : "";
+}
+function ask() {
+  clearTimeout(timer);
+  if (!next) prepare();
+  ({ item: cur, clip } = next);
+  next = null; typed = ""; shown = false; turn++;
+  recent.push(cur.id); if (recent.length > 12) recent.shift();
+  $("answer").className = "answer";
+  for (const id of ["east", "ar", "en", "ways"]) $(id).replaceChildren();
+  draw();
+  play(clip, null, auto ? () => { timer = setTimeout(autoReveal, 2500); } : null);
+  prepare();
+}
+function way(label, c, cls) {
+  const b = document.createElement("button");
+  b.textContent = "▶ " + label;
+  if (cls) b.className = cls;
+  b.onclick = () => { clearTimeout(timer); if (!cls) $("ar").textContent = c[1]; play(c, b); };
+  return b;
+}
+function reveal() {
+  shown = true;
+  const range = cur.s.match(/^[\d,–]+/);
+  $("east").textContent = range ? eastern(range[0]).split("–").join(" – ") : "";
+  $("ar").textContent = clip[1];
+  $("en").textContent = cur.en || cur.note || "";
+  $("ways").replaceChildren(...[clip, ...cur.clips.filter(c => c !== clip)].map(c => way(c[2], c)));
+  draw();
+}
+function check() {
+  const ok = typed === cur.a;
+  const mine = !ok && typed ? ITEMS.find(i => i.g === cur.g && i.a === typed && i.suffix === cur.suffix && !cur.en) : null;
+  total++; if (ok) right++;
+  if (ok) { if (cur.id in store.miss && ++store.miss[cur.id] >= 2) delete store.miss[cur.id]; }
+  else { store.miss[cur.id] = 0; again.push({ id: cur.id, at: turn + 4 }, { id: cur.id, at: turn + 13 }); }
+  save(); drawSets();
+  const wrong = typed && !ok ? group(typed, cur) : "";
+  reveal();
+  $("answer").classList.add(ok ? "good" : "bad");
+  if (wrong && !mine) $("en").textContent = `You typed ${wrong}` + ($("en").textContent ? ` · ${$("en").textContent}` : "");
+  if (mine) $("ways").prepend(way(`You typed ${wrong}`, mine.clips.find(c => c[2].split(" · ")[1] === clip[2].split(" · ")[1]) || mine.clips[0], "mine"));
+  if (ok) { if (!cur.en) timer = setTimeout(ask, 1300); }
+  else play(clip);
+}
+function autoReveal() {
+  if (!auto) return;
+  reveal();
+  play(clip, null, () => { timer = setTimeout(() => auto && ask(), 1500); });
+}
+async function setAuto(on) {
+  auto = on; clearTimeout(timer); audio.onended = null;
+  $("auto").setAttribute("aria-pressed", on);
+  try { if (on) wake = await navigator.wakeLock.request("screen"); else if (wake) { wake.release(); wake = null; } } catch {}
+}
+function press(d) {
+  if (!cur || shown || auto) return;
+  if (d === "back") typed = typed.slice(0, -1);
+  else if (typed.length + d.length <= 12 && (typed || d[0] !== "0")) typed += d;
+  draw();
+  if (typed.length === cur.a.length && d !== "back") check();
+}
+function go() {
+  if (auto) { setAuto(false); audio.pause(); if (!shown) reveal(); draw(); }
+  else if (!cur || shown) ask();
+  else check();
+}
+function replay() { if (!cur) return ask(); clearTimeout(timer); if (auto) { setAuto(false); draw(); } play(clip); }
+
+function drawSets() {
+  $("sets").replaceChildren(...SETS.map(([id, name]) => {
+    const b = document.createElement("button");
+    const n = ITEMS.filter(i => inSet(i, id)).length;
+    b.textContent = id === "miss" ? `${name} ${n}` : name;
+    b.hidden = id === "miss" && !n && !store.sets.includes("miss");
+    b.setAttribute("aria-pressed", store.sets.includes(id));
+    b.onclick = () => {
+      const on = store.sets.includes(id);
+      if (on && store.sets.length === 1) return;
+      store.sets = on ? store.sets.filter(s => s !== id) : [...store.sets, id];
+      save(); drawSets(); again.length = 0; if (cur) prepare();
+    };
+    return b;
+  }));
+}
+$("speeds").append(...SPEEDS.map(s => {
+  const b = document.createElement("button");
+  b.textContent = s + "×"; b.setAttribute("aria-pressed", s === store.speed);
+  b.onclick = () => {
+    store.speed = s; save(); audio.playbackRate = s;
+    for (const x of $("speeds").children) x.setAttribute("aria-pressed", x === b);
+  };
+  return b;
+}));
+$("pad").append(...["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "back"].map(d => {
+  const b = document.createElement("button");
+  b.textContent = d === "back" ? "⌫" : d;
+  if (d.length > 1) b.className = "minor";
+  if (d === "back") b.setAttribute("aria-label", "Delete");
+  b.onclick = () => press(d);
+  return b;
+}));
+$("go").onclick = go;
+$("play").onclick = replay;
+$("auto").onclick = async () => { const on = !auto; await setAuto(on); if (on) ask(); else { audio.pause(); if (cur && !shown) reveal(); draw(); } };
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^\d$/.test(e.key)) press(e.key);
+  else if (e.key === "Backspace") press("back");
+  else if (e.key === "Enter") { e.preventDefault(); go(); }
+  else if (e.key === " ") { e.preventDefault(); replay(); }
+});
+drawSets(); draw();
+</script>
+</body>
+</html>

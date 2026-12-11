@@ -1,5 +1,12 @@
 # Alif — Master Ideas File
 
+## 🟢 [LIVE 2026-12-11] Numbers and years by ear (`arabic-sound-joins.pages.dev/numbers/`)
+
+Standalone practice page (`research/number-listening-2026-12/`): hear a number, year, decade or century in one of 19 voices, type the digits. No Alif data touched.
+
+- **If it is used:** log answers to Alif so the confusions (7/9, 3/8, units before tens) can be measured, and move it into the Listen tab.
+- **Next sources:** clips of real podcast speech cut around spoken years (Walk/bridge episodes and Dialect Lines already have timed transcripts); dialect numbers; Hijri years; phone numbers, prices and clock times.
+
 ## 🟢 [PROTOTYPE LIVE 2026-12-06] Forced-parsing morphosyntax drills + MSA skeleton chunks (`arabic-sound-joins.pages.dev`)
 
 From the 2026-12-06 fluency/syntax review (`research/analysis-2026-12-06-fluency-syntax-and-slots.md`). Pure exposure is slow to fix low-salience morphosyntactic parsing (verb vs. noun homographs, VSO subject vs. attached object pronoun, passive `u-i` / Form II–IV `u-` melody, person/number/negation) because world knowledge lets the reader guess the gist ("lexical preference"). Similarly, ~80–120 non-transparent MSA "skeleton chunks" (`قَامَ بِـ`, `حَصَلَ عَلَى`, `أَدَّى إِلَى`, `تَمَكَّنَ مِنْ`, `أَشَارَ إِلَى`, `دَلَّ عَلَى`, `غَيْرَ أَنَّ`, `مِمَّا أَدَّى إِلَى`, `لَا بُدَّ مِنْ`) drive real prose/audio and mislead when learned only as isolated lemmas—whereas transparent frequent phrases (like `بِجَانِب`) do NOT need tracking and come naturally from exposure.
