@@ -6,6 +6,8 @@ formal    case endings; nominative for plain numbers, genitive after عام / س
 
 Every word is a (shown, voiced) pair: the Edge voices read ة as -at unless it is sent as هْ.
 """
+import re
+
 SUKUN = "ْ"
 
 M = {1: "وَاحِد", 2: "اِثْنَيْن", 3: "ثَلَاثَة", 4: "أَرْبَعَة", 5: "خَمْسَة", 6: "سِتَّة", 7: "سَبْعَة", 8: "ثَمَانِيَة", 9: "تِسْعَة", 10: "عَشَرَة"}
@@ -98,7 +100,7 @@ def formal(n: int, case: str = "nom", fem: bool = False) -> tuple[str, str]:
             else:
                 word = HUNDREDS[h]
                 if not nom and h != 8:
-                    word = word.replace("ُمِئ", "ِمِئ")
+                    word = re.sub("\u064f(\u0651?)مِئ", "\u0650\\1مِئ", word)
                 parts.append(word + ("ِ" if end else "ٍ"))
         if not r:
             return
@@ -160,3 +162,25 @@ def voice_end(text: str) -> str:
         return base + "ِي"
     shadda = "ّ" in text[len(base):]
     return base + ("ّ" if shadda else "") + (SUKUN if base[-1] not in "اىوي" else "")
+
+
+def pieces(n: int) -> list[tuple[str, str]]:
+    """The everyday form cut at each "and", with what each piece is worth: 56 -> 6, 50."""
+    values: list[str] = []
+    for count, unit in _chunks(n):
+        if unit > 1 and count <= 2:
+            values.append(f"{count * unit:,}")
+            continue
+        h, r = divmod(count, 100)
+        group = [h * 100] if h else []
+        group += [r] if 0 < r < 20 else [x for x in (r % 10, r - r % 10) if x]
+        values += [str(x) for x in group]
+        if unit > 1:
+            values.append({1000: "thousand", 10**6: "million", 10**9: "billion"}[unit])
+    words: list[str] = []
+    for k, part in enumerate(everyday(n)[0].split(" وَ")):
+        number, _, noun = part.rpartition(" ")
+        counted = number and noun.startswith(("أَلْف", "آلَاف", "مِلْي", "مَلَايِين"))
+        words += [("وَ" if k else "") + (number if counted else part)] + ([noun] if counted else [])
+    assert len(words) == len(values), (n, words, values)
+    return list(zip(values, words))
