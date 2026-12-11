@@ -26,8 +26,10 @@ transliterated. Nūn/tanwīn assimilation is not produced by the voice and is no
 Rebuild and redeploy:
 
     backend/.venv/bin/python research/listening-phonology-2026-12/build.py
-    # copy index.html and audio/ to a scratch folder, then:
-    npx wrangler pages deploy <folder> --project-name=arabic-sound-joins --branch main
+    research/number-listening-2026-12/deploy.sh
+
+A deploy replaces the whole site, and `/numbers/` (`../number-listening-2026-12/`) lives on it too; the script
+publishes both. Deploying this folder alone on 2026-12-06 removed `/rwl/`, which was published separately.
 
 ## 2026-12-06 Expansion
 
