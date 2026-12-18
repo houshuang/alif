@@ -2501,9 +2501,11 @@ def _offer_short_verb_forms(
             )
         if True in verdicts:
             return True
-        # The marks speak for a shortened form. An answer they contradict, or
-        # say nothing for, does not hold against that.
-        return False if (False in verdicts or strong_by_marks) else True
+        if False in verdicts:
+            return False
+        # The marks say nothing for this answer. It gives way when they speak
+        # for a shortened form and a particle precedes: two kinds of evidence.
+        return not (strong_by_marks and context is not None)
 
     strong = [lemma_id for lemma_id, s in offered.items() if s == _STRONG]
     strong_by_marks = any(lemma_id in by_marks_only for lemma_id in strong)
@@ -2537,8 +2539,10 @@ def _offer_short_verb_forms(
             out_provenance.homograph_tie = bool(others)
             out_provenance.tied_lemma_ids = others
         return winner
-    if result is None or layer == MATCH_LAYER_CAMEL:
-        # Weak evidence does not turn an unknown word into a verb.
+    if result is None or layer == MATCH_LAYER_CAMEL or context is None:
+        # Weak evidence does not turn an unknown word into a verb, and marks
+        # that fit both words open no tie without a particle: أَرْضَ in
+        # running text is "land".
         return result
     out_alternatives.extend(offered)
     if out_provenance is not None:
