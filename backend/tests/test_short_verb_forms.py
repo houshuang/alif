@@ -42,6 +42,10 @@ def _spellings(present, verb_form=None):
         # The long vowel's own short vowel is written out when the stored
         # present left it off.
         ("يَقول", "I", ["يَقُلْ", "تَقُلْ", "أَقُلْ", "نَقُلْ"]),
+        # With the long vowel gone the hamza takes the short vowel's seat.
+        ("يَجِيءُ", "I", ["يَجِئْ", "تَجِئْ", "أَجِئْ", "نَجِئْ"]),
+        ("يَشَاءُ", "I", ["يَشَأْ", "تَشَأْ", "أَشَأْ", "نَشَأْ"]),
+        ("يَسُوءُ", "I", ["يَسُؤْ", "تَسُؤْ", "أَسُؤْ", "نَسُؤْ"]),
     ],
 )
 def test_jussive_forms_carry_their_vowels(present, verb_form, expected):
@@ -56,7 +60,6 @@ def test_jussive_forms_carry_their_vowels(present, verb_form, expected):
         ("يُقَوِّلُ", "II"),      # the weak letter is doubled, not a long vowel
         ("يَوَدُّ", "I"),        # doubled
         ("يُحَاجُّ", "III"),     # doubled; looks middle-weak
-        ("يَجِيءُ", "I"),        # the hamza would need a new seat
         ("يُقَالُ", "I"),        # a passive stored as the present
     ],
 )
