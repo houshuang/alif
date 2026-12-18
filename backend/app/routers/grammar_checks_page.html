@@ -19,6 +19,10 @@
   .vowelled { direction: rtl; text-align: center; font: 22px/1.9 "Geeza Pro", "Noto Naskh Arabic", serif; color: #9aa0c0; min-height: 42px; margin: 0 0 14px; }
   .options { display: grid; gap: 10px; }
   .opt { text-align: left; background: #232340; border: 1px solid #33335a; color: #e8e8f0; border-radius: 12px; padding: 14px 14px; font: inherit; cursor: pointer; min-height: 48px; }
+  .opt { display: flex; gap: 12px; align-items: baseline; }
+  kbd { font: 12px/1 ui-monospace, monospace; color: #8a8aa8; border: 1px solid #44446a; border-radius: 5px; padding: 3px 6px; flex: none; }
+  .next kbd { color: #dbe9ff; border-color: #9cc8ff; margin-left: 8px; }
+  @media (hover: none) { kbd { display: none; } }
   .opt:disabled { cursor: default; opacity: .55; }
   .opt.right { background: #1f5a3a; border-color: #2ecc71; opacity: 1; }
   .opt.wrong { background: #5a2530; border-color: #e74c3c; opacity: 1; }
@@ -41,11 +45,11 @@
     <p class="note" id="note"></p>
     <div class="bar">
       <span class="score" id="score"></span>
-      <button class="next" id="next" hidden>Next</button>
+      <button class="next" id="next" hidden>Next<kbd>↵</kbd></button>
     </div>
   </div>
   <p class="score" id="empty" hidden>No items.</p>
-  <div class="bar"><label class="toggle"><input type="checkbox" id="tashkeel"> Tashkeel</label></div>
+  <div class="bar"><label class="toggle"><input type="checkbox" id="tashkeel"> Tashkeel <kbd>T</kbd></label></div>
 </main>
 <script>
 const CATS = ["number", "comparative", "person", "role", "tense"];
@@ -103,7 +107,11 @@ async function nextItem() {
   order.forEach((optionIndex, position) => {
     const b = document.createElement("button");
     b.className = "opt";
-    b.textContent = current.options[optionIndex];
+    const key = document.createElement("kbd");
+    key.textContent = position + 1;
+    const text = document.createElement("span");
+    text.textContent = current.options[optionIndex];
+    b.append(key, text);
     b.dataset.index = optionIndex;
     b.onclick = () => choose(optionIndex);
     box.appendChild(b);
@@ -142,8 +150,11 @@ function choose(optionIndex) {
 $("next").onclick = nextItem;
 $("tashkeel").onchange = () => { if (current) render(); };
 document.addEventListener("keydown", e => {
-  if (!current) return;
-  if (e.key >= "1" && e.key <= "4" && $("next").hidden) choose(order[Number(e.key) - 1]);
+  if (!current || e.metaKey || e.ctrlKey || e.altKey) return;
+  const answered = !$("next").hidden;
+  if (e.key >= "1" && e.key <= "4" && !answered) choose(order[Number(e.key) - 1]);
+  else if (answered && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) { e.preventDefault(); nextItem(); }
+  else if (e.key === "t" || e.key === "T") { $("tashkeel").checked = !$("tashkeel").checked; render(); }
 });
 loadSummary().then(nextItem);
 </script>
