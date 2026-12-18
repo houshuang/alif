@@ -18,6 +18,35 @@ CATEGORIES = ("number", "comparative", "person", "role", "tense")
 KINDS = ("word", "sentence")
 OPTION_COUNT = 4
 
+# What to look at, shown once before the first item of a category in a visit.
+GUIDES: dict[str, list[str]] = {
+    "number": [
+        "Two: ـان or ـين on the noun (رجلان, كتابين), ـا on the verb.",
+        "Several men: ـون or ـين. Several women: ـات on the noun, ـن on the verb (الطالبات يدرسن).",
+        "Many plurals change inside the word: رجال (one: رجل) · كتب (كتاب) · بيوت (بيت) · نساء (امرأة).",
+    ],
+    "comparative": [
+        "أكبر من = bigger than.",
+        "أكبر + a noun without ال (أكبر بيت) = the biggest. الأكبر = the biggest one.",
+        "أكثر الناس = most people.",
+    ],
+    "person": [
+        "Past, the ending says who: ـت I, you or she · ـنا we · ـوا they · ـتم you (several) · ـن they (women).",
+        "Present, the first letter says who: أ I · نـ we · يـ he · تـ she or you.",
+        "With an ending as well: يـ…ـون they · تـ…ـون you (several) · تـ…ـين you (one woman).",
+        "ـت alone can be I, you or she: a doer named after the verb means she.",
+    ],
+    "role": [
+        "A pronoun attached to a verb is the one it is done to: ـني me · ـنا us · ـك you · ـه him · ـها her · ـهم them.",
+        "ـني is always me. ـنا is we on a past verb with no other doer (كتبنا), and us when a doer follows (زارنا جدي).",
+        "The doer often comes after the pronoun: سألته أمه = his mother asked him.",
+    ],
+    "tense": [
+        "لم + present form = did not · لن = will not · لا = does not, or do not! · ما + past = did not · ليس = is not.",
+        "سـ and سوف = will · كان + present form = used to, was doing · قد + past = has done.",
+    ],
+}
+
 
 def validate_item(raw: dict) -> list[str]:
     """Problems with one authored item; the first option is the correct one."""
@@ -83,12 +112,18 @@ def item_payload(item: GrammarCheckItem) -> dict:
 
 
 def select_items(
-    db: Session, limit: int = 10, category: str | None = None, exclude: set[int] | None = None
+    db: Session,
+    limit: int = 10,
+    category: str | None = None,
+    exclude: set[int] | None = None,
+    grouped: bool = False,
 ) -> list[dict]:
     """Items never answered first, then those last answered wrong, then the longest unseen.
 
     Within each of those groups the categories alternate, so a short run still
-    touches every grammar point.
+    touches every grammar point. With `grouped`, the open items (new or last
+    answered wrong) come one category at a time, for practice that starts each
+    category with its guide; items last answered right follow, also by category.
     """
     query = db.query(GrammarCheckItem).filter(GrammarCheckItem.retired_at.is_(None))
     if category:
@@ -105,7 +140,12 @@ def select_items(
     for (rank, cat), members in groups.items():
         members.sort(key=lambda i: (last[i.id].answered_at if i.id in last else datetime.min, i.id))
         ordered += [((rank, position, cat), item) for position, item in enumerate(members)]
-    ordered.sort(key=lambda pair: pair[0])
+    if grouped:
+        ordered.sort(key=lambda pair: (
+            pair[0][0] == 2, CATEGORIES.index(pair[0][2]), pair[0][0], pair[0][1]
+        ))
+    else:
+        ordered.sort(key=lambda pair: pair[0])
     return [item_payload(item) for _, item in ordered[:limit]]
 
 
@@ -198,4 +238,4 @@ def summary(db: Session) -> dict:
             "first_correct": sum(first[i.id].is_correct for i in answered),
             "wrong_now": sum(not last[i.id].is_correct for i in answered),
         }
-    return {"categories": out, "answers": db.query(GrammarCheckAnswer).count()}
+    return {"categories": out, "answers": db.query(GrammarCheckAnswer).count(), "guides": GUIDES}

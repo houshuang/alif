@@ -26,7 +26,11 @@
   .opt:disabled { cursor: default; opacity: .55; }
   .opt.right { background: #1f5a3a; border-color: #2ecc71; opacity: 1; }
   .opt.wrong { background: #5a2530; border-color: #e74c3c; opacity: 1; }
-  .note { direction: auto; margin: 14px 2px 0; color: #c9c9e0; min-height: 26px; }
+  .guide { margin: 0 0 18px; padding: 0 2px; }
+  .guide h2 { font-size: 17px; font-weight: 600; margin: 0 0 12px; }
+  .guide p { margin: 0 0 12px; color: #d6d6ea; }
+  .ar { font: 1.25em/1 "Geeza Pro", "Noto Naskh Arabic", serif; color: #fff; }
+  .note { margin: 14px 2px 0; color: #c9c9e0; min-height: 26px; }
   .bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
   .next { background: #4a9eff; color: #fff; border: 0; border-radius: 12px; padding: 12px 26px; font: inherit; font-weight: 600; cursor: pointer; }
   .next[hidden], .plain[hidden] { display: none; }
@@ -40,13 +44,14 @@
   <h1>Grammar checks</h1>
   <div class="pills" id="pills"></div>
   <div class="card" id="card" hidden>
+    <div class="guide" id="guide" hidden></div>
     <p class="arabic" id="arabic"></p>
     <p class="vowelled" id="vowelled"></p>
     <div class="options" id="options"></div>
     <p class="note" id="note"></p>
     <div class="bar">
       <span class="score" id="score"></span>
-      <button class="plain" id="undo" hidden>Wrong key <kbd>Z</kbd></button>
+      <button class="plain" id="undo" hidden>Undo <kbd>Z</kbd></button>
       <button class="next" id="next" hidden>Next<kbd>↵</kbd></button>
     </div>
   </div>
@@ -58,7 +63,19 @@ const CATS = ["number", "comparative", "person", "role", "tense"];
 const LABELS = {number: "Singular / plural", comparative: "Comparative", person: "Person", role: "Subject / object", tense: "Tense"};
 const strip = s => s.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
 const $ = id => document.getElementById(id);
-let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [], lastAnswer = null;
+/** English text with Arabic words in it: each Arabic word is isolated so the line keeps its order. */
+function mixed(el, text) {
+  el.textContent = "";
+  text.split(/([\u0600-\u06FF…]+(?: [\u0600-\u06FF]+)*)/).forEach((part, i) => {
+    if (i % 2 === 0) { el.append(part); return; }
+    const span = document.createElement("bdi");
+    span.className = "ar";
+    span.dir = "rtl";
+    span.textContent = part;
+    el.append(span);
+  });
+}
+let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [], lastAnswer = null, guides = {}, guided = new Set(), inGuide = false;
 
 async function loadSummary() {
   const s = await (await fetch("summary")).json();
@@ -72,6 +89,7 @@ async function loadSummary() {
     b.onclick = () => { category = key; queue = []; seen = []; loadSummary(); nextItem(); };
     pills.appendChild(b);
   };
+  guides = s.guides || {};
   const cats = s.categories;
   const left = c => cats[c].items - cats[c].answered + cats[c].wrong_now;
   add(null, "All", CATS.reduce((n, c) => n + left(c), 0));
@@ -79,7 +97,7 @@ async function loadSummary() {
 }
 
 async function fill() {
-  const q = new URLSearchParams({limit: "10"});
+  const q = new URLSearchParams({limit: "10", grouped: "true"});
   if (category) q.set("category", category);
   seen.forEach(id => q.append("exclude", id));
   queue = (await (await fetch("next?" + q)).json()).items;
@@ -102,11 +120,38 @@ async function nextItem() {
   if (!current) return;
   seen.push(current.item_id);
   order = current.options.map((_, i) => i).sort(() => Math.random() - 0.5);
+  const lines = guides[current.category] || [];
+  inGuide = lines.length > 0 && !guided.has(current.category);
+  guided.add(current.category);
+  showItem();
+}
+
+/** Draw the current item unanswered; with `inGuide`, the category's guide stands in front of it. */
+function showItem() {
+  const guide = $("guide");
+  guide.hidden = !inGuide;
+  ["arabic", "vowelled", "options", "note"].forEach(id => { $(id).hidden = inGuide; });
+  $("undo").hidden = true;
+  if (inGuide) {
+    guide.innerHTML = "";
+    const h = document.createElement("h2");
+    h.textContent = LABELS[current.category];
+    guide.appendChild(h);
+    guides[current.category].forEach(line => {
+      const p = document.createElement("p");
+      mixed(p, line);
+      guide.appendChild(p);
+    });
+    $("next").firstChild.textContent = "Start";
+    $("next").hidden = false;
+    $("next").focus();
+    return;
+  }
+  $("next").firstChild.textContent = "Next";
   render();
   $("vowelled").textContent = "";
   $("note").textContent = "";
   $("next").hidden = true;
-  $("undo").hidden = true;
   const box = $("options");
   box.innerHTML = "";
   order.forEach((optionIndex, position) => {
@@ -124,8 +169,12 @@ async function nextItem() {
   shownAt = Date.now();
 }
 
+function advance() {
+  if (inGuide) { inGuide = false; showItem(); } else nextItem();
+}
+
 function choose(optionIndex) {
-  if (!$("next").hidden) return;
+  if (inGuide || !$("next").hidden) return;
   const ok = optionIndex === current.answer_index;
   done += 1; right += ok ? 1 : 0;
   document.querySelectorAll(".opt").forEach(b => {
@@ -135,7 +184,7 @@ function choose(optionIndex) {
     else if (i === optionIndex) b.classList.add("wrong");
   });
   $("vowelled").textContent = $("tashkeel").checked ? "" : current.arabic;
-  $("note").textContent = current.note || "";
+  mixed($("note"), current.note || "");
   $("score").textContent = right + " / " + done;
   $("next").hidden = false;
   $("undo").hidden = false;
@@ -158,14 +207,12 @@ function undo() {
   if ($("undo").hidden || !lastAnswer) return;
   done -= 1; right -= lastAnswer.ok ? 1 : 0;
   $("score").textContent = right + " / " + done;
-  $("undo").hidden = true;
-  seen = seen.filter(id => id !== current.item_id);
   fetch("answer/undo", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({client_answer_id: lastAnswer.id}),
   }).then(loadSummary).catch(() => {});
-  nextItem();
+  showItem();
 }
 
 async function exportResults() {
@@ -185,14 +232,14 @@ async function exportResults() {
 
 $("undo").onclick = undo;
 $("export").onclick = exportResults;
-$("next").onclick = nextItem;
+$("next").onclick = advance;
 $("tashkeel").onchange = () => { if (current) render(); };
 document.addEventListener("keydown", e => {
   if (!current || e.metaKey || e.ctrlKey || e.altKey) return;
   const answered = !$("next").hidden;
   if (e.key >= "1" && e.key <= "4" && !answered) choose(order[Number(e.key) - 1]);
-  else if (answered && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) { e.preventDefault(); nextItem(); }
-  else if (answered && (e.key === "z" || e.key === "Z")) undo();
+  else if (answered && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) { e.preventDefault(); advance(); }
+  else if (answered && !inGuide && (e.key === "z" || e.key === "Z")) undo();
   else if (e.key === "t" || e.key === "T") { $("tashkeel").checked = !$("tashkeel").checked; render(); }
 });
 loadSummary().then(nextItem);

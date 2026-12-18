@@ -13,7 +13,10 @@ Built inside Alif: tables `grammar_check_items` / `grammar_check_answers`, servi
 
 - `items-v1.json`: the first 50 items. The first option is the correct one; the page shuffles them.
   `display` is set when the bare text does not decide the answer (one item, the passive كُتب).
-- `build_preview.py` → `preview.html`: the same page with the items inlined, for opening as a file.
+- `items-v2.json`: 40 more items aimed at what the first run missed (person 13, role 9, tense 9,
+  number 7, comparative 2). Words checked the same way; eight kept although flagged (known words
+  under 60 days or resolver misreadings).
+- `build_preview.py` → `preview.html`: the same page with both item sets inlined, for opening as a file.
   Answers stay in the browser's localStorage and do not reach Alif; "Copy results" exports them.
 
 ## The first set
@@ -57,6 +60,15 @@ Misses: dual read as plural (رجلان), feminine plural read as singular (ال
 cd backend
 python3 scripts/import_grammar_checks.py ../research/grammar-checks-2026-12/items-v1.json \
   --keep n4,n7,c4,c5,c6,p4,p5,p6,r1,r2,r3,r4,r5,r6,t8,t10
+python3 scripts/import_grammar_checks.py ../research/grammar-checks-2026-12/items-v2.json \
+  --keep p13,p23,r12,r13,r15,r17,r20,n14
 ```
 
 Re-running updates items by their Arabic text. Add `--dry-run` to see only the word check.
+
+## The page
+
+Each category's guide (`GUIDES` in `grammar_checks.py`) is shown before its first item in a
+visit. Items come one category at a time (`grouped=true`): new and last-wrong items first, items
+last answered right at the end. Undo (Z) takes back the answer and lets the same item be answered
+again. "Copy results" exports every answer.
