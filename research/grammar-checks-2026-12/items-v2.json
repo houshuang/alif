@@ -1,0 +1,525 @@
+{
+ "batch": "focus-2026-12-18",
+ "items": [
+  {
+   "key": "p12",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "يَذْهَبُونَ إِلَى الْعَمَلِ كُلَّ يَوْمٍ.",
+   "options": [
+    "They go to work every day.",
+    "He goes to work every day.",
+    "We go to work every day.",
+    "You (several) go to work every day."
+   ],
+   "note": "يـ…ـون = they. You (several): تذهبون."
+  },
+  {
+   "key": "p13",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "هَلْ تَفْهَمُونَ هَذَا الدَّرْسَ؟",
+   "options": [
+    "Do you (several) understand this lesson?",
+    "Do they understand this lesson?",
+    "Does she understand this lesson?",
+    "Do we understand this lesson?"
+   ],
+   "note": "تـ…ـون = you, several. They: يفهمون."
+  },
+  {
+   "key": "p14",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "أَسْكُنُ فِي هَذِهِ الْمَدِينَةِ.",
+   "options": [
+    "I live in this city.",
+    "He lives in this city.",
+    "We live in this city.",
+    "You live in this city."
+   ],
+   "note": "أ = I. He: يسكن. We: نسكن."
+  },
+  {
+   "key": "p15",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "نُرِيدُ أَنْ نَذْهَبَ مَعَكَ.",
+   "options": [
+    "We want to go with you.",
+    "I want to go with you.",
+    "They want to go with you.",
+    "He wants to go with you."
+   ],
+   "note": "نـ on both verbs = we."
+  },
+  {
+   "key": "p16",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "يَعْرِفُ اسْمِي.",
+   "options": [
+    "He knows my name.",
+    "I know his name.",
+    "They know my name.",
+    "She knows my name."
+   ],
+   "note": "يـ = he; ـي on the noun = my."
+  },
+  {
+   "key": "p17",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "تَكْتُبُ أُخْتِي رِسَالَةً.",
+   "options": [
+    "My sister is writing a letter.",
+    "You are writing a letter to my sister.",
+    "I am writing a letter to my sister.",
+    "My sisters are writing a letter."
+   ],
+   "note": "تـ = she or you; أختي follows the verb, so she is the doer."
+  },
+  {
+   "key": "p18",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "ذَهَبَتْ أُمِّي إِلَى السُّوقِ.",
+   "options": [
+    "My mother went to the market.",
+    "I went to my mother at the market.",
+    "We went to the market.",
+    "They went to the market."
+   ],
+   "note": "ـت with a doer after it (أمي) = she."
+  },
+  {
+   "key": "p19",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "دَخَلْنَا الْبَيْتَ.",
+   "options": [
+    "We entered the house.",
+    "They entered the house.",
+    "He entered our house.",
+    "I entered the house."
+   ],
+   "note": "ـنا on a past verb with no other doer = we."
+  },
+  {
+   "key": "p20",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "خَرَجُوا مِنَ الْمَدْرَسَةِ.",
+   "options": [
+    "They left the school.",
+    "We left the school.",
+    "He left the school.",
+    "You (several) left the school."
+   ],
+   "note": "ـوا = they."
+  },
+  {
+   "key": "p21",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "هَلْ قَرَأْتُمْ هَذَا الْكِتَابَ؟",
+   "options": [
+    "Have you (several) read this book?",
+    "Have they read this book?",
+    "Have we read this book?",
+    "Has he read this book?"
+   ],
+   "note": "ـتم = you, several. They: قرأوا."
+  },
+  {
+   "key": "p22",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "أَيْنَ تَسْكُنِينَ؟",
+   "options": [
+    "Where do you (a woman) live?",
+    "Where do they live?",
+    "Where does she live?",
+    "Where do you (several) live?"
+   ],
+   "note": "تـ…ـين = you, one woman. They: يسكنون."
+  },
+  {
+   "key": "p23",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "سَنَزُورُكَ فِي الصَّيْفِ.",
+   "options": [
+    "We will visit you in the summer.",
+    "I will visit you in the summer.",
+    "He will visit you in the summer.",
+    "They will visit you in the summer."
+   ],
+   "note": "سـ + نـ = we will. I will: سأزورك."
+  },
+  {
+   "key": "p24",
+   "category": "person",
+   "kind": "sentence",
+   "arabic": "سَأَكْتُبُ إِلَيْهِمْ.",
+   "options": [
+    "I will write to them.",
+    "We will write to them.",
+    "He will write to them.",
+    "I will write to him."
+   ],
+   "note": "سـ + أ = I will; ـهم = them."
+  },
+  {
+   "key": "r12",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "رَأَيْنَاهُ فِي السُّوقِ.",
+   "options": [
+    "We saw him in the market.",
+    "He saw us in the market.",
+    "We saw them in the market.",
+    "I saw him in the market."
+   ],
+   "note": "رأينا = we saw; ـه = him."
+  },
+  {
+   "key": "r13",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "رَآنَا فِي السُّوقِ.",
+   "options": [
+    "He saw us in the market.",
+    "We saw him in the market.",
+    "He saw me in the market.",
+    "They saw us in the market."
+   ],
+   "note": "رآ = he saw; ـنا = us. We saw: رأينا."
+  },
+  {
+   "key": "r14",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "سَاعَدَنِي أَخِي.",
+   "options": [
+    "My brother helped me.",
+    "I helped my brother.",
+    "My brother helped us.",
+    "My brother helped him."
+   ],
+   "note": "ـني = me. I helped: ساعدت."
+  },
+  {
+   "key": "r15",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "أَعْطَتْهَا أُمُّهَا كِتَابًا.",
+   "options": [
+    "Her mother gave her a book.",
+    "She gave her mother a book.",
+    "Her mother gave me a book.",
+    "Her mother gave him a book."
+   ],
+   "note": "أعطتـ = she gave; ـها = her; أمها is the doer."
+  },
+  {
+   "key": "r16",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "يَعْرِفُهُمُ الْمُدِيرُ.",
+   "options": [
+    "The director knows them.",
+    "They know the director.",
+    "The director knows him.",
+    "The director knows us."
+   ],
+   "note": "يعرف = he knows; ـهم = them; المدير is the doer."
+  },
+  {
+   "key": "r17",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "أُحِبُّهَا وَتُحِبُّنِي.",
+   "options": [
+    "I love her and she loves me.",
+    "I love him and he loves me.",
+    "He loves her and she loves me.",
+    "She loves him and he loves me."
+   ],
+   "note": "أ = I, ـها = her; تـ = she, ـني = me."
+  },
+  {
+   "key": "r18",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "الْبِنْتُ الَّتِي سَأَلَتْنِي عَنِ الطَّرِيقِ",
+   "options": [
+    "the girl who asked me about the way",
+    "the girl I asked about the way",
+    "the girl who asked him about the way",
+    "the girls who asked me about the way"
+   ],
+   "note": "سألتـ = she asked; ـني = me."
+  },
+  {
+   "key": "r19",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "الْبِنْتُ الَّتِي سَأَلْتُهَا عَنِ الطَّرِيقِ",
+   "options": [
+    "the girl I asked about the way",
+    "the girl who asked me about the way",
+    "the girl who asked her about the way",
+    "the girl he asked about the way"
+   ],
+   "note": "سألتـ = I asked; ـها points back to the girl."
+  },
+  {
+   "key": "r20",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "تَرَكَهُمْ أَبُوهُمْ فِي الْبَيْتِ.",
+   "options": [
+    "Their father left them at home.",
+    "They left their father at home.",
+    "Their father left him at home.",
+    "Their father left us at home."
+   ],
+   "note": "ترك = he left; ـهم = them; أبوهم is the doer."
+  },
+  {
+   "key": "t12",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "لَنْ يَرْجِعَ إِلَى هَذِهِ الْمَدِينَةِ.",
+   "options": [
+    "He will not return to this city.",
+    "He did not return to this city.",
+    "He does not return to this city.",
+    "He will return to this city."
+   ],
+   "note": "لن = will not."
+  },
+  {
+   "key": "t13",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "لَمْ نَفْهَمِ السُّؤَالَ.",
+   "options": [
+    "We did not understand the question.",
+    "We will not understand the question.",
+    "We do not understand the question.",
+    "We understood the question."
+   ],
+   "note": "لم = did not."
+  },
+  {
+   "key": "t14",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "لَا أَفْهَمُ هَذَا السُّؤَالَ.",
+   "options": [
+    "I do not understand this question.",
+    "I did not understand this question.",
+    "I will not understand this question.",
+    "I understand this question."
+   ],
+   "note": "لا + present form = do not."
+  },
+  {
+   "key": "t15",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "مَا ذَهَبْتُ إِلَى الْمَدْرَسَةِ أَمْسِ.",
+   "options": [
+    "I did not go to school yesterday.",
+    "I do not go to school.",
+    "I will not go to school.",
+    "I went to school yesterday."
+   ],
+   "note": "ما + past = did not."
+  },
+  {
+   "key": "t16",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "لَيْسَ فِي الْبَيْتِ.",
+   "options": [
+    "He is not at home.",
+    "He was not at home.",
+    "He will not be at home.",
+    "He is at home."
+   ],
+   "note": "ليس = is not. Was not: لم يكن."
+  },
+  {
+   "key": "t17",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "كَانُوا يَسْكُنُونَ هُنَا.",
+   "options": [
+    "They used to live here.",
+    "They live here.",
+    "They will live here.",
+    "They did not live here."
+   ],
+   "note": "كان + present form = used to."
+  },
+  {
+   "key": "t18",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "لَمْ يَكُنْ فِي الْبَيْتِ أَمْسِ.",
+   "options": [
+    "He was not at home yesterday.",
+    "He is not at home.",
+    "He will not be at home.",
+    "He was at home yesterday."
+   ],
+   "note": "لم يكن = was not."
+  },
+  {
+   "key": "t19",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "لَنْ نَنْسَى مَا قُلْتَ.",
+   "options": [
+    "We will not forget what you said.",
+    "We did not forget what you said.",
+    "We do not forget what you said.",
+    "We forgot what you said."
+   ],
+   "note": "لن = will not; نـ = we."
+  },
+  {
+   "key": "t21",
+   "category": "tense",
+   "kind": "sentence",
+   "arabic": "لَمْ يَأْكُلْ شَيْئًا الْيَوْمَ.",
+   "options": [
+    "He has not eaten anything today.",
+    "He will not eat anything today.",
+    "He does not eat anything.",
+    "He ate something today."
+   ],
+   "note": "لم = did not, has not."
+  },
+  {
+   "key": "n11",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "دَخَلَ الْوَلَدَانِ الْبَيْتَ.",
+   "options": [
+    "The two boys entered the house.",
+    "The boy entered the house.",
+    "The boys (several) entered the house.",
+    "The boy entered the two houses."
+   ],
+   "note": "ـان = two. Several: الأولاد."
+  },
+  {
+   "key": "n12",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "فِي الْغُرْفَةِ بِنْتَانِ.",
+   "options": [
+    "There are two girls in the room.",
+    "There is a girl in the room.",
+    "There are several girls in the room.",
+    "There are two boys in the room."
+   ],
+   "note": "ـان = two. Several: بنات."
+  },
+  {
+   "key": "n13",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "الْمُعَلِّمَاتُ يَعْرِفْنَ ذَلِكَ.",
+   "options": [
+    "The women teachers know that.",
+    "The woman teacher knows that.",
+    "The men teachers know that.",
+    "The two women teachers know that."
+   ],
+   "note": "ـات on the noun and ـن on the verb: several women."
+  },
+  {
+   "key": "n14",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "رَأَيْتُ رِجَالًا فِي الشَّارِعِ.",
+   "options": [
+    "I saw men in the street.",
+    "I saw a man in the street.",
+    "I saw two men in the street.",
+    "I saw the man in the street."
+   ],
+   "note": "رجال is the plural of رجل. Two: رجلين."
+  },
+  {
+   "key": "n15",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "الْبَنَاتُ ذَهَبْنَ إِلَى الْمَدْرَسَةِ.",
+   "options": [
+    "The girls went to school.",
+    "The girl went to school.",
+    "The two girls went to school.",
+    "The boys went to school."
+   ],
+   "note": "بنات is the plural of بنت; ـن on the verb = they, women."
+  },
+  {
+   "key": "n16",
+   "category": "number",
+   "kind": "word",
+   "arabic": "رِجَال",
+   "options": [
+    "men",
+    "a man",
+    "two men",
+    "the man"
+   ],
+   "note": "Plural of رجل."
+  },
+  {
+   "key": "n17",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "لَهُ أَخَوَانِ وَأُخْتٌ.",
+   "options": [
+    "He has two brothers and a sister.",
+    "He has a brother and a sister.",
+    "He has brothers and sisters.",
+    "He has two sisters and a brother."
+   ],
+   "note": "أخوان = two brothers; أخت is singular."
+  },
+  {
+   "key": "c9",
+   "category": "comparative",
+   "kind": "sentence",
+   "arabic": "هَذَا أَطْوَلُ يَوْمٍ فِي السَّنَةِ.",
+   "options": [
+    "This is the longest day of the year.",
+    "This day is longer than a year.",
+    "This is a long day in the year.",
+    "The year is longer than this day."
+   ],
+   "note": "أطول + a noun without ال = the longest."
+  },
+  {
+   "key": "c10",
+   "category": "comparative",
+   "kind": "sentence",
+   "arabic": "هَذَا أَصْعَبُ سُؤَالٍ سَمِعْتُهُ.",
+   "options": [
+    "This is the hardest question I have heard.",
+    "This question is harder than the one I heard.",
+    "This is a hard question that I heard.",
+    "I heard a harder question than this one."
+   ],
+   "note": "أصعب + a noun without ال = the hardest."
+  }
+ ]
+}

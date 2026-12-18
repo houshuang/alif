@@ -192,11 +192,11 @@ Content is bundled; see `parallel-reading.md`.
 
 Scheduling-inert grammar practice (`app/routers/grammar_checks.py`, `app/services/grammar_checks.py`).
 
-- `GET /api/grammar-checks/next?limit=10&category=number|comparative|person|role|tense&exclude=<id>…` returns `{items}`; each item `{item_id, category, kind: word|sentence, arabic (vowelled), display (shown text when set; otherwise strip the marks), options[4], answer_index, note}`. Never-answered items come first, then items last answered wrong, then the longest unseen; categories alternate.
+- `GET /api/grammar-checks/next?limit=10&category=number|comparative|person|role|tense&exclude=<id>…` returns `{items}`; each item `{item_id, category, kind: word|sentence, arabic (vowelled), display (shown text when set; otherwise strip the marks), options[4], answer_index, note}`. Never-answered items come first, then items last answered wrong, then the longest unseen; categories alternate. With `grouped=true` (the page's mode) open items come one category at a time and items last answered right follow.
 - `POST /api/grammar-checks/answer` `{item_id, chosen_index, response_ms?, tashkeel_shown?, client_answer_id?}` returns `{is_correct, answer_index, duplicate}` and logs a `grammar_check` interaction. Writes `grammar_check_answers` only.
 - `POST /api/grammar-checks/answer/undo` `{client_answer_id}` deletes that answer (a wrong key); the item counts as unanswered again. Returns `{removed}`.
 - `GET /api/grammar-checks/export` returns `{answers}`: every answer with its item's Arabic, the chosen and the correct option, time and tashkeel state. The page's "Copy results" button uses it.
-- `GET /api/grammar-checks/summary` returns per category `{items, answered, first_correct, wrong_now}`.
+- `GET /api/grammar-checks/summary` returns per category `{items, answered, first_correct, wrong_now}`, plus `guides`: per category, the short lines the page shows before that category's first item.
 - `GET /api/grammar-checks/page` serves the test page (`app/routers/grammar_checks_page.html`); it calls the three endpoints with relative URLs.
 
 ## Listening Ladder

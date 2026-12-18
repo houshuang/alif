@@ -44,6 +44,18 @@ def test_selection_alternates_categories_and_puts_wrong_before_right(db_session)
     assert ids["ب"] not in [i["item_id"] for i in checks.select_items(db_session, exclude={ids["ب"]})]
 
 
+def test_grouped_selection_finishes_one_category_before_the_next(db_session):
+    ids = _seed(db_session)
+    order = [i["item_id"] for i in checks.select_items(db_session, limit=4, grouped=True)]
+    assert order == [ids["أ"], ids["ب"], ids["ج"], ids["د"]]   # number, number, person, tense
+
+    for key in ("أ", "ب"):
+        checks.record_answer(db_session, ids[key], 0)
+    order = [i["item_id"] for i in checks.select_items(db_session, limit=4, grouped=True)]
+    assert order[-2:] == [ids["أ"], ids["ب"]]   # a finished category goes last
+    assert set(client_guides := checks.summary(db_session)["guides"]) == set(checks.CATEGORIES) and all(client_guides.values())
+
+
 def test_answer_is_recorded_once_and_leaves_scheduling_alone(client, db_session):
     ids = _seed(db_session)
     body = {"item_id": ids["أ"], "chosen_index": 1, "response_ms": 900, "client_answer_id": "a-1"}

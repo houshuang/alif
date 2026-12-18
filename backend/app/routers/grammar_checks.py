@@ -34,9 +34,12 @@ def next_items(
     limit: int = Query(10, ge=1, le=60),
     category: Category | None = None,
     exclude: list[int] = Query(default=[]),
+    grouped: bool = False,
     db: Session = Depends(get_db),
 ):
-    return {"items": checks.select_items(db, limit=limit, category=category, exclude=set(exclude))}
+    return {"items": checks.select_items(
+        db, limit=limit, category=category, exclude=set(exclude), grouped=grouped
+    )}
 
 
 @router.post("/answer")
