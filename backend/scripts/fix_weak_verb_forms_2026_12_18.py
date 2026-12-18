@@ -58,6 +58,10 @@ FIXES: list[tuple[int, str, str | None, dict]] = [
     (147, "بَاعَ", "يَبِيعُ", {"forms": {"imperative": "بِعْ"}}),
     (195, "زَارَ", "يَزُورُ", {"forms": {"imperative": "زُرْ"}}),
     (4855, "بَدَا", "يَبْدُو", {"forms": {"imperative": "اُبْدُ"}}),
+    # A doubled verb stored with زَارَ's present; it then spelled لَمْ أَزُرْ.
+    (873, "زَرَّ", "يَزُورُ", {"forms": {
+        "present": "يَزُرُّ", "present_3mp": "يَزُرُّونَ", "present_3fp": "يَزْرُرْنَ",
+        "imperative": "زُرَّ", "masdar": "زَرّ", "active_participle": "زَارّ"}}),
     # عَسَى has no present tense.
     (4776, "عَسَىٰ", "يَعْسُو", {"forms": {
         "present": REMOVE, "present_3fp": REMOVE, "present_3mp": REMOVE,

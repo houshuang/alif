@@ -231,3 +231,16 @@ def test_discover_reads_the_particle_before_a_word():
     assert _preceding_in_context("يقل", "لم يقل شيئا") == "لم"
     # Tapped word occurs twice: which one is unknown, so no particle is assumed.
     assert _preceding_in_context("يقل", "لم يقل ولن يقل") is None
+
+
+def test_two_verbs_sharing_a_shortened_spelling_are_a_tie_until_marks_decide():
+    appear = _verb(901, "بَدَا", "بدا", "يَبْدُو")
+    show = _verb(902, "أَبْدَى", "أبدى", "يُبْدِي", "IV")
+    lookup = build_lemma_lookup([appear, show])
+
+    lemma_id, provenance = _resolve(lookup, "يبد", "لم")
+    assert provenance.homograph_tie
+    assert {lemma_id, *provenance.tied_lemma_ids} == {901, 902}
+
+    lemma_id, provenance = _resolve(lookup, "يَبْدُ", "لَمْ")
+    assert (lemma_id, provenance.homograph_tie) == (901, False)

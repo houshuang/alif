@@ -2506,6 +2506,24 @@ def _offer_short_verb_forms(
             out_provenance.decided_by = (
                 "preceding" if context == _STRONG else "vocalization"
             )
+        # Other verbs whose shortened form fits as well are a tie:
+        # unvocalized لم يبد is بَدَا, أَبْدَى or بَادَ.
+        peers = [
+            lemma_id
+            for lemma_id, strength in offered.items()
+            if lemma_id != result
+            and (strength == _STRONG or offered[result] != _STRONG)
+            and (lemma_id in by_marks_only or result not in by_marks_only)
+        ]
+        if peers:
+            out_alternatives.extend(
+                lemma_id for lemma_id in peers if lemma_id not in out_alternatives
+            )
+            if out_provenance is not None:
+                out_provenance.homograph_tie = True
+                out_provenance.tied_lemma_ids = list(dict.fromkeys(
+                    [*out_provenance.tied_lemma_ids, *peers]
+                ))
         return result
     pos_of = getattr(lemma_lookup, "lemma_pos", None) or {}
 
