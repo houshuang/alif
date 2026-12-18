@@ -70,5 +70,5 @@ Re-running updates items by their Arabic text. Add `--dry-run` to see only the w
 
 Each category's guide (`GUIDES` in `grammar_checks.py`) is shown before its first item in a
 visit. Items come one category at a time (`grouped=true`): new and last-wrong items first, items
-last answered right at the end. Undo (Z) takes back the answer and lets the same item be answered
-again. "Copy results" exports every answer.
+last answered right at the end. A right answer moves on by itself; a wrong one stays up with the note until
+Enter. Undo (Z or Backspace) goes back to the question just answered and removes that answer. "Copy results" exports every answer.
