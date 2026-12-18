@@ -63,10 +63,11 @@ Reading the rows:
 - **A held spelling must stay with its holder by default.** Elsewhere in a sentence the holder
   is right 2,366 times against 68 (نَحْنُ, نَحْوَ, أَعَدَّ). The verb may only win on evidence.
 - **The position after لم / لا is evidence, not proof.** Of the 161, 46 are يَجِدْ-type tokens
-  correctly stored as وَجَدَ (the candidate أَجَادَ has يُجِدْ, a different first vowel), 71 are
-  لا بُدَّ, and at least 36 are stored errors (يَعُدْ on وَعَدَ "promise" 21, يَدْرِ on دَرَّ 8,
-  يَقُلْ on قَلِيل 7). Vowel marks must be weighed before position.
-- **Two-letter spellings belong to function words** (مِنْ, عَنْ, قَدْ: 5,250 tokens).
+  correctly stored as وَجَدَ (the candidate أَجَادَ has يُجِدْ, a different first vowel) and at
+  least 36 are stored errors (يَعُدْ on وَعَدَ "promise" 21, يَدْرِ on دَرَّ 8, يَقُلْ on قَلِيل 7);
+  the rest were not read one by one. Vowel marks must be weighed before position.
+- **Two-letter spellings belong to function words** (مِنْ, عَنْ, قَدْ: 5,250 tokens). After لا,
+  71 of the 74 are لا بُدَّ, a noun: لا does not prove a verb follows.
 - **Stored links hold these errors too.** The handoff's "27 of 28 plausible" covered only
   three-letter Form I verbs. The mapping check does not repair everything.
 
