@@ -118,6 +118,25 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-18 (2): A phrase follow-up answered once is no longer repeated from older queues
+
+**Found.** The learner saw the phrase card for حادث (#5018) four times in two days (17 Dec
+10:51 and 18:27, 18 Dec 06:08 and 06:34), "Got it" each time, after one sentence miss on
+16 Dec. The server allows one phrase success per miss (`miss.remaining < 2` skips the word),
+but the phone downloads queues ahead of time, every queue built before the first answer
+carried the card, and the phone's list of answered follow-ups lived in memory only, so an app
+restart forgot it. Over 27 Nov to 18 Dec, 43 of 175 runs of phrase cards for one word had two
+or more cards with no sentence in between (52 surplus cards).
+
+**Change.** Each phrase follow-up card carries `fragment.missed_at`. The phone stores when a
+phrase for a word was last answered "Got it" (`lib/review/followup-store.ts`, AsyncStorage,
+30 days) and shows a phrase card only when its miss is newer than that answer. A "Missed"
+answer clears the entry, because it opens a new miss that is owed its own phrase. Side effect:
+a miss that needs three successes (after a missed word card) now gets one phrase, not two.
+
+**Not changed.** Lane shares, the rule that the last success is a full sentence, word-card
+retries. Time spent per card type is being reviewed separately.
+
 ## 2026-12-18: Grammar checks (four translations, one grammar point), scheduling-inert
 
 **Why.** The outside diagnostic of 18 December (`research/analysis-2026-12-18-diagnostic-prediction.md`)

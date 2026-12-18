@@ -200,6 +200,8 @@ export interface WrapUpCard {
     english: string;
     transliteration: string | null;
     target_surface: string;
+    /** Phrase follow-ups only: when the miss this card answers was recorded (ISO, UTC). */
+    missed_at?: string;
   } | null;
   extra_support?: boolean;
 }
