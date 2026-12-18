@@ -54,6 +54,50 @@ Misses: dual read as plural (رجلان), feminine plural read as singular (ال
 لم as "will not", كان يعمل as present; أجمل مدينة رأيتها as "more beautiful than"; رآني as "saw us"
 (the same wrong answer in both passes).
 
+## Second readout (18 December 2026)
+
+`results-2026-12-18-second.json`: every answer in the browser up to 12:52 local time, 161 answers
+over all 90 items (the first run, the 40 new items, and re-answers). From the second set on, the
+page had undo, so those misses are not wrong keys.
+
+First answer to each item:
+
+| Category | First set | Median | Second set | Median |
+|---|---|---|---|---|
+| number | 6 of 10 | 9.0 s | 6 of 7 | 10.8 s |
+| comparative | 7 of 8 | 10.0 s | 2 of 2 | 7.7 s |
+| person | 7 of 11 | 11.1 s | 12 of 13 | 8.7 s |
+| role | 9 of 10 | 14.5 s | 6 of 9 | 10.4 s |
+| tense | 9 of 11 | 7.4 s | 9 of 9 | 6.5 s |
+| all | 38 of 50 | 9.8 s | 35 of 40 | 8.4 s |
+
+The second set followed the category guides. Re-answers of first-set items: 46 of 54 right; six
+items answered right the first time were missed later (4, 18, 31, 33, 35, 44).
+
+What the misses show, strongest first:
+
+- **Object pronoun on the verb, doer after it.** Seven misses on six items, each time with doer
+  and receiver swapped or the pronoun misread: رآني المعلم ("saw us", twice), سألته أمه ("he
+  asked his mother"), زارنا جدي ("we visited my grandfather"), رآنا ("we saw him", 18 s), تركهم
+  أبوهم ("they left their father", 60 s). Two of these were answered right on first sight and
+  wrong on the second, so the right answers are not stable either. الرجل الذي رأيته was read as
+  "the man who saw him" on the second pass.
+- **Broken plural with accusative ـًا read as singular.** رجالا "a man" twice; بيوتا "an old
+  house" twice after one right answer. Four misses in five answers. The other number items were
+  right on re-answer (dual, نساء, الطالبات, أخ).
+- **Person.** Much better after the guide (12 of 13). Still unsteady: تعرفين (wrong, right, wrong,
+  right over four answers: "they", "she"), سأزوركم (wrong twice with different errors, then right),
+  يذهبون read as "you (several)" once.
+- **Superlative أفعل + noun.** Right more often than not but slow: أجمل مدينة رأيتها took 51 s and
+  39 s; أكبر إخوته was right in 11 s, wrong at 17 s ("older than his brother"), right at 97 s.
+- **Tense and negation.** 9 of 9 on the second set; لم and كان + present were right on every
+  re-answer. One later miss, لا يأكل as "Do not eat!", is a different point (لا + he-form is a
+  statement).
+
+Item 71 (البنت التي سألتها عن الطريق, missed twice as "the girl who asked her") was a faulty item:
+without marks سألتها is also "she asked her". It now shows one mark (سألتُها, `display`). Those two
+misses are not counted in the first pattern above.
+
 ## Storing the items
 
 ```bash
