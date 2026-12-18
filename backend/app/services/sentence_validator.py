@@ -2323,6 +2323,15 @@ def _jussive_context(preceding: str | None) -> str | None:
     return None
 
 
+def preceding_if_evidence(preceding: str | None) -> str | None:
+    """``preceding`` when it changes how the next token resolves, else None.
+
+    For callers that cache a resolution by surface: only a particle before
+    the word makes two occurrences of one surface differ.
+    """
+    return preceding if _jussive_context(preceding) else None
+
+
 def _short_form_fit(
     region: Letters,
     reference: tuple[tuple[str, frozenset[str]], ...],

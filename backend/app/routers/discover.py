@@ -77,6 +77,29 @@ _ARABIC_TOKEN = re.compile(
 # Clause boundaries for pulling one example occurrence per word.
 _CLAUSE_SPLIT = re.compile(r"[.!?؟\n،؛]+")
 _MAX_WORDS = 50
+
+
+def _tokens_with_preceding(text: str):
+    """Each Arabic token of ``text`` with the token before it in the same
+    clause (None at a clause start), for evidence such as لَمْ before a verb."""
+    previous, previous_end = None, 0
+    for match in _ARABIC_TOKEN.finditer(text or ""):
+        gap = text[previous_end:match.start()]
+        yield match.group(), (
+            previous if previous and not _CLAUSE_SPLIT.search(gap) else None
+        )
+        previous, previous_end = match.group(), match.end()
+
+
+def _preceding_in_context(word: str, context: str | None) -> str | None:
+    """The token before ``word`` in ``context``, when the word occurs there
+    exactly once; with several occurrences it is unknown which was tapped."""
+    hits = [
+        preceding
+        for token, preceding in _tokens_with_preceding(context or "")
+        if token == word
+    ]
+    return hits[0] if len(hits) == 1 else None
 _MAX_IMAGE_BYTES = 20 * 1024 * 1024  # 20MB per snapped page (mirrors the OCR router)
 # CAMeL POS prefixes that count as teachable content; everything else (preps,
 # particles, pronouns, conjunctions) is a readable function word, not a gap.
@@ -320,6 +343,7 @@ def discover_words_in_text(
     context: str | None = None,
     max_words: int = _MAX_WORDS,
     database_only: bool = False,
+    preceding: str | None = None,
 ) -> list[dict]:
     """Core word-discovery: the highest-value lemmas in `text` not yet being learned,
     glossed. Shared by the /words endpoint and the photo /snap endpoint so both go
@@ -330,7 +354,8 @@ def discover_words_in_text(
     ``context`` is the running text used for example clauses and sense-aware
     glossing when ``text`` is a single tapped word. ``max_words`` lifts the
     per-call cap for multi-page pre-reading. ``database_only`` keeps only
-    tokens that matched a vocabulary entry, so no model call is made."""
+    tokens that matched a vocabulary entry, so no model call is made.
+    ``preceding`` is the token before a single tapped word in its sentence."""
     lemma_lookup = build_comprehensive_lemma_lookup(db)
     state_by_id = dict(
         db.query(UserLemmaKnowledge.lemma_id, UserLemmaKnowledge.knowledge_state).all()
@@ -352,7 +377,9 @@ def discover_words_in_text(
     cand: dict[str, dict] = {}
     camel_cache: dict = {}
 
-    for tok in _ARABIC_TOKEN.findall(text or ""):
+    for index, (tok, before) in enumerate(_tokens_with_preceding(text or "")):
+        if index == 0 and before is None:
+            before = preceding
         bare = _normalize(tok)
         exact_alias_required = requires_exact_running_text_alias(tok)
         if len(bare) < 2 or (
@@ -370,7 +397,7 @@ def discover_words_in_text(
         # suggestion, so the last-resort CAMeL guess is held to lemma headwords.
         provenance = LemmaMatchProvenance()
         existing_id = lookup_lemma_id(
-            tok, lemma_lookup, provenance, strict_fallback=True
+            tok, lemma_lookup, provenance, strict_fallback=True, preceding=before
         )
         if existing_id in already_learning_ids:
             continue
@@ -572,6 +599,7 @@ def lookup_word(req: LookupIn, db: Session = Depends(get_db)):
     words = discover_words_in_text(
         db, req.word, count=1, include_oov=True, include_learning=True,
         context=req.context,
+        preceding=_preceding_in_context(req.word, req.context),
     )
     w = words[0] if words else None
     log_interaction(
@@ -672,7 +700,8 @@ def lookup_sense(req: LookupSenseIn, db: Session = Depends(get_db)):
     # A homograph tie: offer the same-spelling entries the word did not rule out.
     provenance = LemmaMatchProvenance()
     tied_owner = lookup_lemma_id(
-        req.surface, build_comprehensive_lemma_lookup(db), provenance, strict_fallback=True
+        req.surface, build_comprehensive_lemma_lookup(db), provenance, strict_fallback=True,
+        preceding=_preceding_in_context(req.surface, req.context),
     )
     if provenance.homograph_tie and tied_owner == req.lemma_id:
         entry["candidates"] = load_candidates(db, provenance.tied_lemma_ids)

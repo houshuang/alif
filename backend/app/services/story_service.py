@@ -53,6 +53,7 @@ from app.services.sentence_validator import (
     lookup_lemma,
     LemmaMatchProvenance,
     lookup_lemma_id,
+    preceding_if_evidence,
     requires_exact_running_text_alias,
     resolve_exact_running_text_alias,
 )
@@ -233,12 +234,13 @@ def _create_story_words(
     }
     proper_name_norms = {name for name in proper_name_norms if name}
 
-    def _vocabulary_match(display_form: str) -> int | None:
+    def _vocabulary_match(display_form: str, preceding: str | None) -> int | None:
         if trust_morphological_guesses:
-            return lookup_lemma_id(display_form, lemma_lookup)
+            return lookup_lemma_id(display_form, lemma_lookup, preceding=preceding)
         provenance = LemmaMatchProvenance()
         lemma_id = lookup_lemma_id(
-            display_form, lemma_lookup, provenance, strict_fallback=True
+            display_form, lemma_lookup, provenance, strict_fallback=True,
+            preceding=preceding,
         )
         return None if provenance.is_guess else lemma_id
 
@@ -252,13 +254,15 @@ def _create_story_words(
     all_lemma_ids_needed: set[int] = set()
     morph_cache: dict[str, int | None] = {}
     for sent_idx, sentence_text in enumerate(sentences):
+        preceding = None
         for display_form, clean_form in _tokenize_story_display(sentence_text):
+            before, preceding = preceding, display_form
             bare_norm = normalize_alef(clean_form)
             exact_required = requires_exact_running_text_alias(display_form)
             if bare_norm in proper_name_norms and not exact_required:
                 continue
             if not _is_function_word(clean_form):
-                lid = _vocabulary_match(display_form)
+                lid = _vocabulary_match(display_form, before)
                 if (
                     not lid
                     and trust_morphological_guesses
@@ -281,7 +285,9 @@ def _create_story_words(
         lemma_by_id = {l.lemma_id: l for l in lemma_rows}
 
     for sent_idx, sentence_text in enumerate(sentences):
+        preceding = None
         for display_form, clean_form in _tokenize_story_display(sentence_text):
+            before, preceding = preceding, display_form
             bare_norm = normalize_alef(clean_form)
 
             is_func = _is_function_word(clean_form)
@@ -297,7 +303,7 @@ def _create_story_words(
                     source=proper_name_source,
                 )
             elif not is_func:
-                lemma_id = _vocabulary_match(display_form)
+                lemma_id = _vocabulary_match(display_form, before)
             if (
                 not lemma_id
                 and not is_func
@@ -546,7 +552,21 @@ def _import_unknown_words(
     resolved_lemma_ids: set[int] = set()
     unresolved_alias_updates: list[StoryWord] = []
     # Linked tokens whose spelling is a homograph tie, by surface.
-    tied_by_surface: dict[str, tuple[int, list[int], list[StoryWord]]] = {}
+    # A particle before the word can decide (لَمْ يَقُلْ), so the token before
+    # it in the sentence is part of the key.
+    tied_by_surface: dict[
+        tuple[str, str | None], tuple[int, list[int], list[StoryWord]]
+    ] = {}
+    preceding_by_word_id: dict[int, str | None] = {}
+    previous: StoryWord | None = None
+    for sw in sorted(story.words, key=lambda word: word.position):
+        preceding_by_word_id[sw.id] = preceding_if_evidence(
+            previous.surface_form
+            if previous is not None
+            and previous.sentence_index == sw.sentence_index
+            else None
+        )
+        previous = sw
     for sw in story.words:
         if target_positions is not None and sw.position not in target_positions:
             continue
@@ -572,18 +592,21 @@ def _import_unknown_words(
                 unresolved_alias_updates.append(sw)
             continue
         if sw.lemma_id is not None and not sw.is_function_word and sw.name_type is None:
-            tied = tied_by_surface.get(sw.surface_form)
+            before = preceding_by_word_id.get(sw.id)
+            tie_key = (sw.surface_form, before)
+            tied = tied_by_surface.get(tie_key)
             if tied is None:
                 provenance = LemmaMatchProvenance()
                 lid = lookup_lemma_id(
-                    sw.surface_form, lemma_lookup, provenance, strict_fallback=True
+                    sw.surface_form, lemma_lookup, provenance, strict_fallback=True,
+                    preceding=before,
                 )
                 tied = (
                     (lid, list(provenance.tied_lemma_ids), [])
                     if lid == sw.lemma_id and provenance.homograph_tie
                     else (sw.lemma_id, [], [])
                 )
-                tied_by_surface[sw.surface_form] = tied
+                tied_by_surface[tie_key] = tied
             if tied[1] and tied[0] == sw.lemma_id:
                 tied[2].append(sw)
         if sw.lemma_id is not None or sw.is_function_word:
@@ -705,7 +728,7 @@ def _import_unknown_words(
         word_analyses.append(analysis)
 
     tie_links: list[tuple[dict, int, list[int]]] = []
-    for surface, (lid, tied, story_words) in tied_surfaces.items():
+    for (surface, _before), (lid, tied, story_words) in tied_surfaces.items():
         token_index = story_word_index.get(story_words[0].position, 0)
         context = " ".join(
             item.surface_form

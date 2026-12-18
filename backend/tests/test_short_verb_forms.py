@@ -212,3 +212,18 @@ def test_sentence_mapping_passes_the_preceding_token(lookup):
 def test_target_check_knows_the_middle_weak_jussive():
     forms = verb_target_inflections("قال", {"present": "يَقُولُ", "verb_form": "I"})
     assert {"يقل", "تقل", "اقل", "نقل"} <= forms
+
+
+def test_discover_reads_the_particle_before_a_word():
+    from app.routers.discover import _preceding_in_context, _tokens_with_preceding
+
+    assert list(_tokens_with_preceding("قَالَ لَا. تَنْسَ لَمْ يَقُلْ")) == [
+        ("قَالَ", None),
+        ("لَا", "قَالَ"),
+        ("تَنْسَ", None),            # the full stop ended the clause
+        ("لَمْ", "تَنْسَ"),
+        ("يَقُلْ", "لَمْ"),
+    ]
+    assert _preceding_in_context("يقل", "لم يقل شيئا") == "لم"
+    # Tapped word occurs twice: which one is unknown, so no particle is assumed.
+    assert _preceding_in_context("يقل", "لم يقل ولن يقل") is None
