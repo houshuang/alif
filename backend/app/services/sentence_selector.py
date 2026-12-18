@@ -2848,9 +2848,14 @@ def build_session(
                 fragment = pick_fragment(db, lemma_id)
                 if fragment is None:
                     continue
+                # The phone downloads queues ahead of time; the miss time lets it
+                # drop this card once a later phrase for the word has been answered.
                 followup_fragments.append({
                     "lemma_id": lemma_id,
-                    "fragment": fragment_payload(fragment),
+                    "fragment": {
+                        **fragment_payload(fragment),
+                        "missed_at": miss.missed_at.isoformat(),
+                    },
                 })
                 remaining_due.discard(lemma_id)
                 limit -= 1

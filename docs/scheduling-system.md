@@ -2426,6 +2426,9 @@ toward closing the miss, but the last required success must be a full sentence; 
 phrase is a new miss. No phrase in stock means the ordinary sentence card. A miss with a named
 mix-up (2026-11-27, `confusion_learning.named_mixups_since`) gets no phrase follow-up and, in the
 app, no same-day retry or wrap-up card; the pair practice takes over until a later miss without one.
+Each phrase card carries `fragment.missed_at`; the phone keeps when it last answered a phrase for the
+word (`lib/review/followup-store.ts`, stored 30 days) and drops a card whose miss is older, so a queue
+downloaded before the answer cannot show the phrase again (2026-12-18). One phrase per miss in practice.
 
 **Verb forms in phrases (`verb_phrase_forms_v1`, 2026-11-25, running).** Each verb is
 hashed by lemma into `varied` or `standard` (`verb_forms_arm`). Phrases written for a

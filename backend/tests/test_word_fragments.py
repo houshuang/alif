@@ -233,6 +233,8 @@ def test_phrase_arm_followup_replaces_the_sentence_card(db_session):
 
     assert [f["lemma_id"] for f in result["followup_fragments"]] == [1]
     assert result["followup_fragments"][0]["fragment"]["arabic"] == "كِتَابٌ جَدِيدٌ"
+    # the phone compares this with its own answer times, so it must carry an offset
+    assert datetime.fromisoformat(result["followup_fragments"][0]["fragment"]["missed_at"]).utcoffset() is not None
     assert 500 not in {item["sentence_id"] for item in result["items"]}
 
 

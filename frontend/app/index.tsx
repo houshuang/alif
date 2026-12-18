@@ -90,6 +90,7 @@ import {
   pickReadyRetest,
 } from "../lib/review/retest";
 import { loadRetests, saveRetests } from "../lib/review/retest-store";
+import { AnsweredFollowups, followupStillOwed, loadAnsweredFollowups, saveAnsweredFollowups } from "../lib/review/followup-store";
 import {
   itemHasExactReintroTest,
   reintrosWithinVisibleWindow,
@@ -515,7 +516,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   const [wrapUpVariant, setWrapUpVariant] = useState<"wrapup" | "checkpoint" | "followup">("wrapup");
   // Phrase follow-ups delivered with the session; shown between sentence cards.
   const followupQueueRef = useRef<WrapUpCard[]>([]);
-  const followupAnsweredRef = useRef<Set<number>>(new Set());
+  const followupAnsweredRef = useRef<AnsweredFollowups>(new Map());
   const lastFollowupCardIndexRef = useRef(-1);
   // When each word's same-day word card was last answered: a phrase follow-up
   // minutes later would only test short-term memory.
@@ -654,6 +655,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
         const retries = await loadRetests();
         retestQueueRef.current = retries.queue;
         lastCheckpointAtRef.current = retries.lastShownAtMs;
+        followupAnsweredRef.current = await loadAnsweredFollowups();
       } catch {
         shownIntroLemmaIdsRef.current = new Set();
       }
@@ -1065,7 +1067,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
         if (generation !== sessionLoadGeneration.current) return;
         setSentenceSession(ss);
         followupQueueRef.current = m === "reading"
-          ? (ss.followup_fragment_cards ?? []).filter(c => c.fragment && !followupAnsweredRef.current.has(c.lemma_id))
+          ? (ss.followup_fragment_cards ?? []).filter(c => c.fragment && followupStillOwed(c, followupAnsweredRef.current))
           : [];
         lastFollowupCardIndexRef.current = -1;
         // Build interleaved session slots: intro cards distributed among sentences
@@ -1844,7 +1846,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     if (cardIndex < 1 || cardIndex - lastFollowupCardIndexRef.current < 2) return false;
     const now = Date.now();
     const card = followupQueueRef.current.find(c =>
-      !followupAnsweredRef.current.has(c.lemma_id)
+      followupStillOwed(c, followupAnsweredRef.current)
       && !mixedUpRef.current.has(c.lemma_id)
       && now - (retryAnsweredAtRef.current.get(c.lemma_id) ?? 0) >= FOLLOWUP_AFTER_RETRY_MS
     );
@@ -2028,7 +2030,10 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     const isFollowup = wrapUpVariant === "followup";
     if (!isFollowup) retryAnsweredAtRef.current.set(card.lemma_id, Date.now());
     if (isFollowup) {
-      followupAnsweredRef.current.add(card.lemma_id);
+      // A missed phrase opens a new miss on the server, which is owed its own phrase.
+      if (gotIt) followupAnsweredRef.current.set(card.lemma_id, Date.now());
+      else followupAnsweredRef.current.delete(card.lemma_id);
+      saveAnsweredFollowups(followupAnsweredRef.current);
       followupQueueRef.current = followupQueueRef.current.filter(c => c.lemma_id !== card.lemma_id);
     }
     // A follow-up phrase is the word's scheduled review; the others are
