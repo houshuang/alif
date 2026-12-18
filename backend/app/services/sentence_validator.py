@@ -9,10 +9,16 @@ string matching. Will be replaced by CAMeL Tools lemmatization later.
 """
 
 import logging as _logging
+import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
+
+from app.services.short_verb_forms import (
+    FAMILY_FINAL_WEAK,
+    short_verb_forms,
+)
 
 _validator_logger = _logging.getLogger(__name__)
 
@@ -768,6 +774,9 @@ MATCH_LAYER_FORMS = "forms"          # a forms_json value of a lemma
 MATCH_LAYER_GENERATED = "generated"  # algorithmically generated inflection
 MATCH_LAYER_CLITIC = "clitic"        # stem left after stripping clitics
 MATCH_LAYER_CAMEL = "camel"          # CAMeL analysis chose the lemma
+# A weak verb's shortened (jussive) form, offered on evidence from the word's
+# marks or the particle before it. Never a lookup key (short_verb_forms.py).
+MATCH_LAYER_SHORT_VERB = "short_verb"
 
 
 @dataclass
@@ -1315,6 +1324,7 @@ def map_tokens_to_lemmas(
                     out_via_clitic=clitic_flag,
                     out_provenance=provenance,
                     surface_form=token,
+                    preceding=tokens[i - 1] if i > 0 else None,
                 )
                 # Deduplicate and exclude winner
                 alts = list(
@@ -2267,6 +2277,295 @@ def lookup_lemma_citation(
     return None
 
 
+# ── Shortened forms of weak verbs (research/weak-verb-resolution-2026-12) ──
+
+_JUSSIVE_PARTICLES = frozenset({"لم", "ولم", "فلم", "الم", "اولم", "افلم"})
+_PROHIBITION_PARTICLES = frozenset({"لا", "ولا", "فلا"})
+_CLAUSE_END = frozenset(".!?؟،؛:…»\"")
+_SHORT_VERB_PROCLITICS = ("", "و", "ف")
+# Marks an attached object pronoun's first letter can carry (ـكَ / ـكِ, ـهُ / ـهِ).
+_ENCLITIC_FIRST_MARKS = {"ك": frozenset("\u064e\u0650"), "ه": frozenset("\u064f\u0650")}
+# A subject cannot take itself as object: نَزَلْنَا is not "we cease us".
+_REFLEXIVE_ENCLITIC = {"ن": "نا", "ا": "ني"}
+_STRONG, _WEAK = "strong", "weak"
+
+
+def short_verb_forms_enabled() -> bool:
+    """``ALIF_SHORT_VERB_FORMS=0`` restores the resolver without this step."""
+    return os.environ.get("ALIF_SHORT_VERB_FORMS", "1") != "0"
+
+
+def _jussive_context(preceding: str | None) -> str | None:
+    """What the token before says about a jussive following it.
+
+    لَمْ is followed only by a jussive: strong. لَا also negates nouns
+    (لَا بُدَّ) and لَمَّا also means "when": weak. Bare لما may be لِمَا "for
+    what" and says nothing. Punctuation after the particle ends the clause.
+    """
+    if not preceding:
+        return None
+    text = strip_tatweel(preceding.strip())
+    if not text or text[-1] in _CLAUSE_END:
+        return None
+    letters = _vocalized_letters(text)
+    skeleton = _skeleton(letters)
+    if skeleton in _JUSSIVE_PARTICLES:
+        # أَلَمٌ "pain" is spelled like أَلَمْ "did ... not".
+        if letters[-1][1] & (_TANWIN_MARKS | {"\u064e", "\u064f", "\u0650"}):
+            return None
+        if len(letters) >= 2 and _SHADDA in letters[-2][1]:
+            return None
+        return _STRONG
+    if skeleton in _PROHIBITION_PARTICLES:
+        return _WEAK
+    if skeleton in {"لما", "ولما", "فلما"} and _SHADDA in letters[-2][1]:
+        return _WEAK
+    return None
+
+
+def preceding_if_evidence(preceding: str | None) -> str | None:
+    """``preceding`` when it changes how the next token resolves, else None.
+
+    For callers that cache a resolution by surface: only a particle before
+    the word makes two occurrences of one surface differ.
+    """
+    return preceding if _jussive_context(preceding) else None
+
+
+def _short_form_fit(
+    region: Letters,
+    reference: tuple[tuple[str, frozenset[str]], ...],
+    family: str,
+) -> tuple[bool, int, bool]:
+    """Compare a token's marks with a jussive form: (contradicted, marks in
+    agreement, the ending agrees).
+
+    Unlike a case or mood ending, a jussive's ending is part of the form: the
+    short vowel a dropped weak letter leaves (تَنْسَ, يَمْشِ, يَدْعُ), or the
+    sukun on a shortened middle-weak verb (يَقُلْ, against يَقِلُّ).
+    """
+    agreements = 0
+    last = len(reference) - 1
+    for index, ((_, written), (_, expected)) in enumerate(zip(region, reference)):
+        if _SHADDA in written and _SHADDA not in expected and index > 0:
+            return True, 0, False
+        if written & _TANWIN_MARKS:
+            return True, 0, False
+        vowel = written & _VOWEL_MARKS
+        if index < last:
+            if _SHADDA in expected and written and _SHADDA not in written:
+                return True, 0, False
+            want = expected & _VOWEL_MARKS
+            if vowel and want:
+                if vowel != want:
+                    return True, 0, False
+                agreements += 1
+            continue
+        if family == FAMILY_FINAL_WEAK:
+            want = expected & _VOWEL_MARKS
+            short = vowel - {"\u0652"}
+            if short:
+                if short != want:
+                    return True, 0, False
+                return False, agreements + 1, True
+        else:
+            if vowel == {"\u0652"}:
+                return False, agreements + 1, True
+            # A kasra may only join the word to the next (لَمْ يَكُنِ الْوَلَدُ).
+            if vowel and vowel != {"\u0650"}:
+                return True, 0, False
+    return False, agreements, False
+
+
+def _offer_short_verb_forms(
+    result: int | None,
+    lemma_lookup: dict[str, int],
+    letters: Letters,
+    original_bare: str | None,
+    preceding: str | None,
+    out_alternatives: list[int],
+    out_provenance: LemmaMatchProvenance | None,
+) -> int | None:
+    """Consider a weak verb's shortened form for a token the layers resolved.
+
+    The forms are not lookup keys, so on their own they change nothing. One
+    is considered only on positive evidence: the token's marks agree with it,
+    or a jussive particle precedes. Strong evidence selects the verb when the
+    layers' answer is absent, a guess, or itself ruled out; anything less
+    keeps that answer and reports the verb beside it as a tie, for a
+    contextual check to choose.
+    """
+    analyses_by_key = getattr(lemma_lookup, "short_verb_analyses", None)
+    if not analyses_by_key or not short_verb_forms_enabled():
+        return result
+    layer = out_provenance.layer if out_provenance is not None else None
+    if layer in (MATCH_LAYER_FUNCTION, MATCH_LAYER_ALIAS):
+        return result
+    skeleton = _skeleton(letters)
+    context = _jussive_context(preceding)
+    marked = any(marks for _, marks in letters)
+    written = (
+        original_bare.replace("ٱ", "ا")
+        if original_bare and len(original_bare) == len(skeleton)
+        else None
+    )
+
+    def _hamza_differs(start: int, spelled: str) -> bool:
+        """The text and the form disagree on a hamza after the first letter
+        (تَابَ is not تَأْبَ). The first letter is left out: أ is often written ا."""
+        if written is None:
+            return False
+        for offset in range(1, len(spelled)):
+            ours, theirs = written[start + offset], spelled[offset]
+            if ours != theirs and (
+                ours in _HAMZA_LETTERS or theirs in _HAMZA_LETTERS
+            ):
+                return True
+        return False
+
+    # verb → strongest evidence for one of its forms spelling this token
+    offered: dict[int, str] = {}
+    by_marks_only: set[int] = set()
+    for proclitic in _SHORT_VERB_PROCLITICS:
+        if proclitic and not skeleton.startswith(proclitic):
+            continue
+        for enclitic in ("", *ENCLITICS):
+            if enclitic and not skeleton.endswith(enclitic):
+                continue
+            start = len(proclitic)
+            end = len(skeleton) - len(enclitic)
+            if end - start < 2:
+                continue
+            if enclitic:
+                # An object pronoun on a bare jussive needs its particle
+                # (لَا تَنْسَهُ); alone, يَتَحَرَّكُ is not يَتَحَرَّ + كَ.
+                if context is None or _REFLEXIVE_ENCLITIC.get(skeleton[start]) == enclitic:
+                    continue
+                first = letters[end][1]
+                if first & (_TANWIN_MARKS | {_SHADDA}) or (
+                    first & _VOWEL_MARKS
+                    and not first & _VOWEL_MARKS
+                    <= _ENCLITIC_FIRST_MARKS.get(enclitic[0], first & _VOWEL_MARKS)
+                ):
+                    continue
+            # The question particle أَ before a particle is not "I ..." (أَمِنْ).
+            if (
+                context != _STRONG
+                and skeleton[start] == "ا"
+                and _is_function_word(skeleton[start + 1:end])
+            ):
+                continue
+            for lemma_id, reference, family, spelled in analyses_by_key.get(
+                skeleton[start:end], ()
+            ):
+                if _hamza_differs(start, spelled):
+                    continue
+                # A plain or joining alif is "I ..." only after its particle:
+                # ابْنِ is "son", not أَبْنِ "I build".
+                if (
+                    spelled[0] == "أ"
+                    and context != _STRONG
+                    and (written is None or written[start] != "أ")
+                ):
+                    continue
+                contradicted, agreements, ending = _short_form_fit(
+                    letters[start:end], reference, family
+                )
+                if contradicted:
+                    continue
+                by_marks = ending or agreements >= 2
+                # A two-letter form (يَرَ, تَعِ) is too short to rest on marks.
+                if end - start < 3 and context != _STRONG:
+                    continue
+                if marked and not agreements and not ending and context != _STRONG:
+                    # Marks are written and none of them speaks for the form.
+                    continue
+                strength = (
+                    _STRONG if by_marks or context == _STRONG
+                    else _WEAK if context == _WEAK
+                    else None
+                )
+                if strength is None:
+                    continue
+                if offered.get(lemma_id) != _STRONG:
+                    offered[lemma_id] = strength
+                if by_marks:
+                    by_marks_only.add(lemma_id)
+    if not offered or result in offered:
+        return result
+    pos_of = getattr(lemma_lookup, "lemma_pos", None) or {}
+
+    def _stands() -> bool:
+        """The layers' answer is not ruled out by the same evidence."""
+        if result is None or layer == MATCH_LAYER_CAMEL:
+            return False
+        if context == _STRONG and pos_of.get(result) not in _VERB_POS:
+            return False
+        if not marked:
+            return True
+        verdicts = {_vocalization_verdict(letters, result, lemma_lookup)}
+        bare = (getattr(lemma_lookup, "lemma_bares", None) or {}).get(result)
+        located = _locate_stem(letters, bare) if bare else None
+        if located:
+            verdicts.add(
+                _vocalization_verdict(
+                    letters[located[0]:located[1]], result, lemma_lookup
+                )
+            )
+        if True in verdicts:
+            return True
+        if False in verdicts:
+            return False
+        # The marks say nothing for this answer. It gives way when they speak
+        # for a shortened form and a particle precedes: two kinds of evidence.
+        return not (strong_by_marks and context is not None)
+
+    strong = [lemma_id for lemma_id, s in offered.items() if s == _STRONG]
+    strong_by_marks = any(lemma_id in by_marks_only for lemma_id in strong)
+    if strong and not _stands():
+        # A verb the vocabulary already registers for this spelling comes
+        # first when no mark speaks for a shortened form: unvocalized لم أجد
+        # is وَجَدَ before أَجَادَ.
+        rivals = (
+            []
+            if strong_by_marks
+            else [
+                lemma_id
+                for lemma_id in dict.fromkeys(out_alternatives)
+                if pos_of.get(lemma_id) in _VERB_POS and lemma_id not in strong
+            ]
+        )
+        strong.sort(key=lambda lemma_id: lemma_id not in by_marks_only)
+        strong = rivals[:1] + strong
+        winner = strong[0]
+        others = [lemma_id for lemma_id in strong if lemma_id != winner]
+        if result is not None:
+            out_alternatives.append(result)
+        out_alternatives.extend(others)
+        if out_provenance is not None:
+            if winner not in rivals:
+                out_provenance.layer = MATCH_LAYER_SHORT_VERB
+                out_provenance.key_source = MATCH_LAYER_SHORT_VERB
+            out_provenance.decided_by = (
+                "preceding" if context == _STRONG else "vocalization"
+            )
+            out_provenance.homograph_tie = bool(others)
+            out_provenance.tied_lemma_ids = others
+        return winner
+    if result is None or layer == MATCH_LAYER_CAMEL or context is None:
+        # Weak evidence does not turn an unknown word into a verb, and marks
+        # that fit both words open no tie without a particle: أَرْضَ in
+        # running text is "land".
+        return result
+    out_alternatives.extend(offered)
+    if out_provenance is not None:
+        out_provenance.homograph_tie = True
+        out_provenance.tied_lemma_ids = list(
+            dict.fromkeys([*out_provenance.tied_lemma_ids, *offered])
+        )
+    return result
+
+
 def lookup_lemma(
     bare_norm: str,
     lemma_lookup: dict[str, int],
@@ -2278,6 +2577,7 @@ def lookup_lemma(
     strict_fallback: bool = False,
     tanwin_alif: bool = False,
     surface_form: str | None = None,
+    preceding: str | None = None,
 ) -> int | None:
     """Find a lemma_id for a normalized bare form, trying variants and clitic stripping.
 
@@ -2311,6 +2611,9 @@ def lookup_lemma(
             Its marks help choose among lemmas that share the bare key
             (خرّج is خَرَّجَ, not خَرَجَ); without it only hamza spelling and
             clitics can.
+        preceding: The token before this one in the same clause, as written,
+            or None at a clause start or when unknown. لَمْ before a word is
+            evidence for a weak verb's shortened form (لَمْ يَقُلْ).
     """
     alternatives: list[int] = []
     letters = _vocalized_letters(surface_form) if surface_form else None
@@ -2326,6 +2629,15 @@ def lookup_lemma(
         strict_fallback=strict_fallback,
         tanwin_alif=tanwin_alif and strict_fallback,
         letters=letters,
+    )
+    result = _offer_short_verb_forms(
+        result,
+        lemma_lookup,
+        letters,
+        original_bare,
+        preceding,
+        alternatives,
+        out_provenance,
     )
     alternatives = [
         lemma_id
@@ -2759,6 +3071,7 @@ def lookup_lemma_id(
     out_provenance: LemmaMatchProvenance | None = None,
     *,
     strict_fallback: bool = False,
+    preceding: str | None = None,
 ) -> int | None:
     """Resolve a sentence token surface form to a lemma_id using lookup variants.
 
@@ -2798,6 +3111,7 @@ def lookup_lemma_id(
         strict_fallback=strict_fallback,
         tanwin_alif=strict_fallback and has_tanwin_alif(surface_form),
         surface_form=surface_form,
+        preceding=preceding,
     )
 
 
@@ -2873,6 +3187,14 @@ class LemmaLookupDict(dict):
         # alternations). Used only to recognise the target word's own
         # surface; never registered as lookup keys.
         self.target_inflection_forms: dict[int, frozenset[str]] = {}
+        # normalized bare spelling → jussive forms of weak verbs that spell
+        # it: (lemma_id, vocalized letters, family, spelling with its hamza).
+        # A side index, not keys:
+        # ``_offer_short_verb_forms`` decides when one is considered.
+        self.short_verb_analyses: dict[
+            str,
+            list[tuple[int, tuple[tuple[str, frozenset[str]], ...], str, str]],
+        ] = {}
 
     def set_if_new(
         self,
@@ -3117,6 +3439,13 @@ def verb_target_inflections(
             stored.get("past_1s"),
         )
     forms |= _final_weak_verb_forms(past_bare, stored)
+    # لَمْ يَقُلْ, لَمْ يُرِدْ: the middle long vowel shortens.
+    forms |= {
+        _skeleton(_reference_letters(short.spelling))
+        for short in short_verb_forms(
+            forms_json.get("present"), verb_form=forms_json.get("verb_form")
+        ).forms
+    }
     return frozenset(f for f in forms if len(f) >= 3)
 
 
@@ -3357,6 +3686,20 @@ def build_lemma_lookup(lemmas: list) -> dict[str, int]:
 
         pos = getattr(lem, "pos", None)
         if pos in _VERB_POS and forms and isinstance(forms, dict):
+            for short in short_verb_forms(
+                forms.get("present"), verb_form=forms.get("verb_form")
+            ).forms:
+                reference = _reference_letters(short.spelling)
+                lookup.short_verb_analyses.setdefault(
+                    _skeleton(reference), []
+                ).append(
+                    (
+                        lem.lemma_id,
+                        reference,
+                        short.family,
+                        strip_diacritics(short.spelling),
+                    )
+                )
             target_forms = verb_target_inflections(
                 getattr(lem, "lemma_ar_bare", None),
                 forms,
