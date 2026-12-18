@@ -128,7 +128,15 @@ the resolver's shortened-verb step selects outright (no tie) on a gated canonica
 other than the stored one. The verdict key is particle plus surface, the Opus judge decides
 as for noun moves, and all three word tables are covered. On the snapshot: 97 rows, 53
 distinct moves (66 sentence words, 17 story words, 14 Quran words: لَا تَخَفۡ on خَفِيَ,
-وَلَا تَمۡشِ on مَشَّ). Result of the judged run on production: see the line added below.
+وَلَا تَمۡشِ on مَشَّ).
+
+**Applied on production (13:45 server time, backup `alif_pre_weakverb_fix_20261218_132506.db`).**
+The judge approved 68 of the 74 new distinct moves; 115 rows moved (82 sentence words, 17
+story words, 16 Quran words) and 23 sentence targets followed. The six refusals were
+right: unvocalized لم يبد proposed as أَبْدَى (it is بَدَا), لَمْ أَزُرْ proposed as زَرَّ (زَرَّ was
+stored with زَارَ's present), لم يلح, ولم تفق. The first two showed a resolver fault, fixed
+in PR #427: when the layers' answer was itself one of the offered verbs it came back
+without the others; they are now a tie.
 
 **Resolver.** Final-hamza jussives are built (يَجِئْ, يَشَأْ, يَسُؤْ). A CAMeL guess that
 strong evidence for a shortened form supports is no longer a guess, so strict callers keep
@@ -148,7 +156,12 @@ they would be used to correct. An audit of stored commands against CAMeL: its da
 here has no command analyses. Both are in `IDEAS.md` with what would settle them.
 
 **New report.** `scripts/resolver_correction_report.py` groups what the mapping check still
-corrects by (resolver's word → corrected word).
+corrects by (resolver's word → corrected word). First run on production, 10 days of
+logs, 83 applied corrections: the resolver now agrees on 18, and 52 are still corrected.
+The largest remaining pattern is the indefinite accusative in the default (generation)
+mode, where the alif is not removed before the clitic parse: كِتَابًا read as كَ + تَابَ, لِبَاسًا
+as لِ + بَاس, لَبَنًا as لُبّ, زَمَنًا, عُضْوًا, جُنَيْهًا (about 15 of the 52). Next: possessive
+nouns read as verbs (ابْنِي → بَنَى, حُزْنِي → حَازَ, عَمِّي → أَعْمَى), and رَأَى on رَأْي.
 
 ## 2026-12-18 (2): Resolver offers weak verbs' shortened forms on evidence (`ALIF_SHORT_VERB_FORMS`)
 
