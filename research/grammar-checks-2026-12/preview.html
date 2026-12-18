@@ -29,7 +29,8 @@
   .note { direction: auto; margin: 14px 2px 0; color: #c9c9e0; min-height: 26px; }
   .bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
   .next { background: #4a9eff; color: #fff; border: 0; border-radius: 12px; padding: 12px 26px; font: inherit; font-weight: 600; cursor: pointer; }
-  .next[hidden] { display: none; }
+  .next[hidden], .plain[hidden] { display: none; }
+  .plain { background: none; border: 1px solid #44446a; color: #a9a9c4; border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; }
   .score { color: #8a8aa8; font-size: 14px; }
   .toggle { color: #8a8aa8; font-size: 14px; display: flex; gap: 6px; align-items: center; }
 </style>
@@ -45,11 +46,12 @@
     <p class="note" id="note"></p>
     <div class="bar">
       <span class="score" id="score"></span>
+      <button class="plain" id="undo" hidden>Wrong key <kbd>Z</kbd></button>
       <button class="next" id="next" hidden>Next<kbd>↵</kbd></button>
     </div>
   </div>
   <p class="score" id="empty" hidden>No items.</p>
-  <div class="bar"><label class="toggle"><input type="checkbox" id="tashkeel"> Tashkeel <kbd>T</kbd></label></div>
+  <div class="bar"><label class="toggle"><input type="checkbox" id="tashkeel"> Tashkeel <kbd>T</kbd></label><button class="plain" id="export">Copy results</button></div>
 </main>
 <script>
 const ITEMS = [{"item_id": 1, "category": "number", "kind": "sentence", "arabic": "الْأَوْلَادُ فِي الْمَدْرَسَةِ.", "display": null, "options": ["The boys are at school.", "The boy is at school.", "The two boys are at school.", "The girls are at school."], "answer_index": 0, "note": "أولاد is the plural of ولد. Two boys: الولدان."}, {"item_id": 2, "category": "number", "kind": "sentence", "arabic": "قَرَأْتُ كِتَابَيْنِ فِي هَذَا الشَّهْرِ.", "display": null, "options": ["I read two books this month.", "I read a book this month.", "I read many books this month.", "I read the book this month."], "answer_index": 0, "note": "ـين on كتاب is the dual. The plural is كتب."}, {"item_id": 3, "category": "number", "kind": "sentence", "arabic": "الْمُعَلِّمُونَ فِي الْغُرْفَةِ.", "display": null, "options": ["The teachers are in the room.", "The teacher is in the room.", "The two teachers are in the room.", "The women teachers are in the room."], "answer_index": 0, "note": "ـون is the masculine plural. Dual: المعلمان. Women: المعلمات."}, {"item_id": 4, "category": "number", "kind": "sentence", "arabic": "رَأَيْنَا بُيُوتًا قَدِيمَةً فِي الْمَدِينَةِ.", "display": null, "options": ["We saw old houses in the city.", "We saw an old house in the city.", "We saw two old houses in the city.", "We saw the old house in the city."], "answer_index": 0, "note": "بيوت is the plural of بيت. A plural of things takes a feminine singular adjective: قديمة."}, {"item_id": 5, "category": "number", "kind": "sentence", "arabic": "جَاءَ رَجُلَانِ إِلَى الْبَيْتِ.", "display": null, "options": ["Two men came to the house.", "A man came to the house.", "Some men came to the house.", "The man came to the house."], "answer_index": 0, "note": "ـان is the dual. The plural is رجال."}, {"item_id": 6, "category": "number", "kind": "sentence", "arabic": "الطَّالِبَاتُ يَدْرُسْنَ فِي الْجَامِعَةِ.", "display": null, "options": ["The women students study at the university.", "The woman student studies at the university.", "The men students study at the university.", "The two women students study at the university."], "answer_index": 0, "note": "ـات and the verb ending ـن: feminine plural."}, {"item_id": 7, "category": "number", "kind": "sentence", "arabic": "هَذِهِ مُدُنٌ كَبِيرَةٌ.", "display": null, "options": ["These are big cities.", "This is a big city.", "These are two big cities.", "This is the big city."], "answer_index": 0, "note": "مدن is the plural of مدينة. هذه is used for a plural of things."}, {"item_id": 8, "category": "number", "kind": "word", "arabic": "أَصْدِقَاء", "display": null, "options": ["friends", "a friend", "two friends", "my friend"], "answer_index": 0, "note": "Plural of صديق."}, {"item_id": 9, "category": "number", "kind": "word", "arabic": "نِسَاء", "display": null, "options": ["women", "a woman", "two women", "the woman"], "answer_index": 0, "note": "Plural of امرأة."}, {"item_id": 10, "category": "number", "kind": "sentence", "arabic": "لِي ثَلَاثُ أَخَوَاتٍ وَأَخٌ.", "display": null, "options": ["I have three sisters and a brother.", "I have three brothers and a sister.", "I have three sisters and brothers.", "I have a sister and three brothers."], "answer_index": 0, "note": "أخوات = sisters, إخوة = brothers; أخ is singular."}, {"item_id": 11, "category": "comparative", "kind": "sentence", "arabic": "هَذَا الْبَيْتُ أَكْبَرُ مِنْ بَيْتِي.", "display": null, "options": ["This house is bigger than my house.", "My house is bigger than this house.", "This is the biggest house.", "This house is as big as my house."], "answer_index": 0, "note": "أكبر من = bigger than."}, {"item_id": 12, "category": "comparative", "kind": "sentence", "arabic": "هِيَ أَصْغَرُ بِنْتٍ فِي الْأُسْرَةِ.", "display": null, "options": ["She is the youngest girl in the family.", "She is a young girl in the family.", "She is younger than the girls in the family.", "The youngest girl is with the family."], "answer_index": 0, "note": "أصغر + a noun without ال = the youngest."}, {"item_id": 13, "category": "comparative", "kind": "sentence", "arabic": "أَخِي أَطْوَلُ مِنِّي.", "display": null, "options": ["My brother is taller than me.", "I am taller than my brother.", "My brother is as tall as me.", "My brother is the tallest."], "answer_index": 0, "note": "أطول من + ـي."}, {"item_id": 14, "category": "comparative", "kind": "sentence", "arabic": "هَذِهِ أَجْمَلُ مَدِينَةٍ رَأَيْتُهَا.", "display": null, "options": ["This is the most beautiful city I have seen.", "This city is more beautiful than the one I saw.", "This is a beautiful city that I saw.", "I saw a city more beautiful than this one."], "answer_index": 0, "note": "أجمل + a noun without ال = the most beautiful."}, {"item_id": 15, "category": "comparative", "kind": "sentence", "arabic": "الْكِتَابُ الْجَدِيدُ أَفْضَلُ مِنَ الْقَدِيمِ.", "display": null, "options": ["The new book is better than the old one.", "The old book is better than the new one.", "The new book is the best.", "The new book is as good as the old one."], "answer_index": 0, "note": "أفضل من = better than."}, {"item_id": 16, "category": "comparative", "kind": "sentence", "arabic": "هَذَا الدَّرْسُ أَسْهَلُ مِنَ الدَّرْسِ الْأَوَّلِ.", "display": null, "options": ["This lesson is easier than the first lesson.", "The first lesson is easier than this lesson.", "This is the easiest lesson.", "This lesson is as easy as the first lesson."], "answer_index": 0, "note": "أسهل من = easier than."}, {"item_id": 17, "category": "comparative", "kind": "sentence", "arabic": "أَكْثَرُ النَّاسِ لَا يَعْرِفُونَ ذَلِكَ.", "display": null, "options": ["Most people do not know that.", "Many people do not know that.", "More people know that.", "People do not know more than that."], "answer_index": 0, "note": "أكثر + a noun with ال = most of."}, {"item_id": 18, "category": "comparative", "kind": "sentence", "arabic": "هُوَ أَكْبَرُ إِخْوَتِهِ.", "display": null, "options": ["He is the eldest of his brothers.", "He is older than his brother.", "His brothers are older than him.", "He is a big brother."], "answer_index": 0, "note": "أكبر + a plural it belongs to = the eldest of."}, {"item_id": 19, "category": "person", "kind": "sentence", "arabic": "كَتَبْنَا رِسَالَةً إِلَى الْمُدِيرِ.", "display": null, "options": ["We wrote a letter to the director.", "They wrote a letter to the director.", "I wrote a letter to the director.", "You (several) wrote a letter to the director."], "answer_index": 0, "note": "ـنا = we. They: كتبوا. You (several): كتبتم."}, {"item_id": 20, "category": "person", "kind": "sentence", "arabic": "هَلْ تَعْرِفِينَ هَذَا الرَّجُلَ؟", "display": null, "options": ["Do you (a woman) know this man?", "Does she know this man?", "Do you (several) know this man?", "Do they know this man?"], "answer_index": 0, "note": "تـ…ـين = you, one woman."}, {"item_id": 21, "category": "person", "kind": "sentence", "arabic": "ذَهَبُوا إِلَى السُّوقِ.", "display": null, "options": ["They went to the market.", "We went to the market.", "He went to the market.", "You (several) went to the market."], "answer_index": 0, "note": "ـوا = they. We: ذهبنا."}, {"item_id": 22, "category": "person", "kind": "sentence", "arabic": "سَأَزُورُكُمْ غَدًا.", "display": null, "options": ["I will visit you (several) tomorrow.", "I will visit them tomorrow.", "He will visit you (several) tomorrow.", "We will visit you (several) tomorrow."], "answer_index": 0, "note": "أ = I; ـكم = you, several."}, {"item_id": 23, "category": "person", "kind": "sentence", "arabic": "يُحِبُّونَ بَلَدَهُمْ.", "display": null, "options": ["They love their country.", "He loves their country.", "They love his country.", "We love our country."], "answer_index": 0, "note": "يـ…ـون = they; ـهم = their."}, {"item_id": 24, "category": "person", "kind": "sentence", "arabic": "أُرِيدُ أَنْ أَرَاكَ.", "display": null, "options": ["I want to see you.", "I want to see him.", "He wants to see you.", "You want to see me."], "answer_index": 0, "note": "أ = I on both verbs; ـك = you."}, {"item_id": 25, "category": "person", "kind": "sentence", "arabic": "سَمِعْتُمْ كُلَّ شَيْءٍ.", "display": null, "options": ["You (several) heard everything.", "They heard everything.", "We heard everything.", "I heard everything."], "answer_index": 0, "note": "ـتم = you, several."}, {"item_id": 26, "category": "person", "kind": "sentence", "arabic": "نَسْكُنُ فِي بَيْتٍ صَغِيرٍ.", "display": null, "options": ["We live in a small house.", "They live in a small house.", "He lives in a small house.", "I live in a small house."], "answer_index": 0, "note": "نـ = we."}, {"item_id": 27, "category": "person", "kind": "sentence", "arabic": "قَالَتْ لِي إِنَّهَا مَرِيضَةٌ.", "display": null, "options": ["She told me that she is ill.", "I told her that she is ill.", "She told me that I am ill.", "He told me that she is ill."], "answer_index": 0, "note": "قالت = she said; لي = to me; إنها = that she."}, {"item_id": 28, "category": "person", "kind": "word", "arabic": "بَيْتُنَا", "display": null, "options": ["our house", "their house", "his house", "my house"], "answer_index": 0, "note": "ـنا = our."}, {"item_id": 29, "category": "person", "kind": "word", "arabic": "مَعَكُمْ", "display": null, "options": ["with you (several)", "with them", "with you (one man)", "with us"], "answer_index": 0, "note": "ـكم = you, several."}, {"item_id": 30, "category": "role", "kind": "sentence", "arabic": "رَآنِي الْمُعَلِّمُ فِي الشَّارِعِ.", "display": null, "options": ["The teacher saw me in the street.", "I saw the teacher in the street.", "The teacher saw him in the street.", "The teacher saw us in the street."], "answer_index": 0, "note": "ـني on a verb = me, the object. I saw: رأيت."}, {"item_id": 31, "category": "role", "kind": "sentence", "arabic": "سَأَلَتْهُ أُمُّهُ عَنِ الْمَدْرَسَةِ.", "display": null, "options": ["His mother asked him about school.", "He asked his mother about school.", "His mother asked me about school.", "I asked his mother about school."], "answer_index": 0, "note": "سألتـ = she asked; ـه = him; أمه is the one asking."}, {"item_id": 32, "category": "role", "kind": "sentence", "arabic": "أَعْطَانِي صَدِيقِي كِتَابًا.", "display": null, "options": ["My friend gave me a book.", "I gave my friend a book.", "My friend gave him a book.", "He gave my friend a book."], "answer_index": 0, "note": "ـني = me. I gave: أعطيت."}, {"item_id": 33, "category": "role", "kind": "sentence", "arabic": "الرَّجُلُ الَّذِي رَأَيْتُهُ أَمْسِ", "display": null, "options": ["the man I saw yesterday", "the man who saw me yesterday", "the men I saw yesterday", "the man who saw him yesterday"], "answer_index": 0, "note": "رأيتـ = I saw; ـه points back to the man."}, {"item_id": 34, "category": "role", "kind": "sentence", "arabic": "الرَّجُلُ الَّذِي رَآنِي أَمْسِ", "display": null, "options": ["the man who saw me yesterday", "the man I saw yesterday", "the man who saw him yesterday", "the man who saw us yesterday"], "answer_index": 0, "note": "رآ = he saw; ـني = me."}, {"item_id": 35, "category": "role", "kind": "sentence", "arabic": "زَارَنَا جَدِّي فِي الصَّيْفِ.", "display": null, "options": ["My grandfather visited us in the summer.", "We visited my grandfather in the summer.", "My grandfather visited them in the summer.", "Our grandfather visited me in the summer."], "answer_index": 0, "note": "زارَنا = he visited us. We visited: زُرْنا."}, {"item_id": 36, "category": "role", "kind": "sentence", "arabic": "يُسَاعِدُ الْأَبُ ابْنَهُ.", "display": null, "options": ["The father helps his son.", "The son helps his father.", "The father helps my son.", "The father helps her son."], "answer_index": 0, "note": "Verb, then the doer, then the object: ابنه = his son."}, {"item_id": 37, "category": "role", "kind": "sentence", "arabic": "كُتِبَ هَذَا الْكِتَابُ قَبْلَ مِئَةِ سَنَةٍ.", "display": "كُتب هذا الكتاب قبل مئة سنة.", "options": ["This book was written a hundred years ago.", "He wrote this book a hundred years ago.", "This book will be written in a hundred years.", "They wrote this book a hundred years ago."], "answer_index": 0, "note": "كُتِبَ is passive: was written."}, {"item_id": 38, "category": "role", "kind": "sentence", "arabic": "أَخَذَتِ الْبِنْتُ الْكِتَابَ مِنْ أَخِيهَا.", "display": null, "options": ["The girl took the book from her brother.", "Her brother took the book from the girl.", "The girl took the book from my brother.", "I took the girl's book from her brother."], "answer_index": 0, "note": "أخذت البنت = the girl took; أخيها = her brother."}, {"item_id": 39, "category": "role", "kind": "word", "arabic": "يَعْرِفُونَهُ", "display": null, "options": ["they know him", "he knows them", "they know her", "we know him"], "answer_index": 0, "note": "يـ…ـون = they; ـه = him."}, {"item_id": 40, "category": "tense", "kind": "sentence", "arabic": "سَيُسَافِرُ أَبِي إِلَى مِصْرَ.", "display": null, "options": ["My father will travel to Egypt.", "My father travelled to Egypt.", "My father will not travel to Egypt.", "My father has not travelled to Egypt."], "answer_index": 0, "note": "سـ = will."}, {"item_id": 41, "category": "tense", "kind": "sentence", "arabic": "لَمْ يَذْهَبِ الْوَلَدُ إِلَى الْمَدْرَسَةِ.", "display": null, "options": ["The boy did not go to school.", "The boy will not go to school.", "The boy does not go to school.", "The boy went to school."], "answer_index": 0, "note": "لم + present form = did not."}, {"item_id": 42, "category": "tense", "kind": "sentence", "arabic": "لَنْ أَنْسَى هَذَا الْيَوْمَ.", "display": null, "options": ["I will not forget this day.", "I did not forget this day.", "I do not forget this day.", "I will forget this day."], "answer_index": 0, "note": "لن = will not."}, {"item_id": 43, "category": "tense", "kind": "sentence", "arabic": "كَانَ يَعْمَلُ فِي الْمَدْرَسَةِ.", "display": null, "options": ["He used to work at the school.", "He works at the school.", "He will work at the school.", "He did not work at the school."], "answer_index": 0, "note": "كان + present form = used to, was doing."}, {"item_id": 44, "category": "tense", "kind": "sentence", "arabic": "لَا يَأْكُلُ اللَّحْمَ.", "display": null, "options": ["He does not eat meat.", "He did not eat meat.", "He will not eat meat.", "Do not eat meat!"], "answer_index": 0, "note": "لا + present form = does not. Did not: لم يأكل. Do not: لا تأكل."}, {"item_id": 45, "category": "tense", "kind": "sentence", "arabic": "قَدْ وَصَلَ الرَّجُلُ.", "display": null, "options": ["The man has arrived.", "The man may arrive.", "The man will arrive.", "The man has not arrived."], "answer_index": 0, "note": "قد + past = has done. قد + present = may."}, {"item_id": 46, "category": "tense", "kind": "sentence", "arabic": "لَا تَفْتَحِ الْبَابَ!", "display": null, "options": ["Do not open the door!", "Open the door!", "He did not open the door.", "I will not open the door."], "answer_index": 0, "note": "لا + تـ, said to someone = do not."}, {"item_id": 47, "category": "tense", "kind": "sentence", "arabic": "سَوْفَ نَرَى.", "display": null, "options": ["We will see.", "We saw.", "We see.", "We did not see."], "answer_index": 0, "note": "سوف = will; نـ = we."}, {"item_id": 48, "category": "tense", "kind": "sentence", "arabic": "لَمْ أَكُنْ أَعْرِفُ ذَلِكَ.", "display": null, "options": ["I did not know that.", "I do not know that.", "I will not know that.", "I knew that."], "answer_index": 0, "note": "لم أكن = I was not; with أعرف: I did not know."}, {"item_id": 49, "category": "tense", "kind": "word", "arabic": "سَيَكُونُ", "display": null, "options": ["it will be", "it was", "it is", "it will not be"], "answer_index": 0, "note": "سـ + يكون."}, {"item_id": 50, "category": "tense", "kind": "sentence", "arabic": "يَكْتُبُ الْآنَ رِسَالَةً إِلَى أَخِيهِ.", "display": null, "options": ["He is writing a letter to his brother now.", "He wrote a letter to his brother.", "He will write a letter to his brother.", "Write a letter to his brother!"], "answer_index": 0, "note": "Present form + الآن = is doing now."}];
@@ -83,8 +85,22 @@ window.fetch = async (url, init) => {
     ordered.sort((x, y) => x.rank - y.rank || x.position - y.position || x.item.category.localeCompare(y.item.category));
     return json({items: ordered.slice(0, Number(q.get("limit") || 10)).map(e => e.item)});
   }
-  const body = JSON.parse(init.body), item = ITEMS.find(i => i.item_id === body.item_id);
-  log.push({item_id: body.item_id, chosen_index: body.chosen_index, is_correct: body.chosen_index === item.answer_index,
+  if (url.startsWith("export")) {
+    return json({answers: log.map(a => {
+      const i = ITEMS.find(x => x.item_id === a.item_id);
+      return {item_id: a.item_id, category: i.category, arabic: i.arabic, chosen: i.options[a.chosen_index],
+              correct_option: i.options[i.answer_index], is_correct: a.is_correct, response_ms: a.response_ms,
+              tashkeel_shown: a.tashkeel_shown, answered_at: new Date(a.at).toISOString()};
+    })});
+  }
+  const body = JSON.parse(init.body);
+  if (url.startsWith("answer/undo")) {
+    const kept = log.filter(a => a.id !== body.client_answer_id);
+    localStorage.setItem(KEY, JSON.stringify(kept));
+    return json({removed: kept.length < log.length});
+  }
+  const item = ITEMS.find(i => i.item_id === body.item_id);
+  log.push({id: body.client_answer_id, item_id: body.item_id, chosen_index: body.chosen_index, is_correct: body.chosen_index === item.answer_index,
             response_ms: body.response_ms, tashkeel_shown: body.tashkeel_shown, at: Date.now()});
   localStorage.setItem(KEY, JSON.stringify(log));
   return json({is_correct: body.chosen_index === item.answer_index, answer_index: item.answer_index});
@@ -95,7 +111,7 @@ const CATS = ["number", "comparative", "person", "role", "tense"];
 const LABELS = {number: "Singular / plural", comparative: "Comparative", person: "Person", role: "Subject / object", tense: "Tense"};
 const strip = s => s.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
 const $ = id => document.getElementById(id);
-let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [];
+let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [], lastAnswer = null;
 
 async function loadSummary() {
   const s = await (await fetch("summary")).json();
@@ -120,6 +136,8 @@ async function fill() {
   if (category) q.set("category", category);
   seen.forEach(id => q.append("exclude", id));
   queue = (await (await fetch("next?" + q)).json()).items;
+  // Everything was shown in this visit: start over, items answered wrong first.
+  if (!queue.length && seen.length) { seen = []; await fill(); }
 }
 
 function render() {
@@ -141,6 +159,7 @@ async function nextItem() {
   $("vowelled").textContent = "";
   $("note").textContent = "";
   $("next").hidden = true;
+  $("undo").hidden = true;
   const box = $("options");
   box.innerHTML = "";
   order.forEach((optionIndex, position) => {
@@ -172,7 +191,9 @@ function choose(optionIndex) {
   $("note").textContent = current.note || "";
   $("score").textContent = right + " / " + done;
   $("next").hidden = false;
+  $("undo").hidden = false;
   $("next").focus();
+  lastAnswer = {id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(), ok};
   fetch("answer", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -181,11 +202,42 @@ function choose(optionIndex) {
       chosen_index: optionIndex,
       response_ms: Date.now() - shownAt,
       tashkeel_shown: $("tashkeel").checked,
-      client_answer_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(),
+      client_answer_id: lastAnswer.id,
     }),
   }).then(loadSummary).catch(() => {});
 }
 
+function undo() {
+  if ($("undo").hidden || !lastAnswer) return;
+  done -= 1; right -= lastAnswer.ok ? 1 : 0;
+  $("score").textContent = right + " / " + done;
+  $("undo").hidden = true;
+  seen = seen.filter(id => id !== current.item_id);
+  fetch("answer/undo", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({client_answer_id: lastAnswer.id}),
+  }).then(loadSummary).catch(() => {});
+  nextItem();
+}
+
+async function exportResults() {
+  const text = JSON.stringify((await (await fetch("export")).json()).answers, null, 1);
+  try {
+    await navigator.clipboard.writeText(text);
+    $("export").textContent = "Copied";
+  } catch {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], {type: "application/json"}));
+    a.download = "grammar-check-results.json";
+    a.click();
+    $("export").textContent = "Saved to Downloads";
+  }
+  setTimeout(() => { $("export").textContent = "Copy results"; }, 2000);
+}
+
+$("undo").onclick = undo;
+$("export").onclick = exportResults;
 $("next").onclick = nextItem;
 $("tashkeel").onchange = () => { if (current) render(); };
 document.addEventListener("keydown", e => {
@@ -193,6 +245,7 @@ document.addEventListener("keydown", e => {
   const answered = !$("next").hidden;
   if (e.key >= "1" && e.key <= "4" && !answered) choose(order[Number(e.key) - 1]);
   else if (answered && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) { e.preventDefault(); nextItem(); }
+  else if (answered && (e.key === "z" || e.key === "Z")) undo();
   else if (e.key === "t" || e.key === "T") { $("tashkeel").checked = !$("tashkeel").checked; render(); }
 });
 loadSummary().then(nextItem);

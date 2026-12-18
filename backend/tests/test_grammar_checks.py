@@ -60,6 +60,19 @@ def test_answer_is_recorded_once_and_leaves_scheduling_alone(client, db_session)
     assert client.post("/api/grammar-checks/answer", json={"item_id": 9999, "chosen_index": 0}).status_code == 404
 
 
+def test_undo_removes_the_answer_and_export_lists_the_rest(client, db_session):
+    ids = _seed(db_session)
+    client.post("/api/grammar-checks/answer", json={"item_id": ids["أ"], "chosen_index": 2, "client_answer_id": "slip"})
+    client.post("/api/grammar-checks/answer", json={"item_id": ids["ج"], "chosen_index": 0, "client_answer_id": "kept"})
+    assert client.post("/api/grammar-checks/answer/undo", json={"client_answer_id": "slip"}).json() == {"removed": True}
+    assert client.post("/api/grammar-checks/answer/undo", json={"client_answer_id": "slip"}).json() == {"removed": False}
+
+    answers = client.get("/api/grammar-checks/export").json()["answers"]
+    assert [(a["arabic"], a["chosen"], a["is_correct"]) for a in answers] == [("ج", "right", True)]
+    assert client.get("/api/grammar-checks/summary").json()["categories"]["number"]["answered"] == 0
+    assert ids["أ"] in [i["item_id"] for i in checks.select_items(db_session, limit=3)]   # unanswered again
+
+
 def test_next_and_page_endpoints(client, db_session):
     _seed(db_session)
     items = client.get("/api/grammar-checks/next?limit=2").json()["items"]

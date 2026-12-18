@@ -1,0 +1,494 @@
+{
+ "date": "2026-12-18",
+ "source": "preview.html (browser localStorage), text shown without tashkeel",
+ "answers": [
+  {
+   "pass": 1,
+   "key": "c1",
+   "category": "comparative",
+   "chosen": "This house is bigger than my house.",
+   "is_correct": true,
+   "response_ms": 7885
+  },
+  {
+   "pass": 1,
+   "key": "n1",
+   "category": "number",
+   "chosen": "The boys are at school.",
+   "is_correct": true,
+   "response_ms": 21125
+  },
+  {
+   "pass": 1,
+   "key": "p1",
+   "category": "person",
+   "chosen": "We wrote a letter to the director.",
+   "is_correct": true,
+   "response_ms": 13254
+  },
+  {
+   "pass": 1,
+   "key": "r1",
+   "category": "role",
+   "chosen": "The teacher saw us in the street.",
+   "is_correct": false,
+   "response_ms": 29972
+  },
+  {
+   "pass": 1,
+   "key": "t1",
+   "category": "tense",
+   "chosen": "My father will travel to Egypt.",
+   "is_correct": true,
+   "response_ms": 6660
+  },
+  {
+   "pass": 1,
+   "key": "c2",
+   "category": "comparative",
+   "chosen": "She is the youngest girl in the family.",
+   "is_correct": true,
+   "response_ms": 23733
+  },
+  {
+   "pass": 1,
+   "key": "n2",
+   "category": "number",
+   "chosen": "I read two books this month.",
+   "is_correct": true,
+   "response_ms": 8073
+  },
+  {
+   "pass": 1,
+   "key": "p2",
+   "category": "person",
+   "chosen": "Do they know this man?",
+   "is_correct": false,
+   "response_ms": 19911
+  },
+  {
+   "pass": 1,
+   "key": "r2",
+   "category": "role",
+   "chosen": "His mother asked him about school.",
+   "is_correct": true,
+   "response_ms": 9742
+  },
+  {
+   "pass": 1,
+   "key": "t2",
+   "category": "tense",
+   "chosen": "The boy will not go to school.",
+   "is_correct": false,
+   "response_ms": 6523
+  },
+  {
+   "pass": 1,
+   "key": "c3",
+   "category": "comparative",
+   "chosen": "My brother is taller than me.",
+   "is_correct": true,
+   "response_ms": 13200
+  },
+  {
+   "pass": 1,
+   "key": "c4",
+   "category": "comparative",
+   "chosen": "This city is more beautiful than the one I saw.",
+   "is_correct": false,
+   "response_ms": 51178
+  },
+  {
+   "pass": 1,
+   "key": "n3",
+   "category": "number",
+   "chosen": "The teachers are in the room.",
+   "is_correct": true,
+   "response_ms": 6573
+  },
+  {
+   "pass": 1,
+   "key": "p3",
+   "category": "person",
+   "chosen": "They went to the market.",
+   "is_correct": true,
+   "response_ms": 14201
+  },
+  {
+   "pass": 1,
+   "key": "r3",
+   "category": "role",
+   "chosen": "My friend gave me a book.",
+   "is_correct": true,
+   "response_ms": 18004
+  },
+  {
+   "pass": 1,
+   "key": "t3",
+   "category": "tense",
+   "chosen": "I will not forget this day.",
+   "is_correct": true,
+   "response_ms": 10547
+  },
+  {
+   "pass": 1,
+   "key": "c5",
+   "category": "comparative",
+   "chosen": "The new book is better than the old one.",
+   "is_correct": true,
+   "response_ms": 9187
+  },
+  {
+   "pass": 1,
+   "key": "n4",
+   "category": "number",
+   "chosen": "We saw old houses in the city.",
+   "is_correct": true,
+   "response_ms": 15957
+  },
+  {
+   "pass": 1,
+   "key": "p4",
+   "category": "person",
+   "chosen": "We will visit you (several) tomorrow.",
+   "is_correct": false,
+   "response_ms": 48193
+  },
+  {
+   "pass": 1,
+   "key": "r4",
+   "category": "role",
+   "chosen": "the man I saw yesterday",
+   "is_correct": true,
+   "response_ms": 18556
+  },
+  {
+   "pass": 1,
+   "key": "t4",
+   "category": "tense",
+   "chosen": "He works at the school.",
+   "is_correct": false,
+   "response_ms": 6180
+  },
+  {
+   "pass": 1,
+   "key": "c6",
+   "category": "comparative",
+   "chosen": "This lesson is easier than the first lesson.",
+   "is_correct": true,
+   "response_ms": 8924
+  },
+  {
+   "pass": 1,
+   "key": "n5",
+   "category": "number",
+   "chosen": "Some men came to the house.",
+   "is_correct": false,
+   "response_ms": 7982
+  },
+  {
+   "pass": 1,
+   "key": "p5",
+   "category": "person",
+   "chosen": "They love their country.",
+   "is_correct": true,
+   "response_ms": 23492
+  },
+  {
+   "pass": 1,
+   "key": "r5",
+   "category": "role",
+   "chosen": "the man who saw me yesterday",
+   "is_correct": true,
+   "response_ms": 10393
+  },
+  {
+   "pass": 1,
+   "key": "t5",
+   "category": "tense",
+   "chosen": "He does not eat meat.",
+   "is_correct": true,
+   "response_ms": 9123
+  },
+  {
+   "pass": 1,
+   "key": "c7",
+   "category": "comparative",
+   "chosen": "Most people do not know that.",
+   "is_correct": true,
+   "response_ms": 8614
+  },
+  {
+   "pass": 1,
+   "key": "n6",
+   "category": "number",
+   "chosen": "The woman student studies at the university.",
+   "is_correct": false,
+   "response_ms": 15407
+  },
+  {
+   "pass": 1,
+   "key": "p6",
+   "category": "person",
+   "chosen": "I want to see you.",
+   "is_correct": true,
+   "response_ms": 11117
+  },
+  {
+   "pass": 1,
+   "key": "r6",
+   "category": "role",
+   "chosen": "My grandfather visited us in the summer.",
+   "is_correct": true,
+   "response_ms": 11058
+  },
+  {
+   "pass": 1,
+   "key": "t6",
+   "category": "tense",
+   "chosen": "The man has arrived.",
+   "is_correct": true,
+   "response_ms": 7413
+  },
+  {
+   "pass": 1,
+   "key": "c8",
+   "category": "comparative",
+   "chosen": "He is the eldest of his brothers.",
+   "is_correct": true,
+   "response_ms": 10759
+  },
+  {
+   "pass": 1,
+   "key": "n7",
+   "category": "number",
+   "chosen": "These are big cities.",
+   "is_correct": true,
+   "response_ms": 6272
+  },
+  {
+   "pass": 1,
+   "key": "p7",
+   "category": "person",
+   "chosen": "They heard everything.",
+   "is_correct": false,
+   "response_ms": 8656
+  },
+  {
+   "pass": 1,
+   "key": "r7",
+   "category": "role",
+   "chosen": "The father helps his son.",
+   "is_correct": true,
+   "response_ms": 9121
+  },
+  {
+   "pass": 1,
+   "key": "t7",
+   "category": "tense",
+   "chosen": "Do not open the door!",
+   "is_correct": true,
+   "response_ms": 6453
+  },
+  {
+   "pass": 1,
+   "key": "n8",
+   "category": "number",
+   "chosen": "friends",
+   "is_correct": true,
+   "response_ms": 4908
+  },
+  {
+   "pass": 1,
+   "key": "p8",
+   "category": "person",
+   "chosen": "He lives in a small house.",
+   "is_correct": false,
+   "response_ms": 8550
+  },
+  {
+   "pass": 1,
+   "key": "r8",
+   "category": "role",
+   "chosen": "This book was written a hundred years ago.",
+   "is_correct": true,
+   "response_ms": 35010
+  },
+  {
+   "pass": 1,
+   "key": "t8",
+   "category": "tense",
+   "chosen": "We will see.",
+   "is_correct": true,
+   "response_ms": 7591
+  },
+  {
+   "pass": 1,
+   "key": "n9",
+   "category": "number",
+   "chosen": "a woman",
+   "is_correct": false,
+   "response_ms": 10665
+  },
+  {
+   "pass": 1,
+   "key": "n10",
+   "category": "number",
+   "chosen": "I have three sisters and brothers.",
+   "is_correct": false,
+   "response_ms": 9874
+  },
+  {
+   "pass": 1,
+   "key": "p9",
+   "category": "person",
+   "chosen": "She told me that she is ill.",
+   "is_correct": true,
+   "response_ms": 8516
+  },
+  {
+   "pass": 1,
+   "key": "r9",
+   "category": "role",
+   "chosen": "The girl took the book from her brother.",
+   "is_correct": true,
+   "response_ms": 18134
+  },
+  {
+   "pass": 1,
+   "key": "t9",
+   "category": "tense",
+   "chosen": "I did not know that.",
+   "is_correct": true,
+   "response_ms": 8070
+  },
+  {
+   "pass": 1,
+   "key": "p10",
+   "category": "person",
+   "chosen": "our house",
+   "is_correct": true,
+   "response_ms": 4112
+  },
+  {
+   "pass": 1,
+   "key": "r10",
+   "category": "role",
+   "chosen": "they know him",
+   "is_correct": true,
+   "response_ms": 5039
+  },
+  {
+   "pass": 1,
+   "key": "t10",
+   "category": "tense",
+   "chosen": "it will be",
+   "is_correct": true,
+   "response_ms": 3150
+  },
+  {
+   "pass": 1,
+   "key": "p11",
+   "category": "person",
+   "chosen": "with you (several)",
+   "is_correct": true,
+   "response_ms": 9916
+  },
+  {
+   "pass": 1,
+   "key": "t11",
+   "category": "tense",
+   "chosen": "He is writing a letter to his brother now.",
+   "is_correct": true,
+   "response_ms": 43726
+  },
+  {
+   "pass": 2,
+   "key": "p2",
+   "category": "person",
+   "chosen": "Do you (a woman) know this man?",
+   "is_correct": true,
+   "response_ms": 12152
+  },
+  {
+   "pass": 2,
+   "key": "r1",
+   "category": "role",
+   "chosen": "The teacher saw us in the street.",
+   "is_correct": false,
+   "response_ms": 7382
+  },
+  {
+   "pass": 2,
+   "key": "t2",
+   "category": "tense",
+   "chosen": "The boy did not go to school.",
+   "is_correct": true,
+   "response_ms": 7724
+  },
+  {
+   "pass": 2,
+   "key": "c1",
+   "category": "comparative",
+   "chosen": "This house is bigger than my house.",
+   "is_correct": true,
+   "response_ms": 6229
+  },
+  {
+   "pass": 2,
+   "key": "n1",
+   "category": "number",
+   "chosen": "The boys are at school.",
+   "is_correct": true,
+   "response_ms": 8626
+  },
+  {
+   "pass": 2,
+   "key": "p1",
+   "category": "person",
+   "chosen": "We wrote a letter to the director.",
+   "is_correct": true,
+   "response_ms": 9499
+  },
+  {
+   "pass": 2,
+   "key": "r2",
+   "category": "role",
+   "chosen": "He asked his mother about school.",
+   "is_correct": false,
+   "response_ms": 9677
+  },
+  {
+   "pass": 2,
+   "key": "t1",
+   "category": "tense",
+   "chosen": "My father will travel to Egypt.",
+   "is_correct": true,
+   "response_ms": 9871
+  },
+  {
+   "pass": 2,
+   "key": "c2",
+   "category": "comparative",
+   "chosen": "She is the youngest girl in the family.",
+   "is_correct": true,
+   "response_ms": 6842
+  },
+  {
+   "pass": 2,
+   "key": "n2",
+   "category": "number",
+   "chosen": "I read two books this month.",
+   "is_correct": true,
+   "response_ms": 11127
+  },
+  {
+   "pass": 2,
+   "key": "c3",
+   "category": "comparative",
+   "chosen": "My brother is taller than me.",
+   "is_correct": true,
+   "response_ms": 7971
+  }
+ ]
+}

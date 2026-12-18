@@ -66,6 +66,23 @@ def answer(body: GrammarAnswerIn, db: Session = Depends(get_db)):
     return result
 
 
+class GrammarUndoIn(BaseModel):
+    client_answer_id: str = Field(min_length=1, max_length=64)
+
+
+@router.post("/answer/undo")
+def undo_answer(body: GrammarUndoIn, db: Session = Depends(get_db)):
+    removed = checks.remove_answer(db, body.client_answer_id)
+    if removed:
+        log_interaction(event="grammar_check_undo", context=f"client_answer_id:{body.client_answer_id}")
+    return {"removed": removed}
+
+
+@router.get("/export")
+def export(db: Session = Depends(get_db)):
+    return {"answers": checks.export_answers(db)}
+
+
 @router.get("/summary")
 def summary(db: Session = Depends(get_db)):
     return checks.summary(db)
