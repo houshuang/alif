@@ -29,7 +29,8 @@
   .note { direction: auto; margin: 14px 2px 0; color: #c9c9e0; min-height: 26px; }
   .bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
   .next { background: #4a9eff; color: #fff; border: 0; border-radius: 12px; padding: 12px 26px; font: inherit; font-weight: 600; cursor: pointer; }
-  .next[hidden] { display: none; }
+  .next[hidden], .plain[hidden] { display: none; }
+  .plain { background: none; border: 1px solid #44446a; color: #a9a9c4; border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; }
   .score { color: #8a8aa8; font-size: 14px; }
   .toggle { color: #8a8aa8; font-size: 14px; display: flex; gap: 6px; align-items: center; }
 </style>
@@ -45,18 +46,19 @@
     <p class="note" id="note"></p>
     <div class="bar">
       <span class="score" id="score"></span>
+      <button class="plain" id="undo" hidden>Wrong key <kbd>Z</kbd></button>
       <button class="next" id="next" hidden>Next<kbd>↵</kbd></button>
     </div>
   </div>
   <p class="score" id="empty" hidden>No items.</p>
-  <div class="bar"><label class="toggle"><input type="checkbox" id="tashkeel"> Tashkeel <kbd>T</kbd></label></div>
+  <div class="bar"><label class="toggle"><input type="checkbox" id="tashkeel"> Tashkeel <kbd>T</kbd></label><button class="plain" id="export">Copy results</button></div>
 </main>
 <script>
 const CATS = ["number", "comparative", "person", "role", "tense"];
 const LABELS = {number: "Singular / plural", comparative: "Comparative", person: "Person", role: "Subject / object", tense: "Tense"};
 const strip = s => s.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
 const $ = id => document.getElementById(id);
-let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [];
+let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [], lastAnswer = null;
 
 async function loadSummary() {
   const s = await (await fetch("summary")).json();
@@ -81,6 +83,8 @@ async function fill() {
   if (category) q.set("category", category);
   seen.forEach(id => q.append("exclude", id));
   queue = (await (await fetch("next?" + q)).json()).items;
+  // Everything was shown in this visit: start over, items answered wrong first.
+  if (!queue.length && seen.length) { seen = []; await fill(); }
 }
 
 function render() {
@@ -102,6 +106,7 @@ async function nextItem() {
   $("vowelled").textContent = "";
   $("note").textContent = "";
   $("next").hidden = true;
+  $("undo").hidden = true;
   const box = $("options");
   box.innerHTML = "";
   order.forEach((optionIndex, position) => {
@@ -133,7 +138,9 @@ function choose(optionIndex) {
   $("note").textContent = current.note || "";
   $("score").textContent = right + " / " + done;
   $("next").hidden = false;
+  $("undo").hidden = false;
   $("next").focus();
+  lastAnswer = {id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(), ok};
   fetch("answer", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -142,11 +149,42 @@ function choose(optionIndex) {
       chosen_index: optionIndex,
       response_ms: Date.now() - shownAt,
       tashkeel_shown: $("tashkeel").checked,
-      client_answer_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(),
+      client_answer_id: lastAnswer.id,
     }),
   }).then(loadSummary).catch(() => {});
 }
 
+function undo() {
+  if ($("undo").hidden || !lastAnswer) return;
+  done -= 1; right -= lastAnswer.ok ? 1 : 0;
+  $("score").textContent = right + " / " + done;
+  $("undo").hidden = true;
+  seen = seen.filter(id => id !== current.item_id);
+  fetch("answer/undo", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({client_answer_id: lastAnswer.id}),
+  }).then(loadSummary).catch(() => {});
+  nextItem();
+}
+
+async function exportResults() {
+  const text = JSON.stringify((await (await fetch("export")).json()).answers, null, 1);
+  try {
+    await navigator.clipboard.writeText(text);
+    $("export").textContent = "Copied";
+  } catch {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], {type: "application/json"}));
+    a.download = "grammar-check-results.json";
+    a.click();
+    $("export").textContent = "Saved to Downloads";
+  }
+  setTimeout(() => { $("export").textContent = "Copy results"; }, 2000);
+}
+
+$("undo").onclick = undo;
+$("export").onclick = exportResults;
 $("next").onclick = nextItem;
 $("tashkeel").onchange = () => { if (current) render(); };
 document.addEventListener("keydown", e => {
@@ -154,6 +192,7 @@ document.addEventListener("keydown", e => {
   const answered = !$("next").hidden;
   if (e.key >= "1" && e.key <= "4" && !answered) choose(order[Number(e.key) - 1]);
   else if (answered && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) { e.preventDefault(); nextItem(); }
+  else if (answered && (e.key === "z" || e.key === "Z")) undo();
   else if (e.key === "t" || e.key === "T") { $("tashkeel").checked = !$("tashkeel").checked; render(); }
 });
 loadSummary().then(nextItem);

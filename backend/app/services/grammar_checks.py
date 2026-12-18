@@ -144,6 +144,43 @@ def record_answer(
     return {"is_correct": is_correct, "answer_index": item.answer_index, "duplicate": False}
 
 
+def remove_answer(db: Session, client_answer_id: str) -> bool:
+    """Take back an answer given by a slip of the finger; the item counts as unanswered again."""
+    row = (
+        db.query(GrammarCheckAnswer)
+        .filter(GrammarCheckAnswer.client_answer_id == client_answer_id)
+        .first()
+    )
+    if row is None:
+        return False
+    db.delete(row)
+    db.commit()
+    return True
+
+
+def export_answers(db: Session) -> list[dict]:
+    """Every answer with its item, oldest first, for reading results outside the app."""
+    rows = (
+        db.query(GrammarCheckAnswer, GrammarCheckItem)
+        .join(GrammarCheckItem, GrammarCheckItem.id == GrammarCheckAnswer.item_id)
+        .order_by(GrammarCheckAnswer.answered_at, GrammarCheckAnswer.id)
+    )
+    return [
+        {
+            "item_id": item.id,
+            "category": item.category,
+            "arabic": item.arabic_text,
+            "chosen": item.options_json[answer.chosen_index],
+            "correct_option": item.options_json[item.answer_index],
+            "is_correct": answer.is_correct,
+            "response_ms": answer.response_ms,
+            "tashkeel_shown": answer.tashkeel_shown,
+            "answered_at": answer.answered_at.isoformat() if answer.answered_at else None,
+        }
+        for answer, item in rows
+    ]
+
+
 def summary(db: Session) -> dict:
     """Per category: items, first-answer accuracy and the items currently wrong."""
     items = db.query(GrammarCheckItem).filter(GrammarCheckItem.retired_at.is_(None)).all()

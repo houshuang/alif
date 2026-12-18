@@ -43,8 +43,22 @@ window.fetch = async (url, init) => {
     ordered.sort((x, y) => x.rank - y.rank || x.position - y.position || x.item.category.localeCompare(y.item.category));
     return json({items: ordered.slice(0, Number(q.get("limit") || 10)).map(e => e.item)});
   }
-  const body = JSON.parse(init.body), item = ITEMS.find(i => i.item_id === body.item_id);
-  log.push({item_id: body.item_id, chosen_index: body.chosen_index, is_correct: body.chosen_index === item.answer_index,
+  if (url.startsWith("export")) {
+    return json({answers: log.map(a => {
+      const i = ITEMS.find(x => x.item_id === a.item_id);
+      return {item_id: a.item_id, category: i.category, arabic: i.arabic, chosen: i.options[a.chosen_index],
+              correct_option: i.options[i.answer_index], is_correct: a.is_correct, response_ms: a.response_ms,
+              tashkeel_shown: a.tashkeel_shown, answered_at: new Date(a.at).toISOString()};
+    })});
+  }
+  const body = JSON.parse(init.body);
+  if (url.startsWith("answer/undo")) {
+    const kept = log.filter(a => a.id !== body.client_answer_id);
+    localStorage.setItem(KEY, JSON.stringify(kept));
+    return json({removed: kept.length < log.length});
+  }
+  const item = ITEMS.find(i => i.item_id === body.item_id);
+  log.push({id: body.client_answer_id, item_id: body.item_id, chosen_index: body.chosen_index, is_correct: body.chosen_index === item.answer_index,
             response_ms: body.response_ms, tashkeel_shown: body.tashkeel_shown, at: Date.now()});
   localStorage.setItem(KEY, JSON.stringify(log));
   return json({is_correct: body.chosen_index === item.answer_index, answer_index: item.answer_index});

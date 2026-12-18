@@ -14,7 +14,7 @@ Built inside Alif: tables `grammar_check_items` / `grammar_check_answers`, servi
 - `items-v1.json`: the first 50 items. The first option is the correct one; the page shuffles them.
   `display` is set when the bare text does not decide the answer (one item, the passive كُتب).
 - `build_preview.py` → `preview.html`: the same page with the items inlined, for opening as a file.
-  Answers stay in the browser's localStorage and do not reach Alif.
+  Answers stay in the browser's localStorage and do not reach Alif; "Copy results" exports them.
 
 ## The first set
 
@@ -30,6 +30,26 @@ Every item was checked on production against words with stability of 60 days or 
 items were rewritten because a word was not known (عطلة, مصنع, قطار, خبر). Sixteen were kept
 although flagged: رأى, قديم, درس, أحبّ and زار are known words below 60 days of stability, and
 the rest are resolver misreadings of inflected forms (أمّه, كتابًا, سأزوركم, مدن, سيكون).
+
+## First run (18 December 2026)
+
+All 50 items, text without tashkeel, in the standalone preview (`results-2026-12-18.json`).
+The learner reports that some misses were wrong keys; the page had no way to take an answer
+back at the time, so the figures below include them.
+
+| Category | First answer right | Median time |
+|---|---|---|
+| number | 6 of 10 | 9.0 s |
+| comparative | 7 of 8 | 10.0 s |
+| person | 7 of 11 | 11.1 s |
+| role | 9 of 10 | 14.5 s |
+| tense | 9 of 11 | 7.4 s |
+| all | 38 of 50 | 9.8 s |
+
+Misses: dual read as plural (رجلان), feminine plural read as singular (الطالبات يدرسن, نساء),
+أخ read as plural after أخوات; تعرفين as "they", سأزوركم as "we", سمعتم as "they", نسكن as "he";
+لم as "will not", كان يعمل as present; أجمل مدينة رأيتها as "more beautiful than"; رآني as "saw us"
+(the same wrong answer in both passes).
 
 ## Storing the items
 
