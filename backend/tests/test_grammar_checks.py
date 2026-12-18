@@ -92,3 +92,11 @@ def test_next_and_page_endpoints(client, db_session):
     assert client.get("/api/grammar-checks/next?category=mood").status_code == 422
     page = client.get("/api/grammar-checks/page")
     assert page.status_code == 200 and "Grammar checks" in page.text
+
+
+def test_contrasts_travel_with_the_item_and_must_line_up_with_the_options(db_session):
+    contrasts = [None, "ب", "ج", "د"]
+    checks.import_items(db_session, [{**_raw("n1", "number", "أ"), "contrasts": contrasts}])
+    assert checks.select_items(db_session, limit=1)[0]["contrasts"] == contrasts
+    with pytest.raises(ValueError):
+        checks.import_items(db_session, [{**_raw("n2", "number", "ب"), "contrasts": ["أ", "ب", "ج", "د"]}])

@@ -972,7 +972,8 @@ class GrammarCheckItem(Base):
     display_text = Column(Text, nullable=True)
     options_json = Column(JSON, nullable=False)
     answer_index = Column(Integer, nullable=False)
-    note = Column(Text, nullable=True)
+    note = Column(Text, nullable=True)  # lines separated by "\n"
+    contrasts_json = Column(JSON, nullable=True)  # per option: the Arabic that would say it (null for the answer)
     words_json = Column(JSON, nullable=True)
     batch = Column(String(40), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

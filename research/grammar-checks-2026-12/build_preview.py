@@ -72,11 +72,12 @@ window.fetch = async (url, init) => {
 
 def main() -> None:
     authored = []
-    for name in ("items-v1.json", "items-v2.json"):   # order fixes the ids stored in the browser
+    for name in ("items-v1.json", "items-v2.json", "items-v3.json"):   # order fixes the ids stored in the browser
         authored += json.loads((HERE / name).read_text(encoding="utf-8"))["items"]
     items = [
         {"item_id": n, "category": i["category"], "kind": i.get("kind", "sentence"), "arabic": i["arabic"],
-         "display": i.get("display"), "options": i["options"], "answer_index": 0, "note": i.get("note")}
+         "display": i.get("display"), "options": i["options"], "answer_index": 0, "note": i.get("note"),
+         "contrasts": i.get("contrasts")}
         for n, i in enumerate(authored, start=1)
     ]
     page = PAGE.read_text(encoding="utf-8")

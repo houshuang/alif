@@ -16,7 +16,13 @@ Built inside Alif: tables `grammar_check_items` / `grammar_check_answers`, servi
 - `items-v2.json`: 40 more items aimed at what the first run missed (person 13, role 9, tense 9,
   number 7, comparative 2). Words checked the same way; eight kept although flagged (known words
   under 60 days or resolver misreadings).
-- `build_preview.py` → `preview.html`: the same page with both item sets inlined, for opening as a file.
+- `items-v3.json`: 30 drill items on the two stable weaknesses from the second readout (role 18:
+  a verb with an object pronoun, with and without a named doer, in both directions; number 12:
+  broken plurals against singulars with ـًا). Each has a breakdown of the form in `note` (one
+  line per point) and `contrasts`: the Arabic that each wrong option would be, shown under the
+  option after a wrong answer. No unknown words; 17 kept although flagged, for the same known
+  words under 60 days and resolver misreadings as before (plus كتابا, زرنا, مدنا, أباها, أمنا, ابني).
+- `build_preview.py` → `preview.html`: the same page with the three item sets inlined (ids 1–50, 51–90, 91–120), for opening as a file.
   Answers stay in the browser's localStorage and do not reach Alif; "Copy results" exports them.
 
 ## The first set
@@ -106,6 +112,8 @@ python3 scripts/import_grammar_checks.py ../research/grammar-checks-2026-12/item
   --keep n4,n7,c4,c5,c6,p4,p5,p6,r1,r2,r3,r4,r5,r6,t8,t10
 python3 scripts/import_grammar_checks.py ../research/grammar-checks-2026-12/items-v2.json \
   --keep p13,p23,r12,r13,r15,r17,r20,n14
+python3 scripts/import_grammar_checks.py ../research/grammar-checks-2026-12/items-v3.json \
+  --keep n18,n20,n21,n24,r21,r22,r24,r25,r26,r27,r28,r29,r30,r31,r32,r34,r42
 ```
 
 Re-running updates items by their Arabic text. Add `--dry-run` to see only the word check.
@@ -115,4 +123,5 @@ Re-running updates items by their Arabic text. Add `--dry-run` to see only the w
 Each category's guide (`GUIDES` in `grammar_checks.py`) is shown before its first item in a
 visit. Items come one category at a time (`grouped=true`): new and last-wrong items first, items
 last answered right at the end. A right answer moves on by itself; a wrong one stays up with the note until
-Enter. Undo (Z or Backspace) goes back to the question just answered and removes that answer. "Copy results" exports every answer.
+Enter. Undo (Z or Backspace) goes back to the question just answered and removes that answer. "Copy results" exports every answer. After a wrong answer the note lines are listed and, for items that
+have `contrasts`, each wrong option shows the Arabic that would say it.
