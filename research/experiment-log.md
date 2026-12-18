@@ -118,6 +118,61 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-18 (2): Resolver offers weak verbs' shortened forms on evidence (`ALIF_SHORT_VERB_FORMS`)
+
+**Why.** The resolver read تَنْسَ ("forget", after لا) as تِنِس "tennis", يَقُلْ as قَلَّ and
+يَمْشِ as مَشَّ "to suck marrow". The right verb was never a candidate: jussives of weak
+verbs were generated only for the target check (final-weak) or not at all (middle-weak),
+and never with vowels. These are the verb forms the learner misses most while knowing the
+verb. Spec, with the two reviews it went through:
+`research/weak-verb-resolution-2026-12/SPEC.md`.
+
+**Change.** `short_verb_forms.py` builds vocalized jussives from the stored present
+(final-weak and middle-weak, any verb form; no commands, no final-hamza verbs). They go
+into a side index, not into lookup keys, so the 18 November decision against generated
+keys stands. After the existing layers answer, `_offer_short_verb_forms()` considers a
+form only when the token's marks agree with it or لَمْ / لَا precedes. Strong evidence
+selects the verb when the earlier answer is absent, a guess or itself ruled out; otherwise
+the answer stays and the verb is reported as a tie for the sense checks. `preceding=` is
+new on `lookup_lemma` / `lookup_lemma_id`; `map_tokens_to_lemmas`, Snap, pre-read, the
+Snap tap and story import pass it. `verb_target_inflections()` gains the middle-weak
+forms. Details: `docs/nlp-pipeline.md` § "Shortened forms of weak verbs".
+
+**Measured (production snapshot 2026-12-18 12:42 server time, flag off against flag on, default
+mode; `differential_replay.py`).**
+
+| | Sentence words (256,141) | Story words (20,584) |
+|---|---|---|
+| Changed in any way | 206 | 28 |
+| Stored link wrong before, right after | 87 | 6 |
+| Stored link "right" before, another word after | 47 | 17 |
+| Neither before nor after is the stored link | 31 | 2 |
+| Same word, tie added | 41 | 3 |
+
+The 64 moves away from the stored link were read one by one: in each the stored link is
+the error (لَمْ يَعُدْ on وَعَدَ, لَمْ يَدْرِ on دَرَّ, لَمْ تَضِعْ on وَضَعَ, لَمْ يَكْتَفِ on كَتِف,
+لم تره on تِرٌّ). No newly wrong identification was found. Strict mode: same picture, plus
+لَمْ يَنْسَ (was نَاسٌ) and لَمْ تَعْنِ (was أَعَانَ). On a copy of the snapshot the Snap tap
+path opens نَسِيَ for لا تنسَ, قَالَ for لم تقلْ and مَشَى for لَمْ يَمْشِ; unvocalized لا تنس
+and لم تقل keep the earlier word and offer the verb as a tie.
+
+False alarms the first replay showed, each now a guard with a test: ابْنِ tied with بَنَى,
+يَتَحَرَّكُ read as تَحَرَّى + "you", نَزَلْنَا as "we cease us", أَمِنْ as مَانَ, نَسْلُكَ moved to سَلَا.
+
+**Generator audit.** CAMeL has the same form, verb and vowels for 257 of 275 weak verbs.
+Stored-data problems it exposed, not yet repaired: wrong presents (بَاحَ يَبِيحُ, غَطَّى يَغْطِي,
+عانَى with a fatha prefix, غَيَّم يَغِيمُ, صَيَّح يَصِيحُ), أَصَابَ labelled Form I, and entries
+that are not verbs (مَايَقُولُونَ, כאן, هَيَّا).
+
+**Not done.** Stored links are not rewritten; that needs its own proposal (spec §8).
+Commands, final-hamza verbs (جَاءَ, شَاءَ) and كُلْ "eat" are out of scope. The textbook
+scan still resolves without the surface's marks. Snap's page pre-match stores one answer
+per surface. Not deployed at the time of writing.
+
+**Watch.** Mapping-verification corrections on tokens after لم / لا should fall;
+`homograph_tie` tokens reaching the verifier rise slightly (41 per 256k words in the
+replay). Rollback: `ALIF_SHORT_VERB_FORMS=0`.
+
 ## 2026-12-18: Form recovery counts every correct reading; paper pages feed the same ledger
 
 **Why.** The learner asked whether Alif does enough with "unfamiliar form". Since late July

@@ -328,6 +328,78 @@ Evidence, mechanism classes and the replay numbers:
 `backend/tests/fixtures/resolver_collisions_2026_11_18.json`; tests
 `backend/tests/test_resolver_collisions.py`.
 
+### Shortened forms of weak verbs (2026-12-18)
+A weak verb loses a letter in the jussive: لَمْ يَنْسَ (يَنْسَى), لَمْ يَقُلْ (يَقُولُ). Until
+2026-12-18 no such form was a candidate, so تَنْسَ resolved to تِنِس "tennis" with no
+alternative and يَقُلْ to قَلَّ. `app/services/short_verb_forms.py` builds the forms from
+the vocalized stored present, with their vowels, for the four person prefixes:
+
+- **Final-weak** (present ends in ي / و / ى, any verb form): يَنْسَ, يَمْشِ, يَدْعُ, يُعْطِ, يَرَ.
+- **Middle-weak** (long vowel before the last letter): يَقُلْ, يَنَمْ, يُرِدْ, يَسْتَطِعْ.
+- **Not built:** a doubled last letter (يُحَاجُّ), a final hamza (يَجِيءُ → يَجِئْ needs a new
+  seat), a present whose prefix vowel does not fit `verb_form` (a passive stored as the
+  present), and commands. Commands come from the stored `imperative`: the mechanical rule
+  is right for Form I only (أَرَادَ gives أَرِدْ, not رِدْ).
+
+The forms are **not lookup keys**. `build_lemma_lookup` keeps them in the side index
+`LemmaLookupDict.short_verb_analyses`, and `_offer_short_verb_forms()` runs after the
+existing layers have answered (`lookup_lemma`, so also `lookup_lemma_id` and
+`map_tokens_to_lemmas`). It never runs for a function word or an exact alias. A form is
+considered only on positive evidence:
+
+| Evidence | Strength |
+|---|---|
+| The token's marks agree with the form: its ending, or two other marks | strong |
+| Preceded by لَمْ, وَلَمْ, فَلَمْ, أَلَمْ, أَوَلَمْ, أَفَلَمْ | strong |
+| Preceded by لَا, وَلَا, فَلَا, or vocalized لَمَّا | weak |
+| Bare لما (may be لِمَا), a particle followed by punctuation, anything else | none |
+
+The ending is part of a jussive, unlike a case ending, so it is compared
+(`_short_form_fit`): the short vowel the dropped letter leaves (تَنْسَ, يَمْشِ, يَدْعُ), or a
+sukun on a middle-weak form; a shadda or tanwin contradicts; a kasra on a middle-weak
+form says nothing (لَمْ يَكُنِ الْوَلَدُ). A hamza the text and the form disagree on after
+the first letter rules the form out (تَابَ is not تَأْبَ).
+
+| Situation | Result |
+|---|---|
+| Strong evidence, and the layers' answer is absent, a CAMeL guess, contradicted by the marks, or a non-verb after لَمْ | The verb; `layer = short_verb`, `decided_by` `vocalization` or `preceding` |
+| Marks speak for the form, a particle precedes, and the marks say nothing for the layers' answer | The verb |
+| The layers' answer holds and a particle precedes | That answer, with `homograph_tie` and the verb in `tied_lemma_ids` |
+| The layers' answer holds and no particle precedes | Unchanged, no tie (أَرْضَ in running text is "land") |
+| No answer or a guess, and only weak evidence | Unchanged |
+| Unvocalized, after لَمْ, the displaced answer was a non-verb, and the vocabulary registers another verb for the spelling | That registered verb first, tie with the shortened form (لم أجد is وَجَدَ before أَجَادَ) |
+
+Guards, each from a false alarm in the replay: a plain or joining alif is "I ..." only
+after لَمْ (ابْنِ is "son", not أَبْنِ "I build"); an attached object pronoun needs a
+particle and marks a pronoun can carry (يَتَحَرَّكُ is not يَتَحَرَّ + كَ); a subject does not
+take itself as object (نَزَلْنَا); the question particle أَ before a particle is not a verb
+(أَمِنْ); a two-letter form (يَرَ) needs لَمْ.
+
+**Context.** `lookup_lemma_id()` and `lookup_lemma()` take `preceding=`: the token before
+this one in the same clause, as written, or None. `map_tokens_to_lemmas()` passes the
+previous token. `discover_words_in_text` reads it from the text
+(`_tokens_with_preceding`, clause punctuation resets it); the Snap tap (`POST /lookup`,
+`POST /lookup/sense`) takes it from the sentence when the tapped word occurs there once
+(`_preceding_in_context`); story import passes it in both resolution passes and keys its
+tie cache on it (`preceding_if_evidence`). The textbook scan reads word lists and has no
+preceding token.
+
+`verb_target_inflections()` also includes the middle-weak forms, so a sentence written
+for قَالَ with لَمْ يَقُلْ finds its target. `ALIF_SHORT_VERB_FORMS=0` switches the step off
+and restores the previous answers exactly.
+
+Measured on a production snapshot of 2026-12-18, flag off against flag on, every word
+with its preceding token: 206 of 256,141 verified sentence words and 28 of 20,584 story
+words change (165 and 25 to another word, the rest gain a tie). Every move away from the
+stored link was read: each is a stored error (لَمْ يَعُدْ on وَعَدَ "promise", لَمْ يَدْرِ on
+دَرَّ, لَمْ يَكْتَفِ on كَتِف "shoulder"). No newly wrong identification was found. The
+strict mode gives the same picture. Scripts and the spec:
+`research/weak-verb-resolution-2026-12/`. Stored links are not rewritten by this change.
+
+Generator audit against CAMeL (`audit_generator.py`): for 257 of 275 weak verbs CAMeL
+has the same form of the same verb with the same vowels; the 18 others are stored-data
+problems (a wrong present, a phrase stored as a verb) or verbs CAMeL lacks.
+
 ### Citation forms: `lookup_lemma_citation()` (2026-07-15)
 `lookup_lemma_id(surface, lookup)` is the running-text API; after exact-surface
 resolution it delegates ordinary tokens to `lookup_lemma()`, whose

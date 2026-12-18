@@ -339,3 +339,30 @@ rewritten links.
 | Stale-link repair extended to verbs | Surface-keyed cache, noun-only spelling test, verdict key | Separate proposal (8) |
 | CAMeL check after release | It is most useful before a form is used | Step 2 |
 | "Improves from today's score" | One recovered case would pass | Gate table (7) |
+
+## 12. What was built, and where it departs from sections 5 to 7 (18 December 2026)
+
+The resolver step, the generator, the caller changes for Snap, pre-read, the Snap tap and
+story import, and the tests are on branch `sh/word-identification`. The measured result is
+in `research/experiment-log.md`, entry "2026-12-18 (2)"; the rules as built are in
+`docs/nlp-pipeline.md` § "Shortened forms of weak verbs". Departures from the design:
+
+- **Marks plus a particle select the verb.** Section 5.4 kept the earlier answer whenever
+  the marks did not contradict it. As built, when the marks speak for the shortened form,
+  a particle precedes, and the marks say nothing for the earlier answer, the verb is
+  chosen (لَا تنسَ, لَا تبكِ). The replay showed no wrong move from this rule.
+- **No tie without a particle when the earlier answer holds.** أَرْضَ agrees mark for mark
+  with "I am content", but outside لَمْ / لَا the holder of a spelling was right 2,366
+  times against 68, so no tie is opened there.
+- **Registered verbs come first on unvocalized text.** After لم, when the displaced answer
+  was not a verb and the vocabulary already registers a verb for the spelling, that verb
+  is the provisional answer and the shortened form the alternative (لم أجد).
+- **Guards added from the first replay**: plain-alif "I" only after لَمْ, attached pronouns
+  only with a particle and compatible marks, no reflexive object, the question particle
+  before a particle, two-letter forms only after لَمْ.
+- **Not built from section 5.5**: the textbook scan passing the surface's marks, and
+  Snap's page pre-match keyed on the preceding particle. Both are listed in `IDEAS.md`.
+- **Not run from section 6**: the comparison against registering the forms as ordinary
+  keys (policy 3), and samples of book pages and Snap photographs outside the stored
+  sentences and stories. The stored material was replayed in both modes.
+
