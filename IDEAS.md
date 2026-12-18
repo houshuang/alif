@@ -3539,3 +3539,13 @@ After importing ~100 textbook pages via OCR, 411 words entered the system with a
 - Frequent leeches that fail a second time: if more than half of the reintroduced frequent leeches are suspended again (readout in experiment log "2026-11-25 (6)"), more repetition is not the answer. Candidates: a card with two or three real book sentences for the word, an automatic contrast with its nearest look-alike through the confusion-pair lessons, and the gloss check above.
 - A per-entry "share of book tokens that are really this word" figure (`credit_per_entry.tsv`) could flag entries whose knowledge state rests on another word's tokens.
 
+## Grammar checks (2026-12-18)
+
+Built: `/api/grammar-checks` with 50 hand-written items (experiment log 2026-12-18). Open:
+- An app screen (under More, like Dialect Lines), and later a check shown after a sentence card that was marked understood, on that same sentence.
+- Items generated from the learner's own reviewed sentences: take a sentence marked understood, ask a model for three translations that each change one grammar point, check with a second judge.
+- More categories: noun or verb (the same letters read as either), definite/indefinite, idafa against adjective, feminine/masculine agreement, conditional sentences, relative clauses without a pronoun.
+- Harder items without the deciding context, where the answer depends on reading one vowel or on word order.
+- Whether a wrong answer should schedule anything: a drill for that ending, or more sentences with that form. Decide after the first readout.
+- Spoken version: the same items by ear in the Listen tab.
+

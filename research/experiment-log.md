@@ -118,6 +118,30 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-18: Grammar checks (four translations, one grammar point), scheduling-inert
+
+**Why.** The outside diagnostic of 18 December (`research/analysis-2026-12-18-diagnostic-prediction.md`)
+marked inflected forms of known verbs as unknown, and the learner reports grading a sentence
+card as understood when the core idea of each word was right, even with person, number, tense
+or who-did-what misjudged. Sentence review therefore holds no evidence about grammar reading.
+
+**Change.** New tables `grammar_check_items` and `grammar_check_answers`, service
+`grammar_checks.py`, API `/api/grammar-checks` (`next`, `answer`, `summary`, `page`) and
+`scripts/import_grammar_checks.py`. An item is one Arabic word or sentence with four English
+translations that differ in a grammar point; the text is shown without tashkeel unless a single
+mark is needed to decide it. First set: 50 hand-written items in five categories (number 10,
+comparative 8, person 11, role 10, tense 11), `research/grammar-checks-2026-12/items-v1.json`,
+checked against words with stability of 60 days or more. Tested through the backend's HTML page;
+no app screen yet.
+
+**No scheduling effect.** Nothing reads or writes lemmas, FSRS, acquisition, `review_log` or
+grammar-feature exposure. Decide whether answers should affect anything only after the error
+rate per category is known.
+
+**Readout.** After the 50 items have been answered once: first-answer accuracy per category
+(`/api/grammar-checks/summary`) and response time. A category under about 85% is a candidate
+for drills and for more items; a category at 100% needs harder items, not more of the same.
+
 ## 2026-12-06 (3): Easy Listening 6-word cap + 350 ms leading silence; Podcast resume memory & player controls
 
 **Why (learner session + telemetry, 245 Easy Listening reviews).**

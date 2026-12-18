@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grammar checks</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0f0f1a; color: #e8e8f0; font: 17px/1.45 -apple-system, system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 14px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .pill { border: 1px solid #2c2c48; background: #1a1a2e; color: #a9a9c4; border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  .pill[aria-pressed="true"] { background: #2a3f6b; border-color: #4a9eff; color: #fff; }
+  .pill b { font-weight: 600; margin-left: 6px; color: inherit; opacity: .75; }
+  .card { background: #1a1a2e; border: 1px solid #2c2c48; border-radius: 18px; padding: 26px 18px 18px; }
+  .arabic { direction: rtl; text-align: center; font: 34px/1.9 "Geeza Pro", "Noto Naskh Arabic", "Scheherazade New", serif; margin: 0 0 6px; }
+  .arabic.word { font-size: 46px; }
+  .vowelled { direction: rtl; text-align: center; font: 22px/1.9 "Geeza Pro", "Noto Naskh Arabic", serif; color: #9aa0c0; min-height: 42px; margin: 0 0 14px; }
+  .options { display: grid; gap: 10px; }
+  .opt { text-align: left; background: #232340; border: 1px solid #33335a; color: #e8e8f0; border-radius: 12px; padding: 14px 14px; font: inherit; cursor: pointer; min-height: 48px; }
+  .opt:disabled { cursor: default; opacity: .55; }
+  .opt.right { background: #1f5a3a; border-color: #2ecc71; opacity: 1; }
+  .opt.wrong { background: #5a2530; border-color: #e74c3c; opacity: 1; }
+  .note { direction: auto; margin: 14px 2px 0; color: #c9c9e0; min-height: 26px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+  .next { background: #4a9eff; color: #fff; border: 0; border-radius: 12px; padding: 12px 26px; font: inherit; font-weight: 600; cursor: pointer; }
+  .next[hidden] { display: none; }
+  .score { color: #8a8aa8; font-size: 14px; }
+  .toggle { color: #8a8aa8; font-size: 14px; display: flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Grammar checks</h1>
+  <div class="pills" id="pills"></div>
+  <div class="card" id="card" hidden>
+    <p class="arabic" id="arabic"></p>
+    <p class="vowelled" id="vowelled"></p>
+    <div class="options" id="options"></div>
+    <p class="note" id="note"></p>
+    <div class="bar">
+      <span class="score" id="score"></span>
+      <button class="next" id="next" hidden>Next</button>
+    </div>
+  </div>
+  <p class="score" id="empty" hidden>No items.</p>
+  <div class="bar"><label class="toggle"><input type="checkbox" id="tashkeel"> Tashkeel</label></div>
+</main>
+<script>
+const CATS = ["number", "comparative", "person", "role", "tense"];
+const LABELS = {number: "Singular / plural", comparative: "Comparative", person: "Person", role: "Subject / object", tense: "Tense"};
+const strip = s => s.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
+const $ = id => document.getElementById(id);
+let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [];
+
+async function loadSummary() {
+  const s = await (await fetch("summary")).json();
+  const pills = $("pills");
+  pills.innerHTML = "";
+  const add = (key, label, count) => {
+    const b = document.createElement("button");
+    b.className = "pill";
+    b.setAttribute("aria-pressed", String(category === key));
+    b.innerHTML = label + "<b>" + count + "</b>";
+    b.onclick = () => { category = key; queue = []; seen = []; loadSummary(); nextItem(); };
+    pills.appendChild(b);
+  };
+  const cats = s.categories;
+  const left = c => cats[c].items - cats[c].answered + cats[c].wrong_now;
+  add(null, "All", CATS.reduce((n, c) => n + left(c), 0));
+  CATS.forEach(c => add(c, LABELS[c], left(c)));
+}
+
+async function fill() {
+  const q = new URLSearchParams({limit: "10"});
+  if (category) q.set("category", category);
+  seen.forEach(id => q.append("exclude", id));
+  queue = (await (await fetch("next?" + q)).json()).items;
+}
+
+function render() {
+  const showMarks = $("tashkeel").checked;
+  const shown = showMarks ? current.arabic : (current.display || strip(current.arabic));
+  $("arabic").textContent = shown;
+  $("arabic").className = "arabic" + (current.kind === "word" ? " word" : "");
+}
+
+async function nextItem() {
+  if (!queue.length) await fill();
+  current = queue.shift();
+  $("card").hidden = !current;
+  $("empty").hidden = !!current;
+  if (!current) return;
+  seen.push(current.item_id);
+  order = current.options.map((_, i) => i).sort(() => Math.random() - 0.5);
+  render();
+  $("vowelled").textContent = "";
+  $("note").textContent = "";
+  $("next").hidden = true;
+  const box = $("options");
+  box.innerHTML = "";
+  order.forEach((optionIndex, position) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = current.options[optionIndex];
+    b.dataset.index = optionIndex;
+    b.onclick = () => choose(optionIndex);
+    box.appendChild(b);
+  });
+  shownAt = Date.now();
+}
+
+function choose(optionIndex) {
+  if (!$("next").hidden) return;
+  const ok = optionIndex === current.answer_index;
+  done += 1; right += ok ? 1 : 0;
+  document.querySelectorAll(".opt").forEach(b => {
+    b.disabled = true;
+    const i = Number(b.dataset.index);
+    if (i === current.answer_index) b.classList.add("right");
+    else if (i === optionIndex) b.classList.add("wrong");
+  });
+  $("vowelled").textContent = $("tashkeel").checked ? "" : current.arabic;
+  $("note").textContent = current.note || "";
+  $("score").textContent = right + " / " + done;
+  $("next").hidden = false;
+  $("next").focus();
+  fetch("answer", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      item_id: current.item_id,
+      chosen_index: optionIndex,
+      response_ms: Date.now() - shownAt,
+      tashkeel_shown: $("tashkeel").checked,
+      client_answer_id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(),
+    }),
+  }).then(loadSummary).catch(() => {});
+}
+
+$("next").onclick = nextItem;
+$("tashkeel").onchange = () => { if (current) render(); };
+document.addEventListener("keydown", e => {
+  if (!current) return;
+  if (e.key >= "1" && e.key <= "4" && $("next").hidden) choose(order[Number(e.key) - 1]);
+});
+loadSummary().then(nextItem);
+</script>
+</body>
+</html>
