@@ -129,6 +129,7 @@ def _resolve(lookup, surface, preceding=None):
         ("لَمْ", "تَبْكِ", BAKA),
         ("لَا", "تَنْسَهُ", NASIYA),
         ("لَا", "تنسَ", NASIYA),            # the particle and the ending together
+        ("لَا", "تبكِ", BAKA),              # ت + بِكَ "with you" is no reason to skip it
     ],
 )
 def test_shortened_form_resolves_to_its_verb(lookup, preceding, surface, expected):

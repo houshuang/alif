@@ -2448,8 +2448,12 @@ def _offer_short_verb_forms(
                     <= _ENCLITIC_FIRST_MARKS.get(enclitic[0], first & _VOWEL_MARKS)
                 ):
                     continue
-            # أَ / وَ / فَ before a particle is not a verb (أَمِنْ, فَعَنْ).
-            if context != _STRONG and _is_function_word(skeleton[start + 1:end]):
+            # The question particle أَ before a particle is not "I ..." (أَمِنْ).
+            if (
+                context != _STRONG
+                and skeleton[start] == "ا"
+                and _is_function_word(skeleton[start + 1:end])
+            ):
                 continue
             for lemma_id, reference, family, spelled in analyses_by_key.get(
                 skeleton[start:end], ()
