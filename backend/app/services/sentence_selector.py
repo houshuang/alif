@@ -63,7 +63,7 @@ from app.services.surface_form_experiment import (
 )
 from app.services.confusion_service import normalize_surface_form
 from app.services.form_recovery_service import (
-    form_family,
+    matches_episode_form,
     open_form_recovery_episodes,
 )
 from app.services.learning_policy import (
@@ -2299,8 +2299,6 @@ def build_session(
                 exact_surface_lemma_ids.add(effective_id)
 
             if effective_id and sent.source != "passage":
-                normalized_surface = normalize_surface_form(sw.surface_form)
-                candidate_family = None
                 for recovery_episode in form_recovery_episodes.get(effective_id, []):
                     trigger_sentence_ids = {
                         trigger.get("sentence_id")
@@ -2308,23 +2306,11 @@ def build_session(
                     }
                     if sent.id in trigger_sentence_ids:
                         continue
-                    exact_match = (
-                        normalized_surface
-                        == recovery_episode.get("normalized_surface")
+                    match = matches_episode_form(
+                        sw.surface_form, recovery_episode, lemma_map.get(effective_id)
                     )
-                    if not exact_match and recovery_episode.get("family_key"):
-                        if candidate_family is None:
-                            candidate_family = form_family(
-                                sw.surface_form,
-                                lemma_map.get(effective_id),
-                            )
-                        family_match = bool(
-                            candidate_family
-                            and candidate_family.get("family_key")
-                            == recovery_episode.get("family_key")
-                        )
-                    else:
-                        family_match = False
+                    exact_match = match == "exact"
+                    family_match = match == "family"
                     if exact_match or family_match:
                         existing = form_recovery_matches.get(effective_id)
                         # Prefer the exact surface over a family-only bridge.

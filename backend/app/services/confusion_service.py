@@ -869,6 +869,7 @@ def classify_surface_morphology(surface_bare: str, lemma: "Lemma | None") -> dic
     """
     if not lemma or not surface_bare:
         return None
+    hamza_surface = strip_diacritics(surface_bare)
     vocalized_participle_key = _vocalized_mu_participle_key(surface_bare)
     surface_bare = normalize_surface_form(surface_bare)
     lemma_bare = normalize_surface_form(
@@ -904,7 +905,14 @@ def classify_surface_morphology(surface_bare: str, lemma: "Lemma | None") -> dic
             if core.startswith(pro) and len(core) > len(pro) + 1:
                 core = core[len(pro):]
                 break
-        if core and core[0] in _PRESENT_PREFIXES and not lemma_bare.startswith(core[0]):
+        # Normalization turns the first-person prefix أ into ا, which also opens
+        # commands (اشرب), so read the hamza from the surface as written.
+        first_person = core.startswith("ا") and "أ" + core[1:] in hamza_surface
+        if (
+            core
+            and (core[0] in _PRESENT_PREFIXES or first_person)
+            and not lemma_bare.startswith(core[0])
+        ):
             return {"category": "verb_present", "form_key": None,
                     "explanation": f"present-tense form of {of_lemma}"}
         return {"category": "verb_other", "form_key": None,

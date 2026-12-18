@@ -1406,6 +1406,13 @@ distinct sentences resolve the episode; missing-tashkeel successes count only
 when the front again hid the stored marks. Undo removes trigger/outcome evidence
 and reopens a resolution when necessary.
 
+Since 2026-12-18 a clean exposure-only reading (strong, not-due collateral, no ReviewLog row)
+also counts as a success, and undo removes it by `client_review_id`. A success must show the
+same form (a leading و/ف is ignored) or the same stored form key; a family without a key, such
+as "some present tense", proves nothing. Forms underlined on printed pages open the same
+episodes through `scripts/log_page_findings.py`. `services/form_patterns.py` groups open forms
+by pattern for reports and page writing; it has no scheduling effect.
+
 Recovery remains workload-neutral. The selector may reserve at most one
 already-eligible ordinary sentence that covers normal due work and contains an
 open recovery exact surface (or, secondarily, its form family) as collateral.

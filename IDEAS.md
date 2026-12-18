@@ -3549,3 +3549,10 @@ Built: `/api/grammar-checks` with 50 hand-written items (experiment log 2026-12-
 - Whether a wrong answer should schedule anything: a drill for that ending, or more sentences with that form. Decide after the first readout.
 - Spoken version: the same items by ear in the Listen tab.
 
+
+## Form patterns (2026-12-18)
+
+- **Resolver misreads shortened weak verbs.** تنسَ → تنس "tennis" / ناس, تقلْ → قليل, أنمْ → نمّ, تخفْ → خفي, تعدْ → وعد, ترَ → تِرّ "plumb line", تبكِ → تاب. Stored sentences carry these links and new ones are likely rejected. Generate the jussive of hollow and defective verbs as forms of their lemma, preferred when the token follows لم/لا; then re-resolve the stored links.
+- **Open patterns steer generation.** After pages 6-10: pass open patterns (`form_patterns.py`) to sentence generation, including forms never shown, and close a pattern only on verbs it was not practised with.
+- **Snap's "unfamiliar form" should open a form episode too.** It opens a whole-word miss today, which another form of the word can close.
+- **فارس** (4144) is glossed "Farsi, horseman"; Persia (بلاد فارس) has no entry.

@@ -8,7 +8,7 @@ inside sentences that are already eligible for scheduled work.
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from app.services.confusion_service import (
@@ -19,7 +19,7 @@ from app.services.fsrs_service import parse_json_column
 from app.services.sentence_validator import strip_diacritics
 
 if TYPE_CHECKING:
-    from app.models import Lemma, ReviewLog, UserLemmaKnowledge
+    from app.models import Lemma, ReviewLog, UserLemmaKnowledge, WordReviewEvidence
 
 
 FORM_RECOVERY_KEY = "__form_recovery_v1"
@@ -68,17 +68,29 @@ def _episode_key(row: dict, family: dict | None) -> str:
     return f"{normalized}|{family_key}|{causes}"
 
 
+def matches_episode_form(surface: str, episode: dict, lemma: "Lemma | None") -> str | None:
+    """"exact", "family" or None: whether a surface shows the episode's form.
+
+    A leading و/ف does not change the form. A family without a form key
+    ("some present tense", "some inflection") is too broad to prove anything:
+    reading يشاهد says nothing about أشاهد.
+    """
+    normalized = normalize_surface_form(surface)
+    wanted = episode.get("normalized_surface") or ""
+    if normalized == wanted or any(
+        normalized == prefix + wanted or wanted == prefix + normalized for prefix in "وف"
+    ):
+        return "exact"
+    if not episode.get("form_key"):
+        return None
+    family = form_family(surface, lemma)
+    if family and family.get("family_key") == episode.get("family_key"):
+        return "family"
+    return None
+
+
 def _matches_episode(row: dict, episode: dict, lemma: "Lemma | None") -> bool:
-    normalized = normalize_surface_form(row["surface_form"])
-    if normalized == episode.get("normalized_surface"):
-        matches_form = True
-    else:
-        family = form_family(row["surface_form"], lemma)
-        matches_form = bool(
-            family
-            and family.get("family_key") == episode.get("family_key")
-        )
-    if not matches_form:
+    if matches_episode_form(row["surface_form"], episode, lemma) is None:
         return False
     if "missing_tashkeel" in set(episode.get("causes") or []):
         # A success only demonstrates recovery from missing marks when those
@@ -88,6 +100,115 @@ def _matches_episode(row: dict, episode: dict, lemma: "Lemma | None") -> bool:
             and not row["front_initial_tashkeel_visible"]
         )
     return True
+
+
+def _credit_success(
+    episode: dict,
+    row: dict,
+    lemma: "Lemma | None",
+    review_log_id: int | None,
+    client_review_id: str | None,
+    at: datetime,
+) -> bool:
+    """Add one green token to an open episode; close it at the required count."""
+    if row["rating"] != 3 or not _matches_episode(row, episode, lemma):
+        return False
+    successes = episode.setdefault("successes", [])
+    # Repeated occurrences inside one passage/sentence are one proof.
+    if any(success.get("sentence_id") == row["sentence_id"] for success in successes):
+        return False
+    successes.append({
+        "review_log_id": review_log_id,
+        "client_review_id": client_review_id,
+        "sentence_word_id": row["sentence_word_id"],
+        "sentence_id": row["sentence_id"],
+        "surface_form": row["surface_form"],
+        "at": at.isoformat(),
+    })
+    if len(successes) >= int(
+        episode.get("required_successes") or FORM_RECOVERY_REQUIRED_SUCCESSES
+    ):
+        episode["status"] = "resolved"
+        episode["resolved_at"] = at.isoformat()
+    return True
+
+
+def _save(knowledge: "UserLemmaKnowledge", stats: dict, state: dict, episodes: list[dict]) -> None:
+    state["episodes"] = episodes
+    stats[FORM_RECOVERY_KEY] = state
+    knowledge.variant_stats_json = stats
+
+
+def open_form_episode_from_reading(
+    knowledge: "UserLemmaKnowledge",
+    lemma: "Lemma",
+    *,
+    surface: str,
+    sentence_ar: str | None,
+    source: str,
+    now: datetime,
+) -> bool:
+    """Open an episode for a form missed in reading outside review (a paper page).
+
+    Like a protected review failure it leaves the word's schedule alone. Returns
+    False when the same form is already open.
+    """
+    stats, state, episodes = _state(knowledge)
+    family = form_family(surface, lemma)
+    key = _episode_key({"causes": ["unfamiliar_form"], "surface_form": surface}, family)
+    if any(e.get("episode_key") == key and e.get("status") == "open" for e in episodes):
+        return False
+    episodes.append({
+        "episode_key": key,
+        "status": "open",
+        "surface_form": surface,
+        "normalized_surface": normalize_surface_form(surface),
+        "family_key": family["family_key"] if family else None,
+        "category": family["category"] if family else None,
+        "form_key": family["form_key"] if family else None,
+        "causes": ["unfamiliar_form"],
+        "required_successes": FORM_RECOVERY_REQUIRED_SUCCESSES,
+        "triggers": [{"source": source, "sentence_ar": sentence_ar, "at": now.isoformat()}],
+        "successes": [],
+        "opened_at": now.isoformat(),
+        "last_trigger_at": now.isoformat(),
+    })
+    _save(knowledge, stats, state, episodes)
+    return True
+
+
+def recount_form_recovery(
+    knowledge: "UserLemmaKnowledge",
+    lemma: "Lemma | None",
+    evidence: list["WordReviewEvidence"],
+) -> int:
+    """Credit stored green tokens that live processing skipped. Idempotent."""
+    stats, state, episodes = _state(knowledge)
+    added = 0
+    for item in sorted(evidence, key=lambda e: (e.created_at, e.sentence_word_id)):
+        at = item.created_at
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=timezone.utc)
+        row = {
+            "rating": item.rating,
+            "surface_form": item.surface_form,
+            "sentence_id": item.sentence_id,
+            "sentence_word_id": item.sentence_word_id,
+            "front_initial_tashkeel_visible": item.front_initial_tashkeel_visible,
+        }
+        for episode in episodes:
+            if episode.get("status") != "open":
+                continue
+            if at <= datetime.fromisoformat(episode["opened_at"]):
+                continue
+            if any(t.get("client_review_id") == item.client_review_id for t in episode["triggers"]):
+                continue
+            added += _credit_success(
+                episode, row, lemma, item.review_log_id, item.client_review_id, at
+            )
+    if added:
+        _save(knowledge, stats, state, episodes)
+    return added
 
 
 def process_form_recovery_review(
@@ -100,13 +221,18 @@ def process_form_recovery_review(
     client_review_id: str | None,
     now: datetime,
 ) -> None:
-    """Open protected failures and credit later token-level green outcomes."""
-    if not rows or review_log is None:
+    """Open protected failures and credit later token-level green outcomes.
+
+    ``review_log`` is None for a clean reading of a strong, not-due word
+    (exposure only): it has no review row but still proves the form was read.
+    """
+    if not rows:
         return
+    review_log_id = review_log.id if review_log is not None else None
     stats, state, episodes = _state(knowledge)
     changed = False
 
-    if protected:
+    if protected and review_log_id is not None:
         for row in rows:
             if row["rating"] >= 3 or not set(row["causes"]) <= FORM_RECOVERY_CAUSES:
                 continue
@@ -120,7 +246,7 @@ def process_form_recovery_review(
                 None,
             )
             trigger = {
-                "review_log_id": review_log.id,
+                "review_log_id": review_log_id,
                 "client_review_id": client_review_id,
                 "sentence_word_id": row["sentence_word_id"],
                 "sentence_id": row["sentence_id"],
@@ -145,7 +271,7 @@ def process_form_recovery_review(
                 episodes.append(episode)
             if not any(
                 existing.get("sentence_word_id") == row["sentence_word_id"]
-                and existing.get("review_log_id") == review_log.id
+                and existing.get("review_log_id") == review_log_id
                 for existing in episode["triggers"]
             ):
                 episode["triggers"].append(trigger)
@@ -158,32 +284,12 @@ def process_form_recovery_review(
         trigger_review_ids = {
             item.get("review_log_id") for item in episode.get("triggers") or []
         }
-        if review_log.id in trigger_review_ids:
+        if review_log_id is not None and review_log_id in trigger_review_ids:
             continue
         for row in rows:
-            if row["rating"] != 3 or not _matches_episode(row, episode, lemma):
-                continue
-            sentence_id = row["sentence_id"]
-            successes = episode.setdefault("successes", [])
-            # Repeated occurrences inside one passage/sentence are one proof.
-            if any(success.get("sentence_id") == sentence_id for success in successes):
-                continue
-            successes.append({
-                "review_log_id": review_log.id,
-                "client_review_id": client_review_id,
-                "sentence_word_id": row["sentence_word_id"],
-                "sentence_id": sentence_id,
-                "surface_form": row["surface_form"],
-                "at": now.isoformat(),
-            })
-            changed = True
-            if len(successes) >= int(
-                episode.get("required_successes")
-                or FORM_RECOVERY_REQUIRED_SUCCESSES
-            ):
-                episode["status"] = "resolved"
-                episode["resolved_at"] = now.isoformat()
-            break
+            if _credit_success(episode, row, lemma, review_log_id, client_review_id, now):
+                changed = True
+                break
 
     if changed:
         state["episodes"] = episodes
@@ -194,9 +300,14 @@ def process_form_recovery_review(
 def undo_form_recovery_reviews(
     knowledge: "UserLemmaKnowledge",
     deleted_review_ids: set[int],
+    client_review_id: str | None = None,
 ) -> None:
-    """Remove trigger/outcome evidence written by an undone review."""
-    if not deleted_review_ids:
+    """Remove trigger/outcome evidence written by an undone review.
+
+    ``client_review_id`` finds successes from exposure-only readings, which have
+    no review row.
+    """
+    if not deleted_review_ids and not client_review_id:
         return
     stats, state, episodes = _state(knowledge)
     if FORM_RECOVERY_KEY not in stats:
@@ -211,6 +322,7 @@ def undo_form_recovery_reviews(
         successes = [
             item for item in episode.get("successes") or []
             if item.get("review_log_id") not in deleted_review_ids
+            and not (client_review_id and item.get("client_review_id") == client_review_id)
         ]
         if len(triggers) != len(episode.get("triggers") or []) or len(successes) != len(
             episode.get("successes") or []

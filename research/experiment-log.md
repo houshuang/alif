@@ -118,6 +118,41 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-18: Form recovery counts every correct reading; paper pages feed the same ledger
+
+**Why.** The learner asked whether Alif does enough with "unfamiliar form". Since late July
+80 tokens carry that mark; they opened 40 episodes, of which 7 closed and 33 were open. A
+correct reading of a strong, not-due word is exposure-only (`low_energy_maintenance_v1`) and
+has no ReviewLog row, and `process_form_recovery_review` returned early without one: 29
+correct readings of open forms were never credited (الأساتذة read five times, zero counted).
+On the same day three printed easy pages showed أشاهد, تنسَ and تعطيني unrecognised while
+their lemmas are firm; أشاهد and تنسَ had never appeared in a review.
+
+**Changes.** (1) Exposure-only readings credit open episodes; undo removes that credit by
+`client_review_id`. FSRS, counters and due dates are untouched. (2) A form family without a
+form key ("some present tense") no longer counts as the same form, in crediting and in
+selection; a leading و/ف still does. (3) أ- present forms are classified as present (the
+normalized prefix ا never matched). (4) `scripts/log_page_findings.py` opens episodes for
+forms underlined on paper, `lookup_misses.source = "page"`, never a whole-word miss.
+(5) `services/form_patterns.py` and `scripts/form_recovery_report.py` group open forms by
+pattern (reporting only) and recount the skipped readings (`--recount --apply`).
+
+**Found, not changed.** Weak verbs shortened after لم/لا recur among the marks (يصبِ, يحلْ,
+أرضَ, تعنِ, يأتِ) and in the diagnostic (لم ينم). The resolver also misreads them: تنسَ → تنس
+"tennis" or ناس, تقلْ → قليل, أنمْ → نمّ, تخفْ → خفي.
+
+**Recount, on a copy of production (18 December).** 31 readings credited; open episodes
+45 -> 30. Of those left, 5 are shortened weak verbs, all without one correct reading, and
+7 are plurals. The paper findings add أشاهد, تنسَ and تعطيني.
+
+**Next.** Pages 6-10 (`research/easy-pages-2-2026-12/`) repeat the shortened verbs and I/you
+present forms. If fewer of them are underlined by page 10, let sentence generation ask for
+open patterns, including forms never shown; fix the resolver cases first, or such sentences
+are rejected or credited to the wrong word. Compare closed episodes per month after the
+recount with the 7 closed from August to December.
+
+**Roll back.** Revert the commit; episodes closed by the recount stay closed.
+
 ## 2026-12-18 (2): A phrase follow-up answered once is no longer repeated from older queues
 
 **Found.** The learner saw the phrase card for حادث (#5018) four times in two days (17 Dec

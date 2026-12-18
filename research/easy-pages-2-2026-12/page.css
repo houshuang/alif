@@ -1,0 +1,11 @@
+@page { size: A4; margin: 16mm 20mm; }
+body { margin:0; background:#fff; color:#111; font-family:"Geeza Pro","Noto Naskh Arabic","Amiri",serif; }
+.page { box-sizing:border-box; height:258mm; padding-top:6mm; overflow:hidden; display:flex; flex-direction:column; break-inside:avoid; }
+.page + .page { break-before:page; }
+h1 { font-size:22pt; margin:0 0 5mm; text-align:center; }
+.text { flex:1; }
+.text p { font-size:18pt; line-height:2; margin:0 0 2.5mm; text-align:justify; }
+footer { direction:ltr; font:10pt system-ui,sans-serif; color:#444; border-top:1px solid #bbb; padding-top:2.5mm; }
+footer .row { display:flex; justify-content:space-between; }
+footer .marks { font-size:8.5pt; color:#666; margin-top:1mm; }
+.gloss { direction:ltr; text-align:center; font-size:11pt; color:#444; margin:-2mm 0 4mm; }
