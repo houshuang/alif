@@ -74,6 +74,10 @@ decision. Identity-QA parked rows remain excluded. New reading-relevant words ca
 receive an encountered staging row; reconciliation never changes existing memory
 fields. Audit transitions are stored as `activity_log.event_type=automatic_attention`.
 
+## Grammar checks (`grammar_check_items`, `grammar_check_answers`)
+
+`grammar_check_items`: one Arabic word or sentence with four translations that differ in a grammar point. `category` (number, comparative, person, role, tense), `kind` (word/sentence), `arabic_text` (vowelled, unique), `display_text` (what is shown when the bare text alone does not decide the answer), `options_json`, `answer_index`, `note` (shown after the answer), `words_json` (token check from the import), `batch`, `retired_at`. `grammar_check_answers`: `item_id`, `chosen_index`, `is_correct`, `tashkeel_shown`, `response_ms`, `client_answer_id` (unique, makes a resend harmless). No foreign key to lemmas; nothing here feeds scheduling.
+
 ## Listening Ladder (`listening_items`, `listening_reviews`, `listening_state`)
 
 `listening_items`: sentences written for the ladder from well-known words: `arabic_text` (unique), `english_text`, `words_json` (`[{surface, lemma_id, lemma_bare, status: firm|function|name}]`), `features_json` (static difficulty features, `feature_version`), `batch`, `times_heard`, `last_heard_at`, `retired_at`. `listening_reviews`: one row per card: `item_id`, `client_review_id` (unique), `outcome` (ear / ear_checked / partial / text / none), `score`, `rate`, `replays`, `missed_lemma_ids_json`, `theta_before`/`theta_after`, `difficulty`, `predicted_p`, full `features_json` at review time, `response_ms`, `odd_sound` (learner flagged the pronunciation), `odd_sound_check_json` (verdict from `scripts/check_odd_sounds.py`). `listening_state`: one row (id 1) with the learner's level `theta` and review count. None of these link to FSRS, ULK or acquisition.

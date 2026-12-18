@@ -188,6 +188,15 @@ Returns `recorded` or `duplicate`; invalid identities and conflicting event IDs
 return 422. Writes experiment evidence only, without vocabulary/review credit.
 Content is bundled; see `parallel-reading.md`.
 
+## Grammar checks
+
+Scheduling-inert grammar practice (`app/routers/grammar_checks.py`, `app/services/grammar_checks.py`).
+
+- `GET /api/grammar-checks/next?limit=10&category=number|comparative|person|role|tense&exclude=<id>…` returns `{items}`; each item `{item_id, category, kind: word|sentence, arabic (vowelled), display (shown text when set; otherwise strip the marks), options[4], answer_index, note}`. Never-answered items come first, then items last answered wrong, then the longest unseen; categories alternate.
+- `POST /api/grammar-checks/answer` `{item_id, chosen_index, response_ms?, tashkeel_shown?, client_answer_id?}` returns `{is_correct, answer_index, duplicate}` and logs a `grammar_check` interaction. Writes `grammar_check_answers` only.
+- `GET /api/grammar-checks/summary` returns per category `{items, answered, first_correct, wrong_now}`.
+- `GET /api/grammar-checks/page` serves the test page (`app/routers/grammar_checks_page.html`); it calls the three endpoints with relative URLs.
+
 ## Listening Ladder
 
 Scheduling-inert listening practice (`app/routers/listening_ladder.py`, `app/services/listening_ladder.py`).

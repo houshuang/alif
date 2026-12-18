@@ -1,0 +1,69 @@
+import pytest
+
+from app.models import GrammarCheckAnswer, GrammarCheckItem, ReviewLog, UserLemmaKnowledge
+from app.services import grammar_checks as checks
+
+
+def _raw(key, category, arabic, **kw):
+    return {"key": key, "category": category, "arabic": arabic,
+            "options": ["right", "wrong a", "wrong b", "wrong c"], "note": "n", **kw}
+
+
+def _seed(db):
+    checks.import_items(db, [
+        _raw("n1", "number", "أ"), _raw("n2", "number", "ب"),
+        _raw("p1", "person", "ج"), _raw("t1", "tense", "د", kind="word", display="دَ"),
+    ], batch="test")
+    return {i.arabic_text: i.id for i in db.query(GrammarCheckItem)}
+
+
+def test_import_rejects_duplicate_options_and_unknown_category(db_session):
+    with pytest.raises(ValueError):
+        checks.import_items(db_session, [{**_raw("x", "number", "أ"), "options": ["a", "A", "b", "c"]}])
+    with pytest.raises(ValueError):
+        checks.import_items(db_session, [_raw("x", "mood", "أ")])
+
+
+def test_reimport_updates_instead_of_duplicating(db_session):
+    _seed(db_session)
+    out = checks.import_items(db_session, [{**_raw("n1", "number", "أ"), "note": "changed"}])
+    assert out == {"created": 0, "updated": 1}
+    assert db_session.query(GrammarCheckItem).filter_by(arabic_text="أ").one().note == "changed"
+
+
+def test_selection_alternates_categories_and_puts_wrong_before_right(db_session):
+    ids = _seed(db_session)
+    first = [i["item_id"] for i in checks.select_items(db_session, limit=3)]
+    assert {ids["أ"], ids["ج"], ids["د"]} == set(first)   # one per category before a second "number"
+
+    checks.record_answer(db_session, ids["أ"], 0)   # right
+    checks.record_answer(db_session, ids["ج"], 2)   # wrong
+    order = [i["item_id"] for i in checks.select_items(db_session, limit=4)]
+    assert order.index(ids["ب"]) < order.index(ids["ج"]) < order.index(ids["أ"])
+    assert [i["item_id"] for i in checks.select_items(db_session, category="person")] == [ids["ج"]]
+    assert ids["ب"] not in [i["item_id"] for i in checks.select_items(db_session, exclude={ids["ب"]})]
+
+
+def test_answer_is_recorded_once_and_leaves_scheduling_alone(client, db_session):
+    ids = _seed(db_session)
+    body = {"item_id": ids["أ"], "chosen_index": 1, "response_ms": 900, "client_answer_id": "a-1"}
+    first = client.post("/api/grammar-checks/answer", json=body).json()
+    again = client.post("/api/grammar-checks/answer", json=body).json()
+    assert first == {"is_correct": False, "answer_index": 0, "duplicate": False}
+    assert again["duplicate"] is True
+    assert db_session.query(GrammarCheckAnswer).count() == 1
+    assert db_session.query(ReviewLog).count() == 0
+    assert db_session.query(UserLemmaKnowledge).count() == 0
+
+    summary = client.get("/api/grammar-checks/summary").json()
+    assert summary["categories"]["number"] == {"items": 2, "answered": 1, "first_correct": 0, "wrong_now": 1}
+    assert client.post("/api/grammar-checks/answer", json={"item_id": 9999, "chosen_index": 0}).status_code == 404
+
+
+def test_next_and_page_endpoints(client, db_session):
+    _seed(db_session)
+    items = client.get("/api/grammar-checks/next?limit=2").json()["items"]
+    assert len(items) == 2 and len(items[0]["options"]) == 4
+    assert client.get("/api/grammar-checks/next?category=mood").status_code == 422
+    page = client.get("/api/grammar-checks/page")
+    assert page.status_code == 200 and "Grammar checks" in page.text

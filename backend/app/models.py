@@ -953,3 +953,40 @@ class ConfusionAttempt(Base):
     # up the words: it neither resets nor advances the pair.
     misread = Column(Boolean, nullable=False, default=False, server_default="0")
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class GrammarCheckItem(Base):
+    """One Arabic word or sentence with four translations that differ in a grammar point.
+
+    Its own table: answers are evidence about a grammar category, never about a lemma.
+    The lane does not touch lemmas, FSRS or acquisition (see `grammar_checks.py`).
+    `arabic_text` is fully vowelled; `display_text`, when set, is what the learner sees
+    (bare text plus only the mark that decides the answer); otherwise the marks are stripped.
+    """
+    __tablename__ = "grammar_check_items"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    category = Column(String(30), nullable=False, index=True)
+    kind = Column(String(10), nullable=False, default="sentence", server_default="sentence")
+    arabic_text = Column(Text, nullable=False, unique=True)
+    display_text = Column(Text, nullable=True)
+    options_json = Column(JSON, nullable=False)
+    answer_index = Column(Integer, nullable=False)
+    note = Column(Text, nullable=True)
+    words_json = Column(JSON, nullable=True)
+    batch = Column(String(40), nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    retired_at = Column(DateTime, nullable=True)
+
+
+class GrammarCheckAnswer(Base):
+    __tablename__ = "grammar_check_answers"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    item_id = Column(Integer, ForeignKey("grammar_check_items.id"), nullable=False, index=True)
+    client_answer_id = Column(String(64), nullable=True, unique=True)
+    answered_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    chosen_index = Column(Integer, nullable=False)
+    is_correct = Column(Boolean, nullable=False)
+    tashkeel_shown = Column(Boolean, nullable=False, default=False, server_default="0")
+    response_ms = Column(Integer, nullable=True)
