@@ -2659,7 +2659,7 @@ def lookup_lemma(
         out_via_clitic,
         out_provenance,
         strict_fallback=strict_fallback,
-        tanwin_alif=tanwin_alif and strict_fallback,
+        tanwin_alif=tanwin_alif and (strict_fallback or accusative_alif_first()),
         letters=letters,
     )
     result = _offer_short_verb_forms(
@@ -2729,7 +2729,24 @@ def _lookup_lemma_layers(
         letters,
     )
     if exact_match is not None:
-        return exact_match
+        clitic_reading = (
+            _clitic_reading_the_marks_prefer(
+                exact_match, bare_norm, lemma_lookup, original_bare or bare_norm,
+                letters,
+            )
+            if contradicted_exact_yields()
+            else None
+        )
+        if clitic_reading is None:
+            return exact_match
+        lemma_id, clitic_provenance = clitic_reading
+        out_alternatives.append(exact_match)
+        if out_via_clitic is not None:
+            out_via_clitic.append(True)
+        if out_provenance is not None:
+            out_provenance.__dict__.update(clitic_provenance.__dict__)
+            out_provenance.decided_by = "vocalization"
+        return lemma_id
 
     word = original_bare or bare_norm
 
@@ -2793,6 +2810,77 @@ def _lookup_lemma_layers(
         return camel_id
 
     return None
+
+
+def contradicted_exact_yields() -> bool:
+    """Let a whole-word match that the token's marks contradict give way to a
+    clitic reading they agree with (وَفِي is وَ + فِي, not وَفِيّ "loyal"). Off
+    unless ``ALIF_CONTRADICTED_EXACT_YIELDS=1``."""
+    return os.environ.get("ALIF_CONTRADICTED_EXACT_YIELDS", "0") == "1"
+
+
+def _clitic_reading_the_marks_prefer(
+    exact_match: int,
+    bare_norm: str,
+    lemma_lookup: dict[str, int],
+    word: str,
+    letters: Letters,
+) -> tuple[int, LemmaMatchProvenance] | None:
+    """A clitic reading of a token whose whole-word match its marks rule out.
+
+    Only when the marks contradict every stored spelling of the whole-word
+    match and positively fit the clitic stem's lemma; with no marks, or marks
+    that fit both, the whole-word match stands.
+    """
+    if not any(marks for _, marks in letters):
+        return None
+    if _vocalization_verdict(letters, exact_match, lemma_lookup) is not False:
+        return None
+    provenance = LemmaMatchProvenance()
+    lemma_id = _lookup_clitic_layer(
+        bare_norm, lemma_lookup, word, [], None, provenance, letters
+    )
+    if lemma_id is None or lemma_id == exact_match or provenance.homograph_tie:
+        return None
+    bare = (getattr(lemma_lookup, "lemma_bares", None) or {}).get(lemma_id)
+    located = _locate_stem(letters, bare) if bare else None
+    if not located:
+        return None
+    if _vocalization_verdict(
+        letters[located[0]:located[1]], lemma_id, lemma_lookup
+    ) is not True:
+        return None
+    # A particle that ends in sukun keeps it: فَقَدَ "he lost" is not
+    # فَ + قَدْ. (دُونَ after بِ does take a case ending.)
+    if _is_function_word(bare):
+        written = letters[located[1] - 1][1] & _VOWEL_MARKS
+        for kind, spelling in (
+            getattr(lemma_lookup, "lemma_vocalized", None) or {}
+        ).get(lemma_id, ()):
+            reference = _reference_letters(spelling)
+            if kind != "lemma" or not reference:
+                continue
+            stored = reference[-1][1] & _VOWEL_MARKS
+            if written and stored == {"\u0652"} and written != stored:
+                return None
+    # What follows the stem must be able to be a pronoun: يَدْهَنُ is not
+    # يَد + هُنَّ, أَمْنًا is not أَمْ + نَا.
+    suffix = letters[located[1]:]
+    if suffix:
+        if any(marks & _TANWIN_MARKS for _, marks in suffix):
+            return None
+        first_letter, first_marks = suffix[0]
+        second = suffix[1][0] if len(suffix) > 1 else ""
+        if first_letter == "ك" and second:
+            allowed = frozenset("\u064f")  # كُمْ / كُمَا / كُنَّ
+        elif first_letter == "ه" and second == "ا":
+            allowed = frozenset("\u064e")  # هَا
+        else:
+            allowed = _ENCLITIC_FIRST_MARKS.get(first_letter)
+        vowels = first_marks & _VOWEL_MARKS
+        if _SHADDA in first_marks or (vowels and allowed is not None and not vowels <= allowed):
+            return None
+    return lemma_id, provenance
 
 
 def _lookup_clitic_layer(
@@ -3087,6 +3175,13 @@ def _camel_headword_match(word: str, lemma_lookup: dict[str, int]) -> int | None
 _TANWIN_ALIF_END = re.compile("(?:\u064b\u0627|\u0627\u064b)$")
 
 
+def accusative_alif_first() -> bool:
+    """Resolve an accusative-alif surface (كِتَابًا) without its alif first in
+    the default mode too, as the strict mode does. Off unless
+    ``ALIF_ACCUSATIVE_ALIF_FIRST=1``."""
+    return os.environ.get("ALIF_ACCUSATIVE_ALIF_FIRST", "0") == "1"
+
+
 def has_tanwin_alif(surface_form: str) -> bool:
     """True when the surface ends in the accusative alif (ـًا / ـاً)."""
     cleaned = strip_punctuation(strip_tatweel(surface_form or ""))
@@ -3141,7 +3236,8 @@ def lookup_lemma_id(
         original_bare=bare_clean,
         out_provenance=out_provenance,
         strict_fallback=strict_fallback,
-        tanwin_alif=strict_fallback and has_tanwin_alif(surface_form),
+        tanwin_alif=(strict_fallback or accusative_alif_first())
+        and has_tanwin_alif(surface_form),
         surface_form=surface_form,
         preceding=preceding,
     )

@@ -835,3 +835,43 @@ class TestPrepositionPronounOverride:
             [_lemma(1767, "ثَلاثُونَ", "ثلاثون"), _lemma(1574, "ثَلَاث", "ثلاث", pos="adj")]
         )
         assert lookup_lemma_id("ثَلَاثِينَ", lookup) == 1767
+
+
+class TestMeasuredSwitches:
+    """Two rules measured on 2026-12-18 and off unless their switch is set."""
+
+    @staticmethod
+    def _lemma(lemma_id, ar, bare, pos="noun", forms=None):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(lemma_id=lemma_id, lemma_ar=ar, lemma_ar_bare=bare, pos=pos,
+                               forms_json=forms)
+
+    def _resolve(self, lemmas, surface, monkeypatch):
+        from app.services import sentence_validator as sv
+
+        monkeypatch.setattr(sv, "_camel_disambiguate", lambda *a, **k: None)
+        lookup = sv.build_lemma_lookup(lemmas)
+        return sv.lookup_lemma_id(surface, lookup, sv.LemmaMatchProvenance())
+
+    def test_accusative_alif_comes_off_before_a_clitic_parse(self, monkeypatch):
+        lemmas = [self._lemma(1, "لَبَن", "لبن"),
+                  self._lemma(2, "لُبّ", "لب")]
+        monkeypatch.delenv("ALIF_ACCUSATIVE_ALIF_FIRST", raising=False)
+        assert self._resolve(lemmas, "لَبَنًا", monkeypatch) == 2   # لُبّ + نَا
+        monkeypatch.setenv("ALIF_ACCUSATIVE_ALIF_FIRST", "1")
+        assert self._resolve(lemmas, "لَبَنًا", monkeypatch) == 1
+
+    def test_whole_word_match_the_marks_contradict_yields_to_a_clitic_reading(self, monkeypatch):
+        lemmas = [self._lemma(1, "بَعِيد", "بعيد", "adj"),
+                  self._lemma(2, "عِيد", "عيد"),
+                  self._lemma(3, "يَد", "يد"),
+                  self._lemma(4, "دَهَنَ", "دهن", "verb", {"present": "يَدْهُنُ"})]
+        monkeypatch.delenv("ALIF_CONTRADICTED_EXACT_YIELDS", raising=False)
+        assert self._resolve(lemmas, "بِعِيدِ", monkeypatch) == 1
+        monkeypatch.setenv("ALIF_CONTRADICTED_EXACT_YIELDS", "1")
+        assert self._resolve(lemmas, "بِعِيدِ", monkeypatch) == 2   # بِ + عِيد
+        # Without marks, and where what follows the stem cannot be a pronoun,
+        # the whole-word match stands.
+        assert self._resolve(lemmas, "بعيد", monkeypatch) == 1
+        assert self._resolve(lemmas, "يَدْهَنُ", monkeypatch) == 4

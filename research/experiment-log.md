@@ -118,6 +118,21 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-18 (4): Two resolver rules measured and built behind switches that are off
+
+No live change. `research/analysis-2026-12-18-resolver-patterns.md` has the tables.
+
+- `ALIF_ACCUSATIVE_ALIF_FIRST=1`: in the default mode an accusative-alif word (كِتَابًا)
+  resolves without its alif before the clitic parse, as the strict mode does. Snapshot
+  replay: 423 of 256,141 verified sentence words move onto their stored link, 79 away (about
+  half to plural rows such as أَيّام, the rest stored errors; 3 newly wrong).
+- `ALIF_CONTRADICTED_EXACT_YIELDS=1`: a whole-word match the marks contradict gives way to a
+  clitic parse the marks fit (فَأَخَذَ is not فَخِذ "thigh"). Replay: 194 onto the stored link,
+  21 away, all but one of them stored errors. The suite passes with it on.
+
+Not reached by either: وَفِي as وَفِيّ (92 verified words), عَمِّي, جَدَّتِي, ابْنِي; these need one
+step that scores every reading of a token by its marks.
+
 ## 2026-12-18 (3): Shortened-verb follow-ups: stored links, hamza-final verbs, callers, form repairs
 
 Follows "2026-12-18 (2)", deployed the same day (PR #425; live check: `/api/discover/lookup`
