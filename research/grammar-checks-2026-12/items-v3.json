@@ -1,0 +1,575 @@
+{
+ "batch": "drill-2026-12-18",
+ "items": [
+  {
+   "key": "n18",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "رَأَيْتُ رَجُلًا فِي الشَّارِعِ.",
+   "options": [
+    "I saw a man in the street.",
+    "I saw men in the street.",
+    "I saw two men in the street.",
+    "I saw the man in the street."
+   ],
+   "note": "رجلا = رجل + ـًا: one man, as the thing seen.\nThe plural has an alif inside the word as well: رجالا.\nـًا is only the ending of an indefinite object; it says nothing about number.",
+   "contrasts": [
+    null,
+    "رَأَيْتُ رِجَالًا فِي الشَّارِعِ.",
+    "رَأَيْتُ رَجُلَيْنِ فِي الشَّارِعِ.",
+    "رَأَيْتُ الرَّجُلَ فِي الشَّارِعِ."
+   ]
+  },
+  {
+   "key": "n19",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "قَرَأْتُ كُتُبًا فِي الصَّيْفِ.",
+   "options": [
+    "I read books in the summer.",
+    "I read a book in the summer.",
+    "I read two books in the summer.",
+    "I read the book in the summer."
+   ],
+   "note": "كتبا = كتب + ـًا: books. كتب is the plural of كتاب.\nOne book keeps the alif inside: كتابا.\nHere the singular is the longer word, the opposite of رجل and رجال.",
+   "contrasts": [
+    null,
+    "قَرَأْتُ كِتَابًا فِي الصَّيْفِ.",
+    "قَرَأْتُ كِتَابَيْنِ فِي الصَّيْفِ.",
+    "قَرَأْتُ الْكِتَابَ فِي الصَّيْفِ."
+   ]
+  },
+  {
+   "key": "n20",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "قَرَأْتُ كِتَابًا فِي الصَّيْفِ.",
+   "options": [
+    "I read a book in the summer.",
+    "I read books in the summer.",
+    "I read two books in the summer.",
+    "I read my book in the summer."
+   ],
+   "note": "كتابا = كتاب + ـًا: one book.\nBooks: كتبا, without the alif inside.\nTwo books: كتابين.",
+   "contrasts": [
+    null,
+    "قَرَأْتُ كُتُبًا فِي الصَّيْفِ.",
+    "قَرَأْتُ كِتَابَيْنِ فِي الصَّيْفِ.",
+    "قَرَأْتُ كِتَابِي فِي الصَّيْفِ."
+   ]
+  },
+  {
+   "key": "n21",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "رَأَيْنَا بَيْتًا قَدِيمًا فِي الْمَدِينَةِ.",
+   "options": [
+    "We saw an old house in the city.",
+    "We saw old houses in the city.",
+    "We saw two old houses in the city.",
+    "We saw the old house in the city."
+   ],
+   "note": "بيتا = بيت + ـًا: one house. Houses: بيوتا, with و inside.\nThe adjective is a second sign: قديما goes with one house, قديمة with a plural of things.",
+   "contrasts": [
+    null,
+    "رَأَيْنَا بُيُوتًا قَدِيمَةً فِي الْمَدِينَةِ.",
+    "رَأَيْنَا بَيْتَيْنِ قَدِيمَيْنِ فِي الْمَدِينَةِ.",
+    "رَأَيْنَا الْبَيْتَ الْقَدِيمَ فِي الْمَدِينَةِ."
+   ]
+  },
+  {
+   "key": "n22",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "سَأَلْتُ أَوْلَادًا عَنِ الطَّرِيقِ.",
+   "options": [
+    "I asked some boys about the way.",
+    "I asked a boy about the way.",
+    "I asked two boys about the way.",
+    "I asked the boys about the way."
+   ],
+   "note": "أولادا = أولاد + ـًا: boys. أولاد is the plural of ولد (أ in front, ا inside).\nOne boy: ولدا.\nNo ال, so not the boys.",
+   "contrasts": [
+    null,
+    "سَأَلْتُ وَلَدًا عَنِ الطَّرِيقِ.",
+    "سَأَلْتُ وَلَدَيْنِ عَنِ الطَّرِيقِ.",
+    "سَأَلْتُ الْأَوْلَادَ عَنِ الطَّرِيقِ."
+   ]
+  },
+  {
+   "key": "n23",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "سَأَلْتُ وَلَدًا عَنِ الطَّرِيقِ.",
+   "options": [
+    "I asked a boy about the way.",
+    "I asked some boys about the way.",
+    "I asked two boys about the way.",
+    "I asked my boy about the way."
+   ],
+   "note": "ولدا = ولد + ـًا: one boy.\nBoys: أولادا.",
+   "contrasts": [
+    null,
+    "سَأَلْتُ أَوْلَادًا عَنِ الطَّرِيقِ.",
+    "سَأَلْتُ وَلَدَيْنِ عَنِ الطَّرِيقِ.",
+    "سَأَلْتُ وَلَدِي عَنِ الطَّرِيقِ."
+   ]
+  },
+  {
+   "key": "n24",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "زُرْنَا مُدُنًا كَبِيرَةً.",
+   "options": [
+    "We visited big cities.",
+    "We visited a big city.",
+    "We visited two big cities.",
+    "We visited the big cities."
+   ],
+   "note": "مدنا = مدن + ـًا: cities. مدن is the plural of مدينة.\nOne city ends in ة and takes no alif: مدينة.\nكبيرة fits both one city and a plural of things, so only the noun decides.",
+   "contrasts": [
+    null,
+    "زُرْنَا مَدِينَةً كَبِيرَةً.",
+    "زُرْنَا مَدِينَتَيْنِ كَبِيرَتَيْنِ.",
+    "زُرْنَا الْمُدُنَ الْكَبِيرَةَ."
+   ]
+  },
+  {
+   "key": "n25",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "سَكَنُوا هُنَا أَيَّامًا.",
+   "options": [
+    "They lived here for some days.",
+    "They lived here for a day.",
+    "They lived here for two days.",
+    "He lived here for some days."
+   ],
+   "note": "أياما = أيام + ـًا: days. أيام is the plural of يوم.\nOne day: يوما.\nسكنوا: ـوا = they.",
+   "contrasts": [
+    null,
+    "سَكَنُوا هُنَا يَوْمًا.",
+    "سَكَنُوا هُنَا يَوْمَيْنِ.",
+    "سَكَنَ هُنَا أَيَّامًا."
+   ]
+  },
+  {
+   "key": "n26",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "أَعْطَانِي كُتُبًا.",
+   "options": [
+    "He gave me books.",
+    "He gave me a book.",
+    "He gave me two books.",
+    "I gave him books."
+   ],
+   "note": "أعطاني = أعطى (he gave) + ـني (me).\nكتبا = books. One book: كتابا.\nI gave: أعطيت, with ـت.",
+   "contrasts": [
+    null,
+    "أَعْطَانِي كِتَابًا.",
+    "أَعْطَانِي كِتَابَيْنِ.",
+    "أَعْطَيْتُهُ كُتُبًا."
+   ]
+  },
+  {
+   "key": "n27",
+   "category": "number",
+   "kind": "sentence",
+   "arabic": "سَمِعْنَا رِجَالًا فِي الشَّارِعِ.",
+   "options": [
+    "We heard men in the street.",
+    "We heard a man in the street.",
+    "We heard two men in the street.",
+    "We heard the men in the street."
+   ],
+   "note": "رجالا = رجال + ـًا: men. Two alifs: one inside the plural, one for the ending.\nOne man has only the ending: رجلا.",
+   "contrasts": [
+    null,
+    "سَمِعْنَا رَجُلًا فِي الشَّارِعِ.",
+    "سَمِعْنَا رَجُلَيْنِ فِي الشَّارِعِ.",
+    "سَمِعْنَا الرِّجَالَ فِي الشَّارِعِ."
+   ]
+  },
+  {
+   "key": "n28",
+   "category": "number",
+   "kind": "word",
+   "arabic": "بُيُوتًا",
+   "options": [
+    "houses",
+    "a house",
+    "two houses",
+    "his house"
+   ],
+   "note": "بيوتا = بيوت + ـًا. بيوت is the plural of بيت.\nOne house: بيتا.",
+   "contrasts": [
+    null,
+    "بَيْتًا",
+    "بَيْتَيْنِ",
+    "بَيْتَهُ"
+   ]
+  },
+  {
+   "key": "n29",
+   "category": "number",
+   "kind": "word",
+   "arabic": "وَلَدًا",
+   "options": [
+    "a boy",
+    "boys",
+    "two boys",
+    "my boy"
+   ],
+   "note": "ولدا = ولد + ـًا: one boy.\nBoys: أولادا.",
+   "contrasts": [
+    null,
+    "أَوْلَادًا",
+    "وَلَدَيْنِ",
+    "وَلَدِي"
+   ]
+  },
+  {
+   "key": "r21",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "زَارَنَا الْمُدِيرُ أَمْسِ.",
+   "options": [
+    "The director visited us yesterday.",
+    "We visited the director yesterday.",
+    "The director visited me yesterday.",
+    "The director visited them yesterday."
+   ],
+   "note": "زارنا = زار (he visited) + ـنا (us).\nThe full form زار is the he-form, so ـنا cannot be the doer; المدير after it is.\nWe visited drops the alif: زرنا.",
+   "contrasts": [
+    null,
+    "زُرْنَا الْمُدِيرَ أَمْسِ.",
+    "زَارَنِي الْمُدِيرُ أَمْسِ.",
+    "زَارَهُمُ الْمُدِيرُ أَمْسِ."
+   ]
+  },
+  {
+   "key": "r22",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "زُرْنَا الْمُدِيرَ أَمْسِ.",
+   "options": [
+    "We visited the director yesterday.",
+    "The director visited us yesterday.",
+    "I visited the director yesterday.",
+    "They visited the director yesterday."
+   ],
+   "note": "زرنا = زر + ـنا (we): the short stem زر is used with the endings ـت, ـنا, ـتم.\nHe visited us keeps the alif: زارنا.",
+   "contrasts": [
+    null,
+    "زَارَنَا الْمُدِيرُ أَمْسِ.",
+    "زُرْتُ الْمُدِيرَ أَمْسِ.",
+    "زَارُوا الْمُدِيرَ أَمْسِ."
+   ]
+  },
+  {
+   "key": "r23",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "سَأَلَنِي الْمُعَلِّمُ عَنْ أَخِي.",
+   "options": [
+    "The teacher asked me about my brother.",
+    "I asked the teacher about my brother.",
+    "The teacher asked him about my brother.",
+    "The teacher asked us about my brother."
+   ],
+   "note": "سألني = سأل (he asked) + ـني (me).\nـني is only ever me, the one asked. المعلم is the one asking.\nI asked: سألت.",
+   "contrasts": [
+    null,
+    "سَأَلْتُ الْمُعَلِّمَ عَنْ أَخِي.",
+    "سَأَلَهُ الْمُعَلِّمُ عَنْ أَخِي.",
+    "سَأَلَنَا الْمُعَلِّمُ عَنْ أَخِي."
+   ]
+  },
+  {
+   "key": "r24",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "سَأَلَهَا أَبُوهَا عَنِ الدَّرْسِ.",
+   "options": [
+    "Her father asked her about the lesson.",
+    "She asked her father about the lesson.",
+    "Her father asked him about the lesson.",
+    "Her father asked them about the lesson."
+   ],
+   "note": "سألها = سأل (he asked) + ـها (her).\nأبوها with و is the doer form of her father. As the one asked it is أباها.\nShe asked: سألت.",
+   "contrasts": [
+    null,
+    "سَأَلَتْ أَبَاهَا عَنِ الدَّرْسِ.",
+    "سَأَلَهُ أَبُوهَا عَنِ الدَّرْسِ.",
+    "سَأَلَهُمْ أَبُوهَا عَنِ الدَّرْسِ."
+   ]
+  },
+  {
+   "key": "r25",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "سَأَلَتْ أَبَاهَا عَنِ الدَّرْسِ.",
+   "options": [
+    "She asked her father about the lesson.",
+    "Her father asked her about the lesson.",
+    "She asked their father about the lesson.",
+    "Her father asked them about the lesson."
+   ],
+   "note": "سألت = she asked; no pronoun is attached to the verb.\nأباها with ا is the form of her father as the one asked. As the doer it is أبوها.",
+   "contrasts": [
+    null,
+    "سَأَلَهَا أَبُوهَا عَنِ الدَّرْسِ.",
+    "سَأَلَتْ أَبَاهُمْ عَنِ الدَّرْسِ.",
+    "سَأَلَهُمْ أَبُوهَا عَنِ الدَّرْسِ."
+   ]
+  },
+  {
+   "key": "r26",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "يُحِبُّهُ أَوْلَادُهُ.",
+   "options": [
+    "His children love him.",
+    "He loves his children.",
+    "Her children love her.",
+    "He loves his child."
+   ],
+   "note": "يحبه = يحب (loves) + ـه (him).\nThe verb already has its object, so أولاده after it is the doer.\nA verb before its doer stays singular: يحب, not يحبون.",
+   "contrasts": [
+    null,
+    "يُحِبُّ أَوْلَادَهُ.",
+    "يُحِبُّهَا أَوْلَادُهَا.",
+    "يُحِبُّ وَلَدَهُ."
+   ]
+  },
+  {
+   "key": "r27",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "يُحِبُّ أَوْلَادَهُ.",
+   "options": [
+    "He loves his children.",
+    "His children love him.",
+    "They love their children.",
+    "He loves his child."
+   ],
+   "note": "يحب = he loves, with no pronoun attached.\nSo أولاده is what he loves.\nWith ـه on the verb it turns round: يحبه أولاده.",
+   "contrasts": [
+    null,
+    "يُحِبُّهُ أَوْلَادُهُ.",
+    "يُحِبُّونَ أَوْلَادَهُمْ.",
+    "يُحِبُّ وَلَدَهُ."
+   ]
+  },
+  {
+   "key": "r28",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "سَاعَدَتْنَا أُمُّنَا.",
+   "options": [
+    "Our mother helped us.",
+    "We helped our mother.",
+    "My mother helped me.",
+    "Our mother helped them."
+   ],
+   "note": "ساعدتنا = ساعدت (she helped) + ـنا (us).\nـت before ـنا shows that she is the doer, so ـنا is us.\nWe helped: ساعدنا.",
+   "contrasts": [
+    null,
+    "سَاعَدْنَا أُمَّنَا.",
+    "سَاعَدَتْنِي أُمِّي.",
+    "سَاعَدَتْهُمْ أُمُّنَا."
+   ]
+  },
+  {
+   "key": "r29",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "سَاعَدْنَا أُمَّنَا.",
+   "options": [
+    "We helped our mother.",
+    "Our mother helped us.",
+    "I helped our mother.",
+    "We helped my mother."
+   ],
+   "note": "ساعدنا = we helped: ـنا directly on the verb.\nIf the mother were the doer the verb would take ـت first: ساعدتنا.",
+   "contrasts": [
+    null,
+    "سَاعَدَتْنَا أُمُّنَا.",
+    "سَاعَدْتُ أُمَّنَا.",
+    "سَاعَدْنَا أُمِّي."
+   ]
+  },
+  {
+   "key": "r30",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "رَأَتْهُ الْبِنْتُ فِي السُّوقِ.",
+   "options": [
+    "The girl saw him in the market.",
+    "He saw the girl in the market.",
+    "The girl saw me in the market.",
+    "I saw him in the market."
+   ],
+   "note": "رأته = رأت (she saw) + ـه (him).\nI saw him has ي: رأيته.",
+   "contrasts": [
+    null,
+    "رَأَى الْبِنْتَ فِي السُّوقِ.",
+    "رَأَتْنِي الْبِنْتُ فِي السُّوقِ.",
+    "رَأَيْتُهُ فِي السُّوقِ."
+   ]
+  },
+  {
+   "key": "r31",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "رَآهَا فِي السُّوقِ.",
+   "options": [
+    "He saw her in the market.",
+    "She saw him in the market.",
+    "He saw us in the market.",
+    "I saw her in the market."
+   ],
+   "note": "رآها = رآ (he saw; رأى before a pronoun) + ـها (her).\nرآ is always he saw. Whatever is attached is the one seen.",
+   "contrasts": [
+    null,
+    "رَأَتْهُ فِي السُّوقِ.",
+    "رَآنَا فِي السُّوقِ.",
+    "رَأَيْتُهَا فِي السُّوقِ."
+   ]
+  },
+  {
+   "key": "r32",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "رَأَيْتُهُمْ فِي الْمَدْرَسَةِ.",
+   "options": [
+    "I saw them at school.",
+    "They saw me at school.",
+    "He saw them at school.",
+    "I saw him at school."
+   ],
+   "note": "رأيتهم = رأيت (I saw) + ـهم (them).\nThe doer's ending comes first, then the one it is done to.",
+   "contrasts": [
+    null,
+    "رَأَوْنِي فِي الْمَدْرَسَةِ.",
+    "رَآهُمْ فِي الْمَدْرَسَةِ.",
+    "رَأَيْتُهُ فِي الْمَدْرَسَةِ."
+   ]
+  },
+  {
+   "key": "r33",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "رَأَوْنِي فِي الْمَدْرَسَةِ.",
+   "options": [
+    "They saw me at school.",
+    "I saw them at school.",
+    "He saw me at school.",
+    "They saw us at school."
+   ],
+   "note": "رأوني = رأو (they saw; رأوا loses its alif before a pronoun) + ـني (me).",
+   "contrasts": [
+    null,
+    "رَأَيْتُهُمْ فِي الْمَدْرَسَةِ.",
+    "رَآنِي فِي الْمَدْرَسَةِ.",
+    "رَأَوْنَا فِي الْمَدْرَسَةِ."
+   ]
+  },
+  {
+   "key": "r34",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "تَرَكْنَاهُمْ فِي الْبَيْتِ.",
+   "options": [
+    "We left them at home.",
+    "They left us at home.",
+    "He left them at home.",
+    "We left him at home."
+   ],
+   "note": "تركناهم = ترك + ـنا (we) + ـهم (them).\nTwo endings: the first is the doer, the second the one it is done to.",
+   "contrasts": [
+    null,
+    "تَرَكُونَا فِي الْبَيْتِ.",
+    "تَرَكَهُمْ فِي الْبَيْتِ.",
+    "تَرَكْنَاهُ فِي الْبَيْتِ."
+   ]
+  },
+  {
+   "key": "r36",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "الرَّجُلُ الَّذِي سَأَلَنِي عَنِ الطَّرِيقِ",
+   "options": [
+    "the man who asked me about the way",
+    "the man I asked about the way",
+    "the man who asked him about the way",
+    "the man who asked us about the way"
+   ],
+   "note": "سألني = سأل (he asked) + ـني (me). He is the man.\nThe man I asked needs ـت for I and ـه pointing back: سألته.",
+   "contrasts": [
+    null,
+    "الرَّجُلُ الَّذِي سَأَلْتُهُ عَنِ الطَّرِيقِ",
+    "الرَّجُلُ الَّذِي سَأَلَهُ عَنِ الطَّرِيقِ",
+    "الرَّجُلُ الَّذِي سَأَلَنَا عَنِ الطَّرِيقِ"
+   ]
+  },
+  {
+   "key": "r37",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "الرَّجُلُ الَّذِي سَأَلْتُهُ عَنِ الطَّرِيقِ",
+   "options": [
+    "the man I asked about the way",
+    "the man who asked me about the way",
+    "the man who asked him about the way",
+    "the men I asked about the way"
+   ],
+   "note": "سألته = سألت (I asked) + ـه (him, pointing back to the man).\nـت makes someone else the doer, so the man is the one asked.\nWho asked him has no ـت: سأله.",
+   "contrasts": [
+    null,
+    "الرَّجُلُ الَّذِي سَأَلَنِي عَنِ الطَّرِيقِ",
+    "الرَّجُلُ الَّذِي سَأَلَهُ عَنِ الطَّرِيقِ",
+    "الرِّجَالُ الَّذِينَ سَأَلْتُهُمْ عَنِ الطَّرِيقِ"
+   ]
+  },
+  {
+   "key": "r38",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "الْأَوْلَادُ الَّذِينَ رَأَوْنَا فِي الشَّارِعِ",
+   "options": [
+    "the boys who saw us in the street",
+    "the boys we saw in the street",
+    "the boy who saw us in the street",
+    "the boys who saw me in the street"
+   ],
+   "note": "رأونا = رأو (they saw) + ـنا (us).\nThe boys we saw: رأيناهم = رأينا (we saw) + ـهم.",
+   "contrasts": [
+    null,
+    "الْأَوْلَادُ الَّذِينَ رَأَيْنَاهُمْ فِي الشَّارِعِ",
+    "الْوَلَدُ الَّذِي رَآنَا فِي الشَّارِعِ",
+    "الْأَوْلَادُ الَّذِينَ رَأَوْنِي فِي الشَّارِعِ"
+   ]
+  },
+  {
+   "key": "r42",
+   "category": "role",
+   "kind": "sentence",
+   "arabic": "يَسْأَلُنِي ابْنِي عَنْ كُلِّ شَيْءٍ.",
+   "options": [
+    "My son asks me about everything.",
+    "I ask my son about everything.",
+    "My son asks him about everything.",
+    "My son asks us about everything."
+   ],
+   "note": "يسألني = يسأل (he asks) + ـني (me).\nيـ at the front is he; I ask starts with أ: أسأل.",
+   "contrasts": [
+    null,
+    "أَسْأَلُ ابْنِي عَنْ كُلِّ شَيْءٍ.",
+    "يَسْأَلُهُ ابْنِي عَنْ كُلِّ شَيْءٍ.",
+    "يَسْأَلُنَا ابْنِي عَنْ كُلِّ شَيْءٍ."
+   ]
+  }
+ ]
+}

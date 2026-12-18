@@ -62,6 +62,9 @@ def validate_item(raw: dict) -> list[str]:
         problems.append(f"needs {OPTION_COUNT} options")
     if len({o.strip().lower() for o in options}) != len(options):
         problems.append("two options are the same")
+    contrasts = raw.get("contrasts")
+    if contrasts is not None and (len(contrasts) != OPTION_COUNT or contrasts[0] is not None):
+        problems.append(f"contrasts needs {OPTION_COUNT} entries, the first null")
     return problems
 
 
@@ -85,6 +88,7 @@ def import_items(db: Session, items: list[dict], batch: str | None = None) -> di
         row.options_json = list(raw["options"])
         row.answer_index = 0
         row.note = raw.get("note")
+        row.contrasts_json = raw.get("contrasts")
         row.words_json = raw.get("words")
         row.batch = batch
     db.commit()
@@ -108,6 +112,7 @@ def item_payload(item: GrammarCheckItem) -> dict:
         "options": item.options_json,
         "answer_index": item.answer_index,
         "note": item.note,
+        "contrasts": item.contrasts_json,
     }
 
 
