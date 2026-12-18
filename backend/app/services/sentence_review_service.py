@@ -1188,6 +1188,10 @@ def undo_sentence_review(
         )
         .all()
     )
+    evidence_lemma_ids = {
+        lemma_id for (lemma_id,) in db.query(WordReviewEvidence.canonical_lemma_id)
+        .filter(WordReviewEvidence.client_review_id == client_review_id)
+    }
     evidence_removed = (
         db.query(WordReviewEvidence)
         .filter(WordReviewEvidence.client_review_id == client_review_id)
@@ -1233,6 +1237,13 @@ def undo_sentence_review(
             )
 
         db.delete(log)
+
+    # Exposure-only readings leave no review row but may have credited a form.
+    if evidence_lemma_ids:
+        for ulk in db.query(UserLemmaKnowledge).filter(
+            UserLemmaKnowledge.lemma_id.in_(evidence_lemma_ids)
+        ):
+            undo_form_recovery_reviews(ulk, set(), client_review_id)
 
     # Delete the sentence-level review log
     for sent_log in sent_logs:

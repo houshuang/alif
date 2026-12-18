@@ -1,0 +1,83 @@
+{
+ "note": "Timed paper readings of the easy pages, with what was underlined. Times of day are approximate. Marks: see backend/scripts/log_page_findings.py.",
+ "readings": [
+  {
+   "page": "ibn-battuta",
+   "read_at": "2026-12-18T11:00:00+01:00",
+   "words": 186,
+   "first": "4:15",
+   "reread": null,
+   "findings": [
+    {
+     "mark": "F",
+     "surface": "أُشَاهِدْ",
+     "lemma_id": 399,
+     "lemma_ar": "شَاهَدَ",
+     "sentence": "وَأَنَا لَمْ أُشَاهِدْ مِنْهُ إِلَّا الْقَلِيلَ.",
+     "learner": "did not recognise it"
+    },
+    {
+     "mark": "M",
+     "surface": "إِلَّا الْقَلِيلَ",
+     "sentence": "وَأَنَا لَمْ أُشَاهِدْ مِنْهُ إِلَّا الْقَلِيلَ.",
+     "learner": "underlined, not commented on"
+    },
+    {
+     "mark": "W",
+     "surface": "فَارِسَ",
+     "lemma_id": null,
+     "sentence": "ثُمَّ سَافَرَ إِلَى الْعِرَاقِ وَبِلَادِ فَارِسَ",
+     "learner": "did not know Persia; lemma 4144 فارس is the horseman"
+    }
+   ]
+  },
+  {
+   "page": "norway-winter",
+   "read_at": "2026-12-18T11:10:00+01:00",
+   "words": 142,
+   "first": "3:53",
+   "reread": "3:14",
+   "findings": [
+    {
+     "mark": "F",
+     "surface": "تَنْسَ",
+     "lemma_id": 3711,
+     "lemma_ar": "نَسِيَ",
+     "sentence": "وَلَا تَنْسَ: إِذَا جِئْتَ فَلَنْ تَرْجِعَ إِلَى بَلَدِكَ كَمَا كُنْتَ.",
+     "learner": "did not recognise it"
+    }
+   ]
+  },
+  {
+   "page": "grandmother",
+   "read_at": "2026-12-18T11:20:00+01:00",
+   "words": 157,
+   "first": "4:27",
+   "reread": "3:27",
+   "findings": [
+    {
+     "mark": "S",
+     "surface": "تِينٍ",
+     "lemma_id": 1391,
+     "lemma_ar": "تِينَةٌ",
+     "sentence": "وَفِي حَدِيقَتِهِ شَجَرَةُ تِينٍ كَبِيرَةٌ.",
+     "learner": "remembered it later on"
+    },
+    {
+     "mark": "F",
+     "surface": "تُعْطِينِي",
+     "lemma_id": 406,
+     "lemma_ar": "أَعْطَى",
+     "sentence": "كَانَتْ تُعْطِينِي رَغِيفًا سَاخِنًا مَعَ الْعَسَلِ",
+     "learner": "underlined, not commented on; أعطيك also unknown in the diagnostic the same day"
+    },
+    {
+     "mark": "M",
+     "surface": "وَفَهِمْتُ قَبْلَ أَنْ أَقْرَأَهَا",
+     "sentence": "وَصَلَتْنِي رِسَالَةٌ قَصِيرَةٌ مِنْ أُمِّي، وَفَهِمْتُ قَبْلَ أَنْ أَقْرَأَهَا.",
+     "learner": "implied meaning; looked for something more explicit"
+    }
+   ]
+  }
+ ]
+}
