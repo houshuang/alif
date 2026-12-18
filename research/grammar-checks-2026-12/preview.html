@@ -118,6 +118,7 @@ window.fetch = async (url, init) => {
 const CATS = ["number", "comparative", "person", "role", "tense"];
 const LABELS = {number: "Singular / plural", comparative: "Comparative", person: "Person", role: "Subject / object", tense: "Tense"};
 const strip = s => s.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
+const RIGHT_FLASH_MS = 350;
 const $ = id => document.getElementById(id);
 /** English text with Arabic words in it: each Arabic word is isolated so the line keeps its order. */
 function mixed(el, text) {
@@ -131,7 +132,7 @@ function mixed(el, text) {
     el.append(span);
   });
 }
-let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [], lastAnswer = null, guides = {}, guided = new Set(), inGuide = false;
+let category = null, queue = [], current = null, order = [], shownAt = 0, right = 0, done = 0, seen = [], prev = null, locked = false, moveOn = 0, guides = {}, guided = new Set(), inGuide = false;
 
 async function loadSummary() {
   const s = await (await fetch("summary")).json();
@@ -187,7 +188,8 @@ function showItem() {
   const guide = $("guide");
   guide.hidden = !inGuide;
   ["arabic", "vowelled", "options", "note"].forEach(id => { $(id).hidden = inGuide; });
-  $("undo").hidden = true;
+  $("undo").hidden = !prev;
+  locked = false;
   if (inGuide) {
     guide.innerHTML = "";
     const h = document.createElement("h2");
@@ -229,8 +231,10 @@ function advance() {
   if (inGuide) { inGuide = false; showItem(); } else nextItem();
 }
 
+/** A right answer moves on by itself; a wrong one stays up until Enter. Undo covers slips. */
 function choose(optionIndex) {
-  if (inGuide || !$("next").hidden) return;
+  if (inGuide || locked) return;
+  locked = true;
   const ok = optionIndex === current.answer_index;
   done += 1; right += ok ? 1 : 0;
   document.querySelectorAll(".opt").forEach(b => {
@@ -239,13 +243,9 @@ function choose(optionIndex) {
     if (i === current.answer_index) b.classList.add("right");
     else if (i === optionIndex) b.classList.add("wrong");
   });
-  $("vowelled").textContent = $("tashkeel").checked ? "" : current.arabic;
-  mixed($("note"), current.note || "");
   $("score").textContent = right + " / " + done;
-  $("next").hidden = false;
+  prev = {item: current, order, ok, id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()};
   $("undo").hidden = false;
-  $("next").focus();
-  lastAnswer = {id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(), ok};
   fetch("answer", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -254,20 +254,37 @@ function choose(optionIndex) {
       chosen_index: optionIndex,
       response_ms: Date.now() - shownAt,
       tashkeel_shown: $("tashkeel").checked,
-      client_answer_id: lastAnswer.id,
+      client_answer_id: prev.id,
     }),
   }).then(loadSummary).catch(() => {});
+  if (ok) {
+    moveOn = setTimeout(nextItem, RIGHT_FLASH_MS);
+    return;
+  }
+  $("vowelled").textContent = $("tashkeel").checked ? "" : current.arabic;
+  mixed($("note"), current.note || "");
+  $("next").hidden = false;
+  $("next").focus();
 }
 
+/** Back to the question just answered, with its answer removed, wherever the page is now. */
 function undo() {
-  if ($("undo").hidden || !lastAnswer) return;
-  done -= 1; right -= lastAnswer.ok ? 1 : 0;
+  if (!prev) return;
+  clearTimeout(moveOn);
+  if (current && current !== prev.item) {
+    queue.unshift(current);
+    seen = seen.filter(id => id !== current.item_id);
+    if (current.category !== prev.item.category) guided.delete(current.category);
+  }
+  done -= 1; right -= prev.ok ? 1 : 0;
   $("score").textContent = right + " / " + done;
   fetch("answer/undo", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({client_answer_id: lastAnswer.id}),
+    body: JSON.stringify({client_answer_id: prev.id}),
   }).then(loadSummary).catch(() => {});
+  current = prev.item; order = prev.order; prev = null; inGuide = false;
+  $("card").hidden = false; $("empty").hidden = true;
   showItem();
 }
 
@@ -292,11 +309,11 @@ $("next").onclick = advance;
 $("tashkeel").onchange = () => { if (current) render(); };
 document.addEventListener("keydown", e => {
   if (!current || e.metaKey || e.ctrlKey || e.altKey) return;
-  const answered = !$("next").hidden;
-  if (e.key >= "1" && e.key <= "4" && !answered) choose(order[Number(e.key) - 1]);
-  else if (answered && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) { e.preventDefault(); advance(); }
-  else if (answered && !inGuide && (e.key === "z" || e.key === "Z")) undo();
-  else if (e.key === "t" || e.key === "T") { $("tashkeel").checked = !$("tashkeel").checked; render(); }
+  const waiting = !$("next").hidden;
+  if (e.key >= "1" && e.key <= "4") choose(order[Number(e.key) - 1]);
+  else if (waiting && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) { e.preventDefault(); advance(); }
+  else if (e.key === "z" || e.key === "Z" || e.key === "Backspace") undo();
+  else if (e.key === "t" || e.key === "T") { $("tashkeel").checked = !$("tashkeel").checked; if (!inGuide) render(); }
 });
 loadSummary().then(nextItem);
 </script>
