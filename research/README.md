@@ -302,6 +302,7 @@ Published benchmarks are inflated by data leakage (34.6% of a standard test set 
 - `listening-phonology-2026-12/` — reference page with audio: how Arabic words join when spoken (waṣl, helping vowels, sun letters, pausal forms, endings to predict); live at https://arabic-sound-joins.pages.dev
 - `grammar-checks-2026-12/README.md` — grammar checks: one Arabic word or sentence, four translations, one grammar point; the first 50 items, how they were checked, how to add more.
 - `easy-pages-2-2026-12/` — easy pages 6-10 for timed paper reading, built around shortened weak verbs and I/you present forms (`build.py` renders `index.html` and `plain.html`); readings and underlined words are in `easy-pages-2026-12/readings.json`.
+- `weak-verb-resolution-2026-12/measure.py` — how the resolver and stored links treat weak verbs shortened after لم / لا (read-only, run on the server); brief in `handoffs/SESSION-HANDOFF-20261218-1230-word-identification-quality.md`.
 - `listening-ladder-2026-12/readout-2026-12-05.md` — first-day Easy Listening readout (60 reviews): fast level rise, misses are conjugated verbs of well-known words.
 - `listening-ladder-2026-12/voice-text/README.md` — what the Edge voice actually says vs the text (blind gemini-4-neon check), the respelling rules in `arabic_voice.py`, harness to re-measure.
 - `listening-ladder-2026-12/README.md` — Easy Listening design: own firm-word sentences, difficulty features and logit model, Elo-style level targeting 80% understood by ear, outcomes and readouts.

@@ -145,6 +145,11 @@ pattern (reporting only) and recount the skipped readings (`--recount --apply`).
 45 -> 30. Of those left, 5 are shortened weak verbs, all without one correct reading, and
 7 are plurals. The paper findings add أشاهد, تنسَ and تعطيني.
 
+**Deployed 18 December, recount applied** with the same result; 33 open with the paper
+findings. Measured afterwards: the resolver alone gets 11 of 28 shortened weak verbs right, but 27
+of 28 stored links in active sentences are right, because the mapping check repairs them
+(`research/weak-verb-resolution-2026-12/measure.py`).
+
 **Next.** Pages 6-10 (`research/easy-pages-2-2026-12/`) repeat the shortened verbs and I/you
 present forms. If fewer of them are underlined by page 10, let sentence generation ask for
 open patterns, including forms never shown; fix the resolver cases first, or such sentences
