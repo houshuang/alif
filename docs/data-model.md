@@ -76,7 +76,7 @@ fields. Audit transitions are stored as `activity_log.event_type=automatic_atten
 
 ## Grammar checks (`grammar_check_items`, `grammar_check_answers`)
 
-`grammar_check_items`: one Arabic word or sentence with four translations that differ in a grammar point. `category` (number, comparative, person, role, tense), `kind` (word/sentence), `arabic_text` (vowelled, unique), `display_text` (what is shown when the bare text alone does not decide the answer), `options_json`, `answer_index`, `note` (shown after the answer), `words_json` (token check from the import), `batch`, `retired_at`. `grammar_check_answers`: `item_id`, `chosen_index`, `is_correct`, `tashkeel_shown`, `response_ms`, `client_answer_id` (unique, makes a resend harmless). No foreign key to lemmas; nothing here feeds scheduling.
+`grammar_check_items`: one Arabic word or sentence with four translations that differ in a grammar point. `category` (number, comparative, person, role, tense), `kind` (word/sentence), `arabic_text` (vowelled, unique), `display_text` (what is shown when the bare text alone does not decide the answer), `options_json`, `answer_index`, `note` (shown after a wrong answer; lines separated by a newline), `contrasts_json` (per option, the Arabic that would say it; null for the answer), `words_json` (token check from the import), `batch`, `retired_at`. `grammar_check_answers`: `item_id`, `chosen_index`, `is_correct`, `tashkeel_shown`, `response_ms`, `client_answer_id` (unique, makes a resend harmless). No foreign key to lemmas; nothing here feeds scheduling.
 
 ## Listening Ladder (`listening_items`, `listening_reviews`, `listening_state`)
 
