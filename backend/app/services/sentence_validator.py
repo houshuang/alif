@@ -2491,7 +2491,21 @@ def _offer_short_verb_forms(
                     offered[lemma_id] = strength
                 if by_marks:
                     by_marks_only.add(lemma_id)
-    if not offered or result in offered:
+    if not offered:
+        return result
+    if result in offered:
+        # CAMeL guessed the same verb: with strong evidence for its
+        # shortened form the match is no longer a guess (لَمْ يَجِئْ).
+        if (
+            layer == MATCH_LAYER_CAMEL
+            and offered[result] == _STRONG
+            and out_provenance is not None
+        ):
+            out_provenance.layer = MATCH_LAYER_SHORT_VERB
+            out_provenance.key_source = MATCH_LAYER_SHORT_VERB
+            out_provenance.decided_by = (
+                "preceding" if context == _STRONG else "vocalization"
+            )
         return result
     pos_of = getattr(lemma_lookup, "lemma_pos", None) or {}
 

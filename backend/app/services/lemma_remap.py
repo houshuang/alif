@@ -24,6 +24,13 @@ are applied compare-and-set; a story word takes the new lemma's gloss; a
 sentence whose only token of its target moved follows it; reviewable sentences
 that changed are re-verified. Review history is not rewritten.
 
+A second kind of move covers the shortened forms of weak verbs (لَمْ يَعُدْ stored
+on وَعَدَ "promise", لَمْ يَكْتَفِ on كَتِف "shoulder"): a token after لَمْ / لَا that
+the resolver's shortened-verb step selects outright, with no tie, on a gated
+canonical verb. Its verdict is keyed on the particle together with the surface,
+so a verdict for لَمْ يَعُدْ never applies to يَعُدُّ elsewhere, and it goes
+through the same judge.
+
 Runs as Step 0c of the material cron (scripts/update_material.py) and by hand
 with scripts/remap_stale_links.py.
 """
@@ -159,10 +166,11 @@ class Move:
     stored_lemma_id: int  # as stored (may be a variant)
     old: int  # canonical
     new: int
+    particle: str = ""  # the preceding لَمْ / لَا a shortened-verb move rests on
 
     @property
     def key(self) -> tuple[int, int, str]:
-        return (self.old, self.new, surface_key(self.surface))
+        return (self.old, self.new, surface_key(self.particle + self.surface))
 
 
 def _tables():
@@ -180,9 +188,11 @@ def find_moves(db) -> tuple[list[Move], dict]:
     from app.models import Lemma
     from app.services.canonical_resolution import resolve_canonical_via_map
     from app.services.sentence_validator import (
+        MATCH_LAYER_SHORT_VERB,
         LemmaMatchProvenance,
         build_comprehensive_lemma_lookup,
         lookup_lemma_id,
+        preceding_if_evidence,
     )
 
     lemmas = {lem.lemma_id: lem for lem in db.query(Lemma).all()}
@@ -206,17 +216,50 @@ def find_moves(db) -> tuple[list[Move], dict]:
             cache[surface] = found
         return cache[surface]
 
+    verbs = {lid for lid, lem in lemmas.items()
+             if lem.gates_completed_at is not None and lem.canonical_lemma_id is None
+             and (lem.pos or "") == "verb"}
+    short_cache: dict[tuple[str, str], int | None] = {}
+
+    def resolve_short(surface: str, particle: str) -> int | None:
+        """The verb the shortened-verb step selects outright after ``particle``."""
+        key = (particle, surface)
+        if key not in short_cache:
+            provenance = LemmaMatchProvenance()
+            found = lookup_lemma_id(surface, lookup, provenance, strict_fallback=True,
+                                    preceding=particle)
+            if provenance.layer != MATCH_LAYER_SHORT_VERB or provenance.homograph_tie:
+                found = None
+            if found is not None:
+                found = resolve_canonical_via_map(found, parents)
+            short_cache[key] = found if found in verbs else None
+        return short_cache[key]
+
     moves: list[Move] = []
     for name, model, owner_col in _tables():
+        clause_col = model.sentence_index if name == "story_words" else owner_col
         rows = (
-            db.query(model.id, owner_col, model.surface_form, model.lemma_id)
-            .filter(model.lemma_id.isnot(None))
+            db.query(model.id, owner_col, model.surface_form, model.lemma_id, clause_col)
+            .order_by(owner_col, model.position)
             .yield_per(5000)
         )
-        for row_id, owner_id, surface, stored in rows:
-            if not surface:
+        previous: tuple[int, int, str] | None = None
+        for row_id, owner_id, surface, stored, clause in rows:
+            before = (previous[2] if previous is not None
+                      and previous[:2] == (owner_id, clause) else None)
+            previous = (owner_id, clause, surface or "")
+            if not surface or stored is None:
                 continue
             text = fold_quranic(surface) if name == "quranic_verse_words" else surface
+            particle = preceding_if_evidence(
+                fold_quranic(before) if before and name == "quranic_verse_words" else before)
+            if particle:
+                verb = resolve_short(text, particle)
+                old = resolve_canonical_via_map(stored, parents)
+                if verb is not None and verb != old:
+                    moves.append(Move(name, row_id, owner_id, surface, stored, old, verb,
+                                      particle=particle))
+                    continue
             target = resolve(text)
             if target is None:
                 continue

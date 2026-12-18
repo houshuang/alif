@@ -65,6 +65,9 @@ def _split(text: str) -> Letters:
     return [(letter, frozenset(marks)) for letter, marks in letters]
 
 
+_HAMZA_SEAT = {KASRA: "ئ", FATHA: "أ", DAMMA: "ؤ"}
+
+
 def _join(letters: Letters) -> str:
     out = []
     for letter, marks in letters:
@@ -149,10 +152,11 @@ def short_verb_forms(
     if SHADDA in last_marks:
         # حَاجَّ / يُحَاجُّ: the ا is the pattern's, the verb is doubled.
         return ShortVerbResult(skipped="last letter is doubled")
-    if last_letter in _HAMZAS:
-        # يَجِيءُ → يَجِئْ: the hamza takes a new seat. Not built yet.
-        return ShortVerbResult(skipped="ends in hamza")
     vowel = _HOMORGANIC[letters[-2][0]]
+    if last_letter in _HAMZAS:
+        # يَجِيءُ → يَجِئْ, يَشَاءُ → يَشَأْ, يَسُوءُ → يَسُؤْ: with the long vowel
+        # gone the hamza sits on the seat of the short vowel before it.
+        last_letter = _HAMZA_SEAT[vowel]
     stem = letters[1:-2]
     if not stem:
         return ShortVerbResult()

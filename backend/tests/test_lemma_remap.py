@@ -179,3 +179,25 @@ def test_a_resolved_repair_moves_rows_the_resolver_no_longer_proposes(db_session
     assert stats["repaired_rows"] == 1
     db_session.expire_all()
     assert db_session.get(SentenceWord, sw.id).lemma_id == own.lemma_id
+
+
+def test_shortened_verb_after_a_particle_is_proposed_with_its_own_verdict_key(db_session):
+    promise = _lemma(db_session, "وَعَدَ", "وعد", "to promise", "verb", {"present": "يَعِدُ"})
+    back = _lemma(db_session, "عَادَ", "عاد", "to return", "verb", {"present": "يَعُودُ"})
+    s = Sentence(arabic_text="لَمْ يَعُدْ إِلَى الْبَيْتِ", english_translation="He did not return home")
+    db_session.add(s)
+    db_session.flush()
+    particle = SentenceWord(sentence_id=s.id, position=1, surface_form="لَمْ", lemma_id=None)
+    verb = SentenceWord(sentence_id=s.id, position=2, surface_form="يَعُدْ", lemma_id=promise.lemma_id)
+    # The same surface with no particle before it gives no such move.
+    other = Sentence(arabic_text="يَعُدْ", english_translation="")
+    db_session.add_all([particle, verb, other])
+    db_session.flush()
+    alone = SentenceWord(sentence_id=other.id, position=1, surface_form="يَعُدْ", lemma_id=promise.lemma_id)
+    db_session.add(alone)
+    db_session.commit()
+
+    moves, _ = lemma_remap.find_moves(db_session)
+    assert [(m.row_id, m.new, m.particle) for m in moves if m.particle] == [
+        (verb.id, back.lemma_id, "لَمْ")]
+    assert moves[0].key == (promise.lemma_id, back.lemma_id, "لَمْيَعُدْ")

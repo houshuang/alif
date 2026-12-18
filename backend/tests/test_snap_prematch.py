@@ -250,3 +250,24 @@ def test_a_proposed_word_glossed_as_a_name_is_a_name(db_session):
     w = discover._resolve_different_word(
         db_session, "روزي", 0, {"lemma_ar": "رُوزِي", "gloss_en": "Rosie (personal name)", "pos": "noun"})
     assert w["is_proper_noun"] is True
+
+
+def test_a_spelling_used_for_two_entries_on_one_page_is_left_to_the_tap(db_session, monkeypatch):
+    tennis = _lemma(db_session, "تِنِس", "تنس", "tennis", "noun", "known")
+    forget = _lemma(db_session, "نَسِيَ", "نسي", "to forget", "verb", "known")
+    page = _page(db_session, "لعب تنس. لا تنس")
+    seen = []
+
+    def fake_lookup(tok, *a, **k):
+        if tok != "تنس":
+            return None
+        seen.append(k.get("preceding"))
+        return forget.lemma_id if k.get("preceding") == "لا" else tennis.lemma_id
+    monkeypatch.setattr(discover, "lookup_lemma_id", fake_lookup)
+    _stub_checks(monkeypatch, {})
+    _stub_gloss(monkeypatch, {})
+
+    out = snap_prematch.prematch_page(page.id)
+
+    assert "لا" in seen
+    assert "تنس" not in out["words"]

@@ -199,12 +199,19 @@ def prematch_page(snap_id: int) -> dict:
         for form in w.get("surface_forms") or [w["surface"]]:
             out.setdefault(form, {"word": {**w, "surface": form, "surface_forms": [form]}})
 
+    # A spelling the page uses for two entries (تنس "tennis", and "forget" after
+    # لا) has no single answer: the tap, which knows its sentence, decides.
+    entries_by_form: dict[str, set[int]] = {}
+    for w, form in owners:
+        entries_by_form.setdefault(form, set()).add(w["lemma_id"])
+    split_forms = {form for form, ids in entries_by_form.items() if len(ids) > 1}
+
     counts = {"fits": 0, "broader": 0, "different": 0, "sibling": 0, "name": 0}
     db = SessionLocal()
     try:
         lookup = build_comprehensive_lemma_lookup(db)
         for i, (w, form) in enumerate(owners):
-            if i in failed:
+            if i in failed or form in split_forms:
                 continue
             word = {**w, "surface": form, "surface_forms": [form]}
             v = verdicts.get(i) or {"verdict": "fits"}

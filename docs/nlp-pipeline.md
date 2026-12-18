@@ -336,8 +336,9 @@ the vocalized stored present, with their vowels, for the four person prefixes:
 
 - **Final-weak** (present ends in ي / و / ى, any verb form): يَنْسَ, يَمْشِ, يَدْعُ, يُعْطِ, يَرَ.
 - **Middle-weak** (long vowel before the last letter): يَقُلْ, يَنَمْ, يُرِدْ, يَسْتَطِعْ.
-- **Not built:** a doubled last letter (يُحَاجُّ), a final hamza (يَجِيءُ → يَجِئْ needs a new
-  seat), a present whose prefix vowel does not fit `verb_form` (a passive stored as the
+- **Final hamza** (since the follow-up of 2026-12-18): with the long vowel gone the hamza
+  takes the seat of the short vowel before it: يَجِئْ, يَشَأْ, يَسُؤْ.
+- **Not built:** a doubled last letter (يُحَاجُّ), a present whose prefix vowel does not fit `verb_form` (a passive stored as the
   present), and commands. Commands come from the stored `imperative`: the mechanical rule
   is right for Form I only (أَرَادَ gives أَرِدْ, not رِدْ).
 
@@ -367,6 +368,7 @@ the first letter rules the form out (تَابَ is not تَأْبَ).
 | The layers' answer holds and a particle precedes | That answer, with `homograph_tie` and the verb in `tied_lemma_ids` |
 | The layers' answer holds and no particle precedes | Unchanged, no tie (أَرْضَ in running text is "land") |
 | No answer or a guess, and only weak evidence | Unchanged |
+| CAMeL guessed the same verb, and the evidence is strong | That verb, no longer a guess (`layer = short_verb`): لَمْ يَجِئْ |
 | Unvocalized, after لَمْ, the displaced answer was a non-verb, and the vocabulary registers another verb for the spelling | That registered verb first, tie with the shortened form (لم أجد is وَجَدَ before أَجَادَ) |
 
 Guards, each from a false alarm in the replay: a plain or joining alif is "I ..." only
@@ -382,7 +384,9 @@ previous token. `discover_words_in_text` reads it from the text
 `POST /lookup/sense`) takes it from the sentence when the tapped word occurs there once
 (`_preceding_in_context`); story import passes it in both resolution passes and keys its
 tie cache on it (`preceding_if_evidence`). The textbook scan reads word lists and has no
-preceding token.
+preceding token; it passes the scanned word's own marks (`surface_form=`). Snap's page
+pre-match stores one answer per spelling, so a spelling the page uses for two entries
+(تنس "tennis", and "forget" after لا) is not stored and the tap decides it.
 
 `verb_target_inflections()` also includes the middle-weak forms, so a sentence written
 for قَالَ with لَمْ يَقُلْ finds its target. `ALIF_SHORT_VERB_FORMS=0` switches the step off
@@ -394,7 +398,16 @@ words change (165 and 25 to another word, the rest gain a tie). Every move away 
 stored link was read: each is a stored error (لَمْ يَعُدْ on وَعَدَ "promise", لَمْ يَدْرِ on
 دَرَّ, لَمْ يَكْتَفِ on كَتِف "shoulder"). No newly wrong identification was found. The
 strict mode gives the same picture. Scripts and the spec:
-`research/weak-verb-resolution-2026-12/`. Stored links are not rewritten by this change.
+`research/weak-verb-resolution-2026-12/`.
+
+**Stored links.** `lemma_remap.find_moves()` proposes a move for a stored token after
+لَمْ / لَا that this step selects outright (no tie) on a gated canonical verb other than
+the stored one, in all three word tables. The verdict key holds the particle with the
+surface, and the move goes through the same Opus judge as the noun moves (step 0c).
+
+**Watching for the next pattern.** `scripts/resolver_correction_report.py --days 7`
+resolves every token the mapping check corrected again and groups the ones the resolver
+still gets wrong by (resolver's word → corrected word).
 
 Generator audit against CAMeL (`audit_generator.py`): for 257 of 275 weak verbs CAMeL
 has the same form of the same verb with the same vowels; the 18 others are stored-data

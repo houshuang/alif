@@ -797,6 +797,8 @@ def _lookup_vocabulary_match(
             out_provenance=provenance,
             strict_fallback=True,
             tanwin_alif=candidate == bare and has_tanwin_alif(surface or ""),
+            # The scanned word's own marks choose among same-spelling entries.
+            surface_form=surface if candidate == bare else None,
         )
         if lemma_id and not provenance.is_guess:
             if provenance.homograph_tie and out_tied is not None:

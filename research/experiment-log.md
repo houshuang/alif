@@ -118,6 +118,38 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-18 (3): Shortened-verb follow-ups: stored links, hamza-final verbs, callers, form repairs
+
+Follows "2026-12-18 (2)", deployed the same day (PR #425; live check: `/api/discover/lookup`
+opens نَسِيَ for لا تنسَ).
+
+**Stored links.** `lemma_remap.find_moves()` now also proposes a token after لَمْ / لَا that
+the resolver's shortened-verb step selects outright (no tie) on a gated canonical verb
+other than the stored one. The verdict key is particle plus surface, the Opus judge decides
+as for noun moves, and all three word tables are covered. On the snapshot: 97 rows, 53
+distinct moves (66 sentence words, 17 story words, 14 Quran words: لَا تَخَفۡ on خَفِيَ,
+وَلَا تَمۡشِ on مَشَّ). Result of the judged run on production: see the line added below.
+
+**Resolver.** Final-hamza jussives are built (يَجِئْ, يَشَأْ, يَسُؤْ). A CAMeL guess that
+strong evidence for a shortened form supports is no longer a guess, so strict callers keep
+it (لَمْ يَجِئْ). The replay over the snapshot shows no changed identification from either.
+The textbook scan passes the scanned word's marks. Snap's page pre-match does not store a
+spelling the page uses for two entries.
+
+**Stored forms repaired** (`scripts/fix_weak_verb_forms_2026_12_18.py`, hand-reviewed, 15
+lemmas): بَاحَ on يَبُوحُ (was يَبِيحُ), غَطَّى / عانَى / غَيَّم given their own conjugations,
+أَصَابَ labelled Form IV, شاهَدَ's command شَاهِدْ (was اشْهَدْ), commands added for زَارَ, بَاعَ,
+بَدَا, a present removed from عَسَى, هَيَّا made a particle, the junk row כאן emptied, and
+مَايَقُولُونَ made a variant of قَالَ (it tied with قَالَ on every لم يقل).
+
+**Decided against.** Putting the more frequent verb first on an unvocalized tie: the book
+ranks were counted by this same resolver (وَعَدَ 215, عَادَ 120), so they carry the misreads
+they would be used to correct. An audit of stored commands against CAMeL: its database
+here has no command analyses. Both are in `IDEAS.md` with what would settle them.
+
+**New report.** `scripts/resolver_correction_report.py` groups what the mapping check still
+corrects by (resolver's word → corrected word).
+
 ## 2026-12-18 (2): Resolver offers weak verbs' shortened forms on evidence (`ALIF_SHORT_VERB_FORMS`)
 
 **Why.** The resolver read تَنْسَ ("forget", after لا) as تِنِس "tennis", يَقُلْ as قَلَّ and
