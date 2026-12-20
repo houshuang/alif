@@ -2729,14 +2729,23 @@ def _lookup_lemma_layers(
         letters,
     )
     if exact_match is not None:
-        clitic_reading = (
-            _clitic_reading_the_marks_prefer(
+        clitic_reading = None
+        if possessive_my_enabled() and (
+            _key_source(lemma_lookup, bare_norm)
+            not in (MATCH_LAYER_LEMMA, MATCH_LAYER_FUNCTION, MATCH_LAYER_ALIAS)
+            or _vocalization_verdict(letters, exact_match, lemma_lookup) is False
+            or _final_shadda_missing(letters, exact_match, lemma_lookup)
+        ):
+            clitic_reading = _my_reading(
+                bare_norm, lemma_lookup, original_bare or bare_norm, letters
+            )
+            if clitic_reading is not None and clitic_reading[0] == exact_match:
+                clitic_reading = None
+        if clitic_reading is None and contradicted_exact_yields():
+            clitic_reading = _clitic_reading_the_marks_prefer(
                 exact_match, bare_norm, lemma_lookup, original_bare or bare_norm,
                 letters,
             )
-            if contradicted_exact_yields()
-            else None
-        )
         if clitic_reading is None:
             return exact_match
         lemma_id, clitic_provenance = clitic_reading
@@ -2784,6 +2793,15 @@ def _lookup_lemma_layers(
     else:
         stems = []
 
+    if possessive_my_enabled():
+        my_reading = _my_reading(bare_norm, lemma_lookup, word, letters)
+        if my_reading is not None:
+            if out_via_clitic is not None:
+                out_via_clitic.append(True)
+            if out_provenance is not None:
+                out_provenance.__dict__.update(my_reading[1].__dict__)
+            return my_reading[0]
+
     # A clitic parse of the full word comes before one of the shortened word:
     # وطبعاً is و + طبعاً (its own lemma), not و + طبع.
     for stem, stem_word in [(bare_norm, word), *((s, o or s) for s, o in stems)]:
@@ -2819,6 +2837,106 @@ def contradicted_exact_yields() -> bool:
     return os.environ.get("ALIF_CONTRADICTED_EXACT_YIELDS", "1") != "0"
 
 
+def possessive_my_enabled() -> bool:
+    """A marked noun or preposition with the pronoun "my" (عَمِّي, جَدَّتِي) is
+    read as that word. ``ALIF_POSSESSIVE_MY=0`` switches the step off."""
+    return os.environ.get("ALIF_POSSESSIVE_MY", "1") != "0"
+
+
+_MY_PROCLITICS = ("", "و", "ف", "ب", "ل", "ك")
+
+
+def _my_reading(
+    bare_norm: str,
+    lemma_lookup: dict[str, int],
+    word: str,
+    letters: Letters,
+) -> tuple[int, LemmaMatchProvenance] | None:
+    """The entry a token is, read as noun or preposition + "my".
+
+    The suffix list has no ـي, because unmarked it cannot be told from a
+    nisba adjective (مِصْرِيّ) or a final root letter. Marked text can: the
+    pronoun is a bare ي (or يَ) after a kasra, and the marks before it must
+    positively fit the entry (عَمِّي is عَمّ, not أَعْمَى). Verbs take ـنِي instead.
+    """
+    if len(letters) < 3 or letters[-1][0] != "ي":
+        return None
+    if sum(1 for _, marks in letters if marks) < 2:
+        return None
+    last = letters[-1][1]
+    if _SHADDA in last or last & _TANWIN_MARKS or (last & _VOWEL_MARKS) - {"\u064e", "\u0652"}:
+        return None
+    if (letters[-2][1] & _VOWEL_MARKS) - {"\u0650"} or letters[-2][1] & _TANWIN_MARKS:
+        return None
+    pos_of = getattr(lemma_lookup, "lemma_pos", None) or {}
+    found: dict[int, tuple[int, str]] = {}
+    for proclitic in _MY_PROCLITICS:
+        if proclitic and not bare_norm.startswith(proclitic):
+            continue
+        stem = bare_norm[len(proclitic):-1]
+        keys = [stem]
+        if stem.endswith("ت"):
+            keys.append(stem[:-1] + "ة")
+        for key in keys:
+            if len(key) < 2 or key not in lemma_lookup:
+                continue
+            if proclitic and len(key) < 3:
+                continue
+            choice = _choose_collision_candidate(
+                key, lemma_lookup, letters, original_word=word
+            )
+            if choice is not None and choice.tie:
+                continue
+            lemma_id = choice.lemma_id if choice is not None else lemma_lookup[key]
+            if pos_of.get(lemma_id) in _VERB_POS:
+                continue
+            # A dual or sound plural drops its ن before the pronoun (كِتَابَايَ),
+            # so شَفَانِي is not a generated dual + my. A headword or a stored
+            # broken plural keeps it (مَكَانِي, جِيرَانِي).
+            if (
+                key.endswith(("ان", "ون", "ين"))
+                and _key_source(lemma_lookup, key) == MATCH_LAYER_GENERATED
+            ):
+                continue
+            region = letters[len(proclitic):-1]
+            if _vocalization_verdict(region, lemma_id, lemma_lookup) is not True:
+                continue
+            if lemma_id not in found or len(key) > found[lemma_id][0]:
+                found[lemma_id] = (len(key), key)
+    if not found:
+        return None
+    longest = max(length for length, _ in found.values())
+    best = [lemma_id for lemma_id, (length, _) in found.items() if length == longest]
+    if len(best) != 1:
+        return None
+    provenance = LemmaMatchProvenance(
+        layer=MATCH_LAYER_CLITIC,
+        key_source=_key_source(lemma_lookup, found[best[0]][1]),
+    )
+    provenance.decided_by = "vocalization"
+    return best[0], provenance
+
+
+def _final_shadda_missing(
+    letters: Letters, lemma_id: int, lemma_lookup: dict[str, int]
+) -> bool:
+    """A vocalized token whose last letter is bare, matched as a whole to a
+    headword that ends in a doubled letter: وَفِي is not وَفِيّ, نَفْسِي is not
+    نَفْسِيّ. Vocalized text writes that shadda (وَفِيٌّ)."""
+    if sum(1 for _, marks in letters if marks) < 2 or letters[-1][1]:
+        return False
+    skeleton = _final_ya(_skeleton(letters))
+    headwords = [
+        _reference_letters(spelling)
+        for kind, spelling in (
+            getattr(lemma_lookup, "lemma_vocalized", None) or {}
+        ).get(lemma_id, ())
+        if kind == "lemma"
+    ]
+    matching = [h for h in headwords if h and _final_ya(_skeleton(h)) == skeleton]
+    return bool(matching) and all(_SHADDA in h[-1][1] for h in matching)
+
+
 def _clitic_reading_the_marks_prefer(
     exact_match: int,
     bare_norm: str,
@@ -2834,12 +2952,38 @@ def _clitic_reading_the_marks_prefer(
     """
     if not any(marks for _, marks in letters):
         return None
-    if _vocalization_verdict(letters, exact_match, lemma_lookup) is not False:
+    if _vocalization_verdict(
+        letters, exact_match, lemma_lookup
+    ) is not False and not _final_shadda_missing(letters, exact_match, lemma_lookup):
         return None
     provenance = LemmaMatchProvenance()
     lemma_id = _lookup_clitic_layer(
         bare_norm, lemma_lookup, word, [], None, provenance, letters
     )
+    if lemma_id == exact_match:
+        # The clitic layer counts the whole word as a stem too. Look at the
+        # real parses: the longest stem that belongs to another entry.
+        provenance = LemmaMatchProvenance(layer=MATCH_LAYER_CLITIC)
+        found: dict[int, int] = {}
+        for stem in _strip_clitics(bare_norm):
+            norm_stem = normalize_alef(stem)
+            if norm_stem in (bare_norm, "ال" + bare_norm) or norm_stem not in lemma_lookup:
+                continue
+            if len(norm_stem) < 3 and not _is_function_word(norm_stem):
+                continue
+            choice = _choose_collision_candidate(
+                norm_stem, lemma_lookup, letters, original_word=word
+            )
+            if choice is not None and choice.tie:
+                continue
+            candidate = choice.lemma_id if choice is not None else lemma_lookup[norm_stem]
+            if candidate != exact_match:
+                found[candidate] = max(found.get(candidate, 0), len(norm_stem))
+        longest = max(found.values(), default=0)
+        best = [candidate for candidate, length in found.items() if length == longest]
+        lemma_id = best[0] if len(best) == 1 else None
+        if lemma_id is not None:
+            provenance.key_source = MATCH_LAYER_LEMMA
     if lemma_id is None or lemma_id == exact_match or provenance.homograph_tie:
         return None
     bare = (getattr(lemma_lookup, "lemma_bares", None) or {}).get(lemma_id)

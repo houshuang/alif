@@ -82,6 +82,11 @@ generated form) and scores them by the marks, with a rule for the final shadda o
 prior for particles (وفي without marks is "and in"). That is a design of its own, in the
 shape of the shortened-verb work: spec, side-by-side replay, then a switch.
 
+**Update 20 December 2026.** Tracing these showed three causes rather than one: the suffix
+list has no ـي (now `_my_reading()`), the clitic layer returns the whole word for وَفِي (now
+covered by the contradicted-match rule), and نَبَاتِيّ / جَدَّتِي came from mislabelled dictionary
+rows (`scripts/fix_resolver_data_2026_12_20.py`). Figures: experiment log "2026-12-20 (2)".
+
 ## 4. Other findings
 
 - **Plural rows beside their singulars** (أَيّام / يَوْم, أَفْلام / فِيلْم, دُرُوس / دَرْس, رِجال / رَجُل,

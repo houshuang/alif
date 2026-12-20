@@ -876,3 +876,45 @@ class TestMeasuredSwitches:
         # the whole-word match stands.
         assert self._resolve(lemmas, "بعيد", monkeypatch) == 1
         assert self._resolve(lemmas, "يَدْهَنُ", monkeypatch) == 4
+
+    def test_marked_noun_with_my_is_read_as_the_noun(self, monkeypatch):
+        lemmas = [self._lemma(1, "عَمّ", "عم"),
+                  self._lemma(2, "أَعْمَى", "اعمى", "adj", {"plural": "عُمْي"}),
+                  self._lemma(3, "جَدّ", "جد"),
+                  self._lemma(4, "جَدَّة", "جدة"),
+                  self._lemma(5, "نَفْس", "نفس"),
+                  self._lemma(6, "نَفْسِيّ", "نفسي", "adj"),
+                  self._lemma(7, "مِصْرِيّ", "مصري", "adj"),
+                  self._lemma(8, "جَار", "جار", "noun", {"plural": "جِيرَان"}),
+                  self._lemma(9, "مَكَان", "مكان")]
+        monkeypatch.setenv("ALIF_POSSESSIVE_MY", "0")
+        assert self._resolve(lemmas, "عَمِّي", monkeypatch) == 2
+        assert self._resolve(lemmas, "جَدَّتِي", monkeypatch) is None
+        monkeypatch.delenv("ALIF_POSSESSIVE_MY")
+        assert self._resolve(lemmas, "عَمِّي", monkeypatch) == 1
+        assert self._resolve(lemmas, "جَدَّتِي", monkeypatch) == 4
+        assert self._resolve(lemmas, "وَجَدَّتِي", monkeypatch) == 4
+        assert self._resolve(lemmas, "نَفْسِي", monkeypatch) == 5
+        assert self._resolve(lemmas, "مَكَانِي", monkeypatch) == 9
+        # The adjective written with its shadda, an unmarked word, and a form
+        # that would have dropped its ن before the pronoun are left alone.
+        assert self._resolve(lemmas, "نَفْسِيٌّ", monkeypatch) == 6
+        assert self._resolve(lemmas, "مِصْرِيٌّ", monkeypatch) == 7
+        assert self._resolve(lemmas, "نفسي", monkeypatch) == 6
+        assert self._resolve(lemmas, "جِيرَانِي", monkeypatch) == 8
+        # A generated dual drops its ن before the pronoun: شَفَانِي is the
+        # verb + me, not شَفَة.
+        from app.services import sentence_validator as sv
+
+        lips = [self._lemma(1, "شَفَة", "شفة")]
+        assert sv._key_source(sv.build_lemma_lookup(lips), "شفان") == sv.MATCH_LAYER_GENERATED
+        assert self._resolve(lips, "شَفَانِي", monkeypatch) is None
+
+    def test_adjective_headword_without_its_shadda_yields_to_a_particle(self, monkeypatch):
+        lemmas = [self._lemma(1, "وَفِيّ", "وفي", "adj"),
+                  self._lemma(2, "فِي", "في", "prep")]
+        assert self._resolve(lemmas, "وَفِي", monkeypatch) == 2
+        assert self._resolve(lemmas, "وَفِيٌّ", monkeypatch) == 1
+        assert self._resolve(lemmas, "وفي", monkeypatch) == 1
+        monkeypatch.setenv("ALIF_CONTRADICTED_EXACT_YIELDS", "0")
+        assert self._resolve(lemmas, "وَفِي", monkeypatch) == 1
