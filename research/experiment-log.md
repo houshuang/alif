@@ -118,6 +118,35 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-20 (2): "my" reading, particle before a missing shadda, 31 dictionary rows
+
+Follow-up to "2026-12-18 (4)" section 3 (the misreads the two rules did not reach). Tracing
+them showed three separate causes, not one scoring problem.
+
+- **No ـي in the suffix list.** عَمِّي, جَدَّتِي, نَفْسِي, ابْنِي only resolved through a stored variant
+  spelling, a look-alike entry or CAMeL. New step `_my_reading()` reads noun/preposition +
+  "my" from the marks (`docs/nlp-pipeline.md`). Replay on the 18 December snapshot, switch
+  off vs on: 153 verified sentence words move onto their stored link, 62 away, 7 neither;
+  story words 14 / 41 / 7. I read every move away: plural rows (أَصْحَابِي → أَصْحاب) and stored
+  errors (لَكِنِّي stored on لِـ, خُفِّي on خَفِيَ, مَرَضِي on رَضِيَ); one newly wrong (وَحَافِظِي, a
+  feminine command). Rollback `ALIF_POSSESSIVE_MY=0`.
+- **وَفِي read as وَفِيّ "loyal".** The contradicted-match rule now also applies when the
+  token ends in a bare letter and the matched headword ends in a doubled one, and it looks
+  at the real clitic parses when the clitic layer returns the whole word. 68 onto the
+  stored link, 7 away (stored errors), 3 neither. Unmarked وفي is unchanged.
+- **Dictionary rows that misdirect.** 14 rows whose stored bare form is not the headword's
+  letters (نَباتِيّ under نبات, so نَبَاتِيّ was read as a form of نَبَّأَ; رَتَّبَ under رتبة; مُغْتاظ under
+  راس) and 17 variant spellings that are another entry's word (جدتي on جَدّ, مدرستي on مُدَرِّس,
+  شباك on شَبَّ). `scripts/fix_resolver_data_2026_12_20.py`, dry run by default. Five words
+  then have no entry (طَعْم, نَبَات, سَهْم, خَفْض, نَاقَشَ: until now they resolved to the mislabelled
+  row) and are added to `import_scaffold_lemmas.py`. Comparison of the snapshot before and
+  after the repair (`research/resolver-patterns-2026-12/compare_snapshots.py`): 33 onto the
+  stored link, 45 away (all stored on the mislabelled row), 7 neither.
+
+Code is on by default from this merge; production data is unchanged until the repair
+script, the import and `remap_stale_links.py` are run there. Not addressed: بَنِي read as
+بُنِّيّ, عَلَيَّ as عَلِيّ (2 of 11), two proclitics (وَبِنَفْسِي), verb links stored on تَناقَشَ.
+
 ## 2026-12-20: Accusative-alif and contradicted-match rules switched on
 
 The two rules of "2026-12-18 (4)" are now on by default (learner's go-ahead, 20 December).

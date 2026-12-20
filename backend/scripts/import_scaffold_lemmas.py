@@ -138,6 +138,13 @@ SCAFFOLD_WORDS = [
     ("غَلَّفَ", "to wrap", "verb"),
     ("غَشَّ", "to cheat, to deceive", "verb"),
     ("عَرَضَ", "to show, to present", "verb"),
+    # 2026-12-20: words that had no entry of their own because another row
+    # was stored under their letters (fix_resolver_data_2026_12_20.py).
+    ("طَعْم", "taste, flavor", "noun"),
+    ("نَبَات", "plant; vegetation", "noun"),
+    ("سَهْم", "arrow; share (stock)", "noun"),
+    ("خَفْض", "lowering, reduction", "noun"),
+    ("نَاقَشَ", "to discuss, to debate", "verb"),
 ]
 
 # Entries that share a bare form with an existing lemma but are a distinct

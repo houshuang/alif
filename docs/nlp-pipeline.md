@@ -428,7 +428,26 @@ Two rules, live in both modes, each measured on the 18 December snapshot
   فَ + أَخَذَ, not فَخِذ "thigh"; `decided_by = vocalization`, the whole-word match goes to
   `alternatives`. Unmarked text is unaffected. Rollback `ALIF_CONTRADICTED_EXACT_YIELDS=0`.
 
-Not reached by either: وَفِي as وَفِيّ, عَمِّي as أَعْمَى, ابْنِي as بَنَى (the analysis, section 3).
+Since the same date the second rule also applies when a marked token ends in a bare
+letter and the whole-word match is a headword ending in a doubled letter: وَفِي is وَ + فِي,
+not وَفِيّ "loyal" (vocalized text writes وَفِيٌّ). Unmarked وفي still resolves to the adjective.
+
+### Noun or preposition + "my" (2026-12-20)
+The suffix list (`ENCLITICS`) has no ـي, because without marks it cannot be told from a
+nisba adjective or a final root letter. `_my_reading()` reads it from the marks: the token
+ends in a bare ي (or يَ) after a kasra, has at least two marked letters, and what precedes
+the ي positively fits a stored spelling of a non-verb entry (after an optional و ف ب ل ك;
+ـتِي also tries ـة). A machine-generated dual or sound plural is refused (it drops its ن
+before the pronoun: شَفَانِي is the verb + me). It runs
+
+- before the clitic layer when no whole-word match exists (جَدَّتِي → جَدَّة, not a CAMeL guess);
+- instead of a whole-word match only when that match is a stored or generated *form*
+  rather than a headword (ابْنِي: the command of بَنَى), the marks contradict it (عَمِّي against
+  عُمْي), or its headword ends in a doubled letter the token lacks (نَفْسِي against نَفْسِيّ).
+
+The answer has layer `clitic`, `decided_by = vocalization`, the earlier match in
+`alternatives`. Rollback `ALIF_POSSESSIVE_MY=0`. Known cost: a feminine command spelled
+like noun + my (حَافِظِي) goes to the noun. Two proclitics (وَبِنَفْسِي) are not parsed.
 
 ### Citation forms: `lookup_lemma_citation()` (2026-07-15)
 `lookup_lemma_id(surface, lookup)` is the running-text API; after exact-surface
