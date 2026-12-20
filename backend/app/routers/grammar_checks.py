@@ -35,10 +35,11 @@ def next_items(
     category: Category | None = None,
     exclude: list[int] = Query(default=[]),
     grouped: bool = False,
+    due: bool = False,
     db: Session = Depends(get_db),
 ):
     return {"items": checks.select_items(
-        db, limit=limit, category=category, exclude=set(exclude), grouped=grouped
+        db, limit=limit, category=category, exclude=set(exclude), grouped=grouped, due_only=due
     )}
 
 

@@ -3,52 +3,24 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { getGrammarNext, getGrammarSummary, sendGrammarOp } from "../lib/api";
+import { getGrammarNext, getGrammarSummary } from "../lib/api";
 import {
-  flushGrammarOutbox,
   GRAMMAR_CATEGORIES,
   GRAMMAR_LABELS,
   GrammarCategory,
   GrammarItem,
   GrammarOp,
   GrammarSummary,
-  loadGrammarOutbox,
-  mixedRuns,
   newAnswerId,
   openCount,
-  saveGrammarOutbox,
-  shownText,
   withUndo,
 } from "../lib/grammar-checks";
-import { arabicText, colors, fontFamily, fonts, ltr } from "../lib/theme";
-
-const RIGHT_FLASH_MS = 350;
+import { queueGrammarOps } from "../lib/grammar-outbox";
+import { GrammarItemBody, Mixed, RIGHT_FLASH_MS, shuffledOrder } from "../lib/review/GrammarCheckCard";
+import { colors, fonts } from "../lib/theme";
 
 type Shown = { item: GrammarItem; order: number[] };
 type Previous = Shown & { id: string; ok: boolean };
-
-function shuffled(n: number): number[] {
-  const order = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  return order;
-}
-
-/** An English line with Arabic words in it; the Arabic runs take the Arabic font.
- *  The leading mark keeps a line that starts with Arabic left-to-right. Each English run carries left-to-right marks at both ends: without them the "=" or "·"
- *  between two Arabic words joins them into one right-to-left run and the words swap places. */
-function Mixed({ text, style }: { text: string; style: object }) {
-  return (
-    <Text style={style}>
-      {ltr("")}
-      {mixedRuns(text).map((run, i) =>
-        run.arabic ? <Text key={i} style={styles.inlineArabic}>{run.text}</Text> : <Text key={i}>{ltr(run.text) + ltr("")}</Text>,
-      )}
-    </Text>
-  );
-}
 
 export default function GrammarScreen() {
   const [summary, setSummary] = useState<GrammarSummary | null>(null);
@@ -66,18 +38,12 @@ export default function GrammarScreen() {
   const shownAt = useRef(Date.now());
   const moveOn = useRef<ReturnType<typeof setTimeout> | null>(null);
   const visit = useRef(0);
-  // Outbox updates run one at a time, so an undo always sees whether its answer was sent.
-  const outboxChain = useRef<Promise<void>>(Promise.resolve());
-
   const refreshSummary = useCallback(() => {
     getGrammarSummary().then(setSummary).catch(() => {});
   }, []);
 
   const queueOps = useCallback((change: (ops: GrammarOp[]) => GrammarOp[]) => {
-    outboxChain.current = outboxChain.current
-      .then(async () => saveGrammarOutbox(await flushGrammarOutbox(change(await loadGrammarOutbox()), sendGrammarOp)))
-      .then(refreshSummary)
-      .catch(() => {});
+    void queueGrammarOps(change).then(refreshSummary);
   }, [refreshSummary]);
 
   const show = useCallback((item: GrammarItem, order: number[], guides: GrammarSummary["guides"] | undefined) => {
@@ -113,7 +79,7 @@ export default function GrammarScreen() {
       return;
     }
     seen.current.push(item.item_id);
-    show(item, shuffled(item.options.length), guides);
+    show(item, shuffledOrder(item.options.length), guides);
   }, [show]);
 
   const start = useCallback((cat: GrammarCategory | null, guides: GrammarSummary["guides"] | undefined) => {
@@ -229,28 +195,7 @@ export default function GrammarScreen() {
               </View>
             ) : (
               <>
-                <Text style={item.kind === "word" ? styles.arabicWord : styles.arabic}>{shownText(item, tashkeel)}</Text>
-                {wrong && !tashkeel && <Text style={styles.vowelled}>{item.arabic}</Text>}
-                {current.order.map((optionIndex, position) => {
-                  const isAnswer = optionIndex === item.answer_index;
-                  const contrast = wrong ? item.contrasts?.[optionIndex] : null;
-                  return (
-                    <Pressable key={optionIndex} onPress={() => choose(optionIndex)} disabled={chosen != null}
-                      accessibilityRole="button"
-                      style={[
-                        styles.option,
-                        chosen != null && isAnswer && styles.optionRight,
-                        chosen === optionIndex && !isAnswer && styles.optionWrong,
-                        chosen != null && !isAnswer && chosen !== optionIndex && styles.optionOther,
-                      ]}>
-                      <Text style={styles.optionText}>{current.item.options[optionIndex]}</Text>
-                      {contrast ? <Text style={styles.contrast}>{contrast}</Text> : null}
-                    </Pressable>
-                  );
-                })}
-                {wrong && (item.note ?? "").split("\n").filter(Boolean).map((line, i) => (
-                  <Mixed key={i} text={line} style={styles.noteLine} />
-                ))}
+                <GrammarItemBody item={item} order={current.order} chosen={chosen} tashkeel={tashkeel} onChoose={choose} />
               </>
             )}
           </ScrollView>
@@ -291,19 +236,8 @@ const styles = StyleSheet.create({
   pillTextOn: { color: "#fff" },
   message: { color: colors.textSecondary, textAlign: "center", marginTop: 40, fontSize: fonts.body },
   body: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 10 },
-  arabic: { ...arabicText(32, 58), color: colors.arabic, textAlign: "center", writingDirection: "rtl" },
-  arabicWord: { ...arabicText(44, 78), color: colors.arabic, textAlign: "center", writingDirection: "rtl" },
-  vowelled: { ...arabicText(22, 42), color: colors.textSecondary, textAlign: "center", writingDirection: "rtl" },
-  option: { backgroundColor: colors.surfaceLight, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, minHeight: 50 },
-  optionRight: { backgroundColor: "#1f5a3a", borderColor: colors.gotIt },
-  optionWrong: { backgroundColor: "#5a2530", borderColor: colors.missed },
-  optionOther: { opacity: 0.7 },
-  optionText: { color: colors.text, fontSize: fonts.body, lineHeight: 22 },
-  contrast: { ...arabicText(22, 40), color: "#fff", textAlign: "right", writingDirection: "rtl", marginTop: 4 },
-  noteLine: { color: "#c9c9e0", fontSize: fonts.body, lineHeight: 30, textAlign: "left" },
   guideTitle: { color: colors.text, fontSize: 17, fontWeight: "600", marginBottom: 10 },
   guideLine: { color: "#d6d6ea", fontSize: fonts.body, lineHeight: 30, marginBottom: 10, textAlign: "left" },
-  inlineArabic: { fontFamily: fontFamily.arabic, fontSize: 21, color: "#fff" },
   bottomBar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   plain: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, justifyContent: "center" },
   plainText: { color: colors.textSecondary, fontSize: fonts.small },

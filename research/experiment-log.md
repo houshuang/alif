@@ -118,6 +118,38 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-20: Grammar checks between sentence cards (`grammar_interlude_v1`)
+
+**Why.** The learner, on the day the app screen shipped: "grammar drills need to appear
+interspersed with the sentences otherwise i'll never use them". A separate screen under More
+depends on him going there.
+
+**Change.** In reading review, one grammar check is shown after every fifth submitted sentence
+card (`GRAMMAR_EVERY = 5` in `frontend/lib/review/use-grammar-interlude.ts`), at the same
+boundary where mix-up pair practice appears. When a pair exercise or a match prompt takes that
+boundary, the grammar check waits for the next one. A right answer moves on by itself; a wrong
+one shows the vowelled text, the Arabic of each wrong option and the note until Next; the card
+can be closed without answering. Items come from `GET /api/grammar-checks/next?due=true`:
+
+- never answered, or last answered wrong: due now;
+- right once: due again after 20 hours (`RIGHT_ONCE_REST_HOURS`);
+- right twice in a row: due again after 30 days (`RIGHT_TWICE_REST_DAYS`).
+
+Two right answers are asked for because six items answered right on first sight were missed on
+the second (readout of 18 December, `research/grammar-checks-2026-12/README.md`).
+
+**Scheduling.** None. The cards do not count as review cards, do not enter the session queue or
+its prefetch, and write only `grammar_check_answers`. They need the network when a session
+starts; offline there are none.
+
+**Cost.** At the 18 December median of about 9 s per item and two items per ten sentence cards,
+about 20 s per batch. Non-sentence cards already took about two thirds of review time in the
+14-day measurement of 18 December (pairs 41%), and that rebalance is still undecided; this adds
+to it.
+
+**Read out.** `card_shown` with `card_type="grammar_check"`; answers in `grammar_check_answers`
+(`/api/grammar-checks/export`). Rollback: set `GRAMMAR_EVERY` to 0 and publish.
+
 ## 2026-12-20 (2): "my" reading, particle before a missing shadda, 31 dictionary rows
 
 Follow-up to "2026-12-18 (4)" section 3 (the misreads the two rules did not reach). Tracing

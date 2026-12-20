@@ -96,6 +96,13 @@ exclusion thresholds, limits, and observed confusion clusters.
 
 Before sentences begin, the session may include informational cards (no FSRS review — pure re-exposure):
 
+**Grammar checks between cards (2026-12-20, `grammar_interlude_v1`).** After every fifth submitted
+sentence card a grammar check takes the screen: one Arabic word or sentence and four translations.
+A right answer returns to the sentences by itself; a wrong one shows the vowelled text, the Arabic
+of each wrong option and the note until Next; the cross closes it unanswered. It is not a review
+card: it is outside the session queue and card counts and has no scheduling effect. Mix-up pair
+practice at the same boundary goes first.
+
 1. **Grammar lesson cards** — if the session contains a grammar pattern the user hasn't seen
 2. **Reintro cards** — for struggling words (seen 3+ times, never recalled). Info-dense layout: large Arabic + English + transliteration hero, flow chips (POS, clickable root chip → `/root/{id}`, clickable pattern chip → `/pattern/{wazn}`), FormsStrip, etymology, memory hook mnemonic (hidden since 2026-05-22), root family with "View all" link. Single "Continue" button — no self-assessment. Continue queues `POST /api/review/reintro-result` as an acknowledgement only; it never supplies learning evidence or changes FSRS/acquisition state. A card is returned only when an exact due-word sentence test is reserved within the next five visible cards; the frontend revalidates the pairing and distance for cached sessions. Backend: `_build_reintro_cards()` + `_reserve_reintro_tests()`, max `MAX_REINTRO_PER_SESSION` (3).
 3. **Experiment intro cards** — A/B test (active 2026-03). Words in the `intro_ab_card` group get an info card before their first-ever sentence review. Same layout as reintro cards. Logged via `POST /api/review/experiment-intro-ack`. Backend: `_build_experiment_intro_cards()`, built in `_with_fallbacks()` after all sentence selection — only for words actually covered by session sentences (not all due words).

@@ -30,6 +30,7 @@ function boundaryState() {
     results: {total: 10}, totalCards: 10, inWrapUp: false, sessionStopped: false,
     loading: false, submittingReview: false, continuingRef: {current: false},
     confusionPractice: {active: {pair: {id: 54}}, matching: null},
+    grammarInterlude: {active: null as unknown},
     mode: "reading", TODAY_CARD_MIN_BATCH: 10, sentenceSession: {session_id: "old"},
     setTodayCard: jest.fn(), logCardShown: jest.fn(), flushQueue: jest.fn(async () => {}),
     getTodayProgress: jest.fn(async () => ({})), dropCachedSession: jest.fn(async () => {}),
@@ -55,6 +56,18 @@ describe("confusion practice owns its sentence boundary", () => {
     checkWords(state);
     expect(state.maybeShowFollowup).not.toHaveBeenCalled();
     expect(state.maybeFireCheckpoint).not.toHaveBeenCalled();
+  });
+
+  it("holds word checks and batch rollover while a grammar check is on screen", async () => {
+    const open = {...boundaryState(), confusionPractice: {active: null, matching: null}, grammarInterlude: {active: {item_id: 7}}};
+    continueBatch(open);
+    await Promise.resolve();
+    expect(open.loadSession).not.toHaveBeenCalled();
+    const words = {...open, results: {total: 2}, cardIndex: 2,
+      todayCard: null, maybeShowFollowup: jest.fn(() => false), maybeFireCheckpoint: jest.fn()};
+    checkWords(words);
+    expect(words.maybeShowFollowup).not.toHaveBeenCalled();
+    expect(words.maybeFireCheckpoint).not.toHaveBeenCalled();
   });
 
   it("also holds word checks and batch rollover during manual confusor matching", () => {

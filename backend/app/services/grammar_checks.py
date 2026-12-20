@@ -8,7 +8,7 @@ acquisition; an answer is evidence about a grammar category only.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
@@ -17,6 +17,12 @@ from app.models import GrammarCheckAnswer, GrammarCheckItem
 CATEGORIES = ("number", "comparative", "person", "role", "tense")
 KINDS = ("word", "sentence")
 OPTION_COUNT = 4
+
+# Between sentence cards (`due_only`): an item answered right once comes back after a rest,
+# and one answered right twice in a row after a long one. Six items answered right on first
+# sight were missed on the second in the 18 December 2026 readout.
+RIGHT_ONCE_REST_HOURS = 20
+RIGHT_TWICE_REST_DAYS = 30
 
 # What to look at, shown once before the first item of a category in a visit.
 GUIDES: dict[str, list[str]] = {
@@ -102,6 +108,24 @@ def _last_answers(db: Session) -> dict[int, GrammarCheckAnswer]:
     return last
 
 
+def _due_ids(db: Session, now: datetime) -> set[int]:
+    """Answered items that are due again; a never-answered item is due without being listed."""
+    history: dict[int, list[GrammarCheckAnswer]] = defaultdict(list)
+    for answer in db.query(GrammarCheckAnswer).order_by(GrammarCheckAnswer.answered_at, GrammarCheckAnswer.id):
+        history[answer.item_id].append(answer)
+    due = set()
+    for item_id, answers in history.items():
+        last = answers[-1]
+        if not last.is_correct:
+            due.add(item_id)
+            continue
+        twice = len(answers) >= 2 and answers[-2].is_correct
+        rest = timedelta(days=RIGHT_TWICE_REST_DAYS) if twice else timedelta(hours=RIGHT_ONCE_REST_HOURS)
+        if last.answered_at is None or now - last.answered_at >= rest:
+            due.add(item_id)
+    return due
+
+
 def item_payload(item: GrammarCheckItem) -> dict:
     return {
         "item_id": item.id,
@@ -122,6 +146,8 @@ def select_items(
     category: str | None = None,
     exclude: set[int] | None = None,
     grouped: bool = False,
+    due_only: bool = False,
+    now: datetime | None = None,
 ) -> list[dict]:
     """Items never answered first, then those last answered wrong, then the longest unseen.
 
@@ -129,14 +155,18 @@ def select_items(
     touches every grammar point. With `grouped`, the open items (new or last
     answered wrong) come one category at a time, for practice that starts each
     category with its guide; items last answered right follow, also by category.
+    With `due_only`, items resting after a right answer are left out (see `_due_ids`).
     """
     query = db.query(GrammarCheckItem).filter(GrammarCheckItem.retired_at.is_(None))
     if category:
         query = query.filter(GrammarCheckItem.category == category)
     last = _last_answers(db)
+    due = _due_ids(db, now or datetime.now(timezone.utc).replace(tzinfo=None)) if due_only else None
     groups: dict[tuple[int, str], list[GrammarCheckItem]] = defaultdict(list)
     for item in query.order_by(GrammarCheckItem.id):
         if exclude and item.id in exclude:
+            continue
+        if due is not None and item.id in last and item.id not in due:
             continue
         answer = last.get(item.id)
         rank = 0 if answer is None else 1 if not answer.is_correct else 2
