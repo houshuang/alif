@@ -48,3 +48,12 @@ test("flush keeps everything from the first network failure and drops a rejected
   expect(sent).toEqual(["a"]);
   expect(left).toEqual([answer("down"), answer("c")]);
 });
+
+test("a grammar check comes after every fifth sentence card unless another exercise takes the boundary", () => {
+  const { interludeDue } = require("../review/use-grammar-interlude");
+  expect(interludeDue(4, false, 5)).toBe(false);
+  expect(interludeDue(5, false, 5)).toBe(true);
+  expect(interludeDue(5, true, 5)).toBe(false);   // pair practice first; the check waits
+  expect(interludeDue(6, false, 5)).toBe(true);
+  expect(interludeDue(50, false, 0)).toBe(false);  // switched off
+});

@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 import pytest
 
 from app.models import GrammarCheckAnswer, GrammarCheckItem, ReviewLog, UserLemmaKnowledge
@@ -100,3 +102,21 @@ def test_contrasts_travel_with_the_item_and_must_line_up_with_the_options(db_ses
     assert checks.select_items(db_session, limit=1)[0]["contrasts"] == contrasts
     with pytest.raises(ValueError):
         checks.import_items(db_session, [{**_raw("n2", "number", "ب"), "contrasts": ["أ", "ب", "ج", "د"]}])
+
+
+def test_due_only_rests_an_item_after_a_right_answer_and_longer_after_two(db_session):
+    ids = _seed(db_session)
+    once, twice, wrong = ids["أ"], ids["ب"], ids["ج"]
+    checks.record_answer(db_session, once, 0)
+    checks.record_answer(db_session, twice, 0)
+    checks.record_answer(db_session, twice, 0)
+    checks.record_answer(db_session, wrong, 0)
+    checks.record_answer(db_session, wrong, 1)
+    now = datetime.utcnow()
+
+    def due(at):
+        return {i["item_id"] for i in checks.select_items(db_session, limit=10, due_only=True, now=at)}
+
+    assert due(now) == {wrong, ids["د"]}                      # never answered, or last answered wrong
+    assert due(now + timedelta(hours=checks.RIGHT_ONCE_REST_HOURS + 1)) == {wrong, ids["د"], once}
+    assert twice in due(now + timedelta(days=checks.RIGHT_TWICE_REST_DAYS + 1))

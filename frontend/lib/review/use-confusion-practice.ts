@@ -57,13 +57,14 @@ export function useConfusionPractice(sessionId: string | null, enabled: boolean)
     });
     return () => { generation.current++; if (polling.current) clearTimeout(polling.current); };
   }, [sessionId, enabled]);
-  function submitted() {
-    if (!enabled || !sessionId) return;
+  /** Returns whether a match prompt or a pair exercise takes this submission boundary. */
+  function submitted(): boolean {
+    if (!enabled || !sessionId) return false;
     since.current++;
     const needsMatch = library.current?.unresolved.find(c => c.state === "needs_confirmation" && c.session_id === sessionId && !asked.current.has(c.capture_id));
     if (!active && !matching && needsMatch) {
       asked.current.add(needsMatch.capture_id); setMatching(needsMatch);
-      void refresh(generation.current); return;
+      void refresh(generation.current); return true;
     }
     if (since.current >= 2 && !active && !matching) {
       const ready = readyPairs(library.current, done.current, shown.current);
@@ -72,9 +73,12 @@ export function useConfusionPractice(sessionId: string | null, enabled: boolean)
         shown.current.add(pair.id);
         setActive({pair: {...pair, offline: library.current?.offline}, start: pair.practice_start ?? 0, showLesson: (pair.practice_step ?? 0) === 0});
         since.current = 0;
+        void refresh(generation.current);
+        return true;
       }
     }
     void refresh(generation.current);
+    return !!(active || matching);
   }
   function rest() {
     // Finishing or closing rests the pair locally too, so offline or before the server catches up it stays away.

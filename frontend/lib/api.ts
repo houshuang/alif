@@ -1163,7 +1163,7 @@ export async function acknowledgeReintro(
 }
 
 export interface CardShownPayload {
-  card_type: "intro" | "sentence" | "passage" | "reintro" | "verse" | "grammar" | "wrapup" | "checkpoint" | "followup_fragment" | "progress" | "snap_tap";
+  card_type: "intro" | "sentence" | "passage" | "reintro" | "verse" | "grammar" | "wrapup" | "checkpoint" | "followup_fragment" | "progress" | "snap_tap" | "grammar_check";
   session_id?: string | null;
   lemma_id?: number | null;
   sentence_id?: number | null;
@@ -1806,8 +1806,9 @@ export async function getGrammarNext(
   category: import("./grammar-checks").GrammarCategory | null,
   exclude: number[] = [],
   limit = 10,
+  options: { due?: boolean; grouped?: boolean } = {},
 ): Promise<{ items: import("./grammar-checks").GrammarItem[] }> {
-  const q = [`limit=${limit}`, "grouped=true", ...(category ? [`category=${category}`] : []), ...exclude.map(id => `exclude=${id}`)];
+  const q = [`limit=${limit}`, `grouped=${options.grouped ?? true}`, ...(options.due ? ["due=true"] : []), ...(category ? [`category=${category}`] : []), ...exclude.map(id => `exclude=${id}`)];
   return fetchApi(`/api/grammar-checks/next?${q.join("&")}`);
 }
 

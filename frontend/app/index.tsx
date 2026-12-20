@@ -76,6 +76,8 @@ import WordInfoCard, { FocusWordMark } from "../lib/review/WordInfoCard";
 import { ConfusorPrompt } from "../lib/review/ManualConfusionMatch";
 import ConfusionPractice from "../lib/review/ConfusionPractice";
 import { useConfusionPractice } from "../lib/review/use-confusion-practice";
+import GrammarCheckCard from "../lib/review/GrammarCheckCard";
+import { useGrammarInterlude } from "../lib/review/use-grammar-interlude";
 import { useReadingTimer } from "../lib/review/use-reading-timer";
 import { loadHearFirst, saveHearFirst, speechUrl, warmSpeech } from "../lib/review/hear-first";
 import { WordDetailsModal } from "../lib/review/WordDetailsModal";
@@ -438,6 +440,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   const [sentenceSession, setSentenceSession] =
     useState<SentenceReviewSession | null>(null);
   const confusionPractice = useConfusionPractice(sentenceSession?.session_id ?? null, mode === "reading");
+  const grammarInterlude = useGrammarInterlude(sentenceSession?.session_id ?? null, mode === "reading");
   const [cardIndex, setCardIndex] = useState(0);
   const [cardState, setCardState] = useState<CardState>("front");
   const [loading, setLoading] = useState(true);
@@ -868,7 +871,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   useEffect(() => {
     const done = results && results.total >= totalCards && totalCards > 0;
     if (!done || inWrapUp || sessionStopped || loading || submittingReview || continuingRef.current
-      || confusionPractice.active || confusionPractice.matching) return;
+      || confusionPractice.active || confusionPractice.matching || grammarInterlude.active) return;
     continuingRef.current = true;
     if (mode === "reading" && totalCards >= TODAY_CARD_MIN_BATCH) {
       // Shown at once so it never replaces a card the learner has started;
@@ -884,7 +887,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       if (sentenceSession) await dropCachedSession(mode, sentenceSession.session_id).catch(() => {});
       await loadSession();
     })().finally(() => { continuingRef.current = false; });
-  }, [results, totalCards, inWrapUp, sessionStopped, loading, submittingReview, sentenceSession, mode, confusionPractice.active, confusionPractice.matching]);
+  }, [results, totalCards, inWrapUp, sessionStopped, loading, submittingReview, sentenceSession, mode, confusionPractice.active, confusionPractice.matching, grammarInterlude.active]);
 
   // Check only between cards; never replace a sentence the learner is reading.
   // A layout effect, so a due check is decided before the next card is painted.
@@ -894,10 +897,10 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   useLayoutEffect(() => {
     const done = results && results.total >= totalCards;
     if (!loading && !submittingReview && !sessionStopped && !todayCard && !done && cardIndex < totalCards
-      && !confusionPractice.active && !confusionPractice.matching) {
+      && !confusionPractice.active && !confusionPractice.matching && !grammarInterlude.active) {
       if (!maybeShowFollowup()) maybeFireCheckpoint();
     }
-  }, [loading, submittingReview, cardIndex, sentenceSession?.session_id, todayCard === null, confusionPractice.active, confusionPractice.matching]);
+  }, [loading, submittingReview, cardIndex, sentenceSession?.session_id, todayCard === null, confusionPractice.active, confusionPractice.matching, grammarInterlude.active]);
 
   // TTS audio playback for listening mode — wait until session data is loaded
   useEffect(() => {
@@ -1714,7 +1717,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       return next;
     });
 
-    confusionPractice.submitted();
+    grammarInterlude.submitted(confusionPractice.submitted());
     advanceAfterSubmit(signal);
   }
 
@@ -2221,7 +2224,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   const showingGrammarLesson = grammarLessons.length > 0 && grammarLessonIndex < grammarLessons.length;
   const showingReintro = reintroCards.length > 0 && reintroIndex < reintroCards.length;
   const readingSentenceVisible = mode === "reading" && !loading && !isSessionDone && !inWrapUp && !todayCard
-    && !checkpointPending && !sessionStopped && !confusionPractice.active && !confusionPractice.matching
+    && !checkpointPending && !sessionStopped && !confusionPractice.active && !confusionPractice.matching && !grammarInterlude.active
     && !showingGrammarLesson && !showingReintro && currentSlot?.type === "sentence";
   const timing = useReadingTimer(sentenceSession ? `${sentenceSession.session_id}:${cardIndex}` : null,
     readingSentenceVisible);
@@ -2286,6 +2289,12 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
       <ConfusionPractice key={`${confusionPractice.active.pair.id}:${confusionPractice.active.start}`}
         pair={confusionPractice.active.pair} start={confusionPractice.active.start} showLesson={confusionPractice.active.showLesson} sessionId={sentenceSession.session_id}
         onClose={confusionPractice.skip} onComplete={confusionPractice.complete} onPairChanged={confusionPractice.pairChanged} />
+    </View>;
+  }
+  if (grammarInterlude.active && sentenceSession) {
+    return <View style={styles.container}>
+      <GrammarCheckCard key={grammarInterlude.active.item_id} item={grammarInterlude.active}
+        onDone={grammarInterlude.close} onClose={grammarInterlude.close} />
     </View>;
   }
 

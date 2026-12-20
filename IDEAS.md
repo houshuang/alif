@@ -3542,7 +3542,7 @@ After importing ~100 textbook pages via OCR, 411 words entered the system with a
 ## Grammar checks (2026-12-18)
 
 Built: `/api/grammar-checks` with 50 hand-written items (experiment log 2026-12-18). Open:
-- An app screen (under More, like Dialect Lines): built 2026-12-20 (`app/grammar.tsx`). Still open: a check shown after a sentence card that was marked understood, on that same sentence.
+- An app screen (under More, like Dialect Lines): built 2026-12-20 (`app/grammar.tsx`), and since the same day one check after every fifth sentence card in reading review (experiment log 2026-12-20). Open there: choosing items by the learner's weak categories instead of the server's order; a check on the sentence just read. Still open: a check shown after a sentence card that was marked understood, on that same sentence.
 - Keys 1–4, Enter, Z and T on the app's web build (the backend page has them; the app screen does not).
 - Items generated from the learner's own reviewed sentences: take a sentence marked understood, ask a model for three translations that each change one grammar point, check with a second judge.
 - More categories: noun or verb (the same letters read as either), definite/indefinite, idafa against adjective, feminine/masculine agreement, conditional sentences, relative clauses without a pronoun.
