@@ -12,7 +12,13 @@
     "The two boys are at school.",
     "The girls are at school."
    ],
-   "note": "أولاد is the plural of ولد. Two boys: الولدان."
+   "note": "أولاد is the plural of ولد. Two boys: الولدان.",
+   "contrasts": [
+    null,
+    "الْوَلَدُ فِي الْمَدْرَسَةِ.",
+    "الْوَلَدَانِ فِي الْمَدْرَسَةِ.",
+    "الْبَنَاتُ فِي الْمَدْرَسَةِ."
+   ]
   },
   {
    "key": "n2",
@@ -25,7 +31,13 @@
     "I read many books this month.",
     "I read the book this month."
    ],
-   "note": "ـين on كتاب is the dual. The plural is كتب."
+   "note": "ـين on كتاب is the dual. The plural is كتب.",
+   "contrasts": [
+    null,
+    "قَرَأْتُ كِتَابًا فِي هَذَا الشَّهْرِ.",
+    "قَرَأْتُ كُتُبًا كَثِيرَةً فِي هَذَا الشَّهْرِ.",
+    "قَرَأْتُ الْكِتَابَ فِي هَذَا الشَّهْرِ."
+   ]
   },
   {
    "key": "n3",
@@ -38,7 +50,13 @@
     "The two teachers are in the room.",
     "The women teachers are in the room."
    ],
-   "note": "ـون is the masculine plural. Dual: المعلمان. Women: المعلمات."
+   "note": "ـون is the masculine plural. Dual: المعلمان. Women: المعلمات.",
+   "contrasts": [
+    null,
+    "الْمُعَلِّمُ فِي الْغُرْفَةِ.",
+    "الْمُعَلِّمَانِ فِي الْغُرْفَةِ.",
+    "الْمُعَلِّمَاتُ فِي الْغُرْفَةِ."
+   ]
   },
   {
    "key": "n4",
@@ -51,7 +69,13 @@
     "We saw two old houses in the city.",
     "We saw the old house in the city."
    ],
-   "note": "بيوت is the plural of بيت. A plural of things takes a feminine singular adjective: قديمة."
+   "note": "بيوت is the plural of بيت. A plural of things takes a feminine singular adjective: قديمة.\nOne house: بيتا, without و. ـًا only marks an indefinite object; it says nothing about number.",
+   "contrasts": [
+    null,
+    "رَأَيْنَا بَيْتًا قَدِيمًا فِي الْمَدِينَةِ.",
+    "رَأَيْنَا بَيْتَيْنِ قَدِيمَيْنِ فِي الْمَدِينَةِ.",
+    "رَأَيْنَا الْبَيْتَ الْقَدِيمَ فِي الْمَدِينَةِ."
+   ]
   },
   {
    "key": "n5",
@@ -64,7 +88,13 @@
     "Some men came to the house.",
     "The man came to the house."
    ],
-   "note": "ـان is the dual. The plural is رجال."
+   "note": "ـان is the dual. The plural is رجال.",
+   "contrasts": [
+    null,
+    "جَاءَ رَجُلٌ إِلَى الْبَيْتِ.",
+    "جَاءَ رِجَالٌ إِلَى الْبَيْتِ.",
+    "جَاءَ الرَّجُلُ إِلَى الْبَيْتِ."
+   ]
   },
   {
    "key": "n6",
@@ -77,7 +107,13 @@
     "The men students study at the university.",
     "The two women students study at the university."
    ],
-   "note": "ـات and the verb ending ـن: feminine plural."
+   "note": "ـات and the verb ending ـن: feminine plural.",
+   "contrasts": [
+    null,
+    "الطَّالِبَةُ تَدْرُسُ فِي الْجَامِعَةِ.",
+    "الطُّلَّابُ يَدْرُسُونَ فِي الْجَامِعَةِ.",
+    "الطَّالِبَتَانِ تَدْرُسَانِ فِي الْجَامِعَةِ."
+   ]
   },
   {
    "key": "n7",
@@ -90,7 +126,13 @@
     "These are two big cities.",
     "This is the big city."
    ],
-   "note": "مدن is the plural of مدينة. هذه is used for a plural of things."
+   "note": "مدن is the plural of مدينة. هذه is used for a plural of things.",
+   "contrasts": [
+    null,
+    "هَذِهِ مَدِينَةٌ كَبِيرَةٌ.",
+    "هَاتَانِ مَدِينَتَانِ كَبِيرَتَانِ.",
+    "هَذِهِ هِيَ الْمَدِينَةُ الْكَبِيرَةُ."
+   ]
   },
   {
    "key": "n8",
@@ -103,7 +145,13 @@
     "two friends",
     "my friend"
    ],
-   "note": "Plural of صديق."
+   "note": "Plural of صديق.",
+   "contrasts": [
+    null,
+    "صَدِيق",
+    "صَدِيقَانِ",
+    "صَدِيقِي"
+   ]
   },
   {
    "key": "n9",
@@ -116,7 +164,13 @@
     "two women",
     "the woman"
    ],
-   "note": "Plural of امرأة."
+   "note": "Plural of امرأة.",
+   "contrasts": [
+    null,
+    "اِمْرَأَة",
+    "اِمْرَأَتَانِ",
+    "الْمَرْأَة"
+   ]
   },
   {
    "key": "n10",
@@ -129,7 +183,13 @@
     "I have three sisters and brothers.",
     "I have a sister and three brothers."
    ],
-   "note": "أخوات = sisters, إخوة = brothers; أخ is singular."
+   "note": "أخوات = sisters, إخوة = brothers; أخ is singular.",
+   "contrasts": [
+    null,
+    "لِي ثَلَاثَةُ إِخْوَةٍ وَأُخْتٌ.",
+    "لِي ثَلَاثُ أَخَوَاتٍ وَإِخْوَةٌ.",
+    "لِي أُخْتٌ وَثَلَاثَةُ إِخْوَةٍ."
+   ]
   },
   {
    "key": "c1",
@@ -389,7 +449,13 @@
     "The teacher saw him in the street.",
     "The teacher saw us in the street."
    ],
-   "note": "ـني on a verb = me, the object. I saw: رأيت."
+   "note": "ـني on a verb = me, the object. I saw: رأيت.\nرآ is the he-form, so المعلم after it is the doer.",
+   "contrasts": [
+    null,
+    "رَأَيْتُ الْمُعَلِّمَ فِي الشَّارِعِ.",
+    "رَآهُ الْمُعَلِّمُ فِي الشَّارِعِ.",
+    "رَآنَا الْمُعَلِّمُ فِي الشَّارِعِ."
+   ]
   },
   {
    "key": "r2",
@@ -402,7 +468,13 @@
     "His mother asked me about school.",
     "I asked his mother about school."
    ],
-   "note": "سألتـ = she asked; ـه = him; أمه is the one asking."
+   "note": "سألتـ = she asked; ـه = him; أمه is the one asking.\nHe asked would be سأل, without ـت.",
+   "contrasts": [
+    null,
+    "سَأَلَ أُمَّهُ عَنِ الْمَدْرَسَةِ.",
+    "سَأَلَتْنِي أُمُّهُ عَنِ الْمَدْرَسَةِ.",
+    "سَأَلْتُ أُمَّهُ عَنِ الْمَدْرَسَةِ."
+   ]
   },
   {
    "key": "r3",
@@ -415,7 +487,13 @@
     "My friend gave him a book.",
     "He gave my friend a book."
    ],
-   "note": "ـني = me. I gave: أعطيت."
+   "note": "ـني = me. I gave: أعطيت.",
+   "contrasts": [
+    null,
+    "أَعْطَيْتُ صَدِيقِي كِتَابًا.",
+    "أَعْطَاهُ صَدِيقِي كِتَابًا.",
+    "أَعْطَى صَدِيقِي كِتَابًا."
+   ]
   },
   {
    "key": "r4",
@@ -428,7 +506,13 @@
     "the men I saw yesterday",
     "the man who saw him yesterday"
    ],
-   "note": "رأيتـ = I saw; ـه points back to the man."
+   "note": "رأيتـ = I saw; ـه points back to the man.\nWho saw him has no ـت: رآه.",
+   "contrasts": [
+    null,
+    "الرَّجُلُ الَّذِي رَآنِي أَمْسِ",
+    "الرِّجَالُ الَّذِينَ رَأَيْتُهُمْ أَمْسِ",
+    "الرَّجُلُ الَّذِي رَآهُ أَمْسِ"
+   ]
   },
   {
    "key": "r5",
@@ -441,7 +525,13 @@
     "the man who saw him yesterday",
     "the man who saw us yesterday"
    ],
-   "note": "رآ = he saw; ـني = me."
+   "note": "رآ = he saw; ـني = me.",
+   "contrasts": [
+    null,
+    "الرَّجُلُ الَّذِي رَأَيْتُهُ أَمْسِ",
+    "الرَّجُلُ الَّذِي رَآهُ أَمْسِ",
+    "الرَّجُلُ الَّذِي رَآنَا أَمْسِ"
+   ]
   },
   {
    "key": "r6",
@@ -454,7 +544,13 @@
     "My grandfather visited them in the summer.",
     "Our grandfather visited me in the summer."
    ],
-   "note": "زارَنا = he visited us. We visited: زُرْنا."
+   "note": "زارَنا = he visited us. We visited: زُرْنا.\nThe full form زار is the he-form, so جدي after it is the doer.",
+   "contrasts": [
+    null,
+    "زُرْنَا جَدِّي فِي الصَّيْفِ.",
+    "زَارَهُمْ جَدِّي فِي الصَّيْفِ.",
+    "زَارَنِي جَدُّنَا فِي الصَّيْفِ."
+   ]
   },
   {
    "key": "r7",
@@ -467,7 +563,13 @@
     "The father helps my son.",
     "The father helps her son."
    ],
-   "note": "Verb, then the doer, then the object: ابنه = his son."
+   "note": "Verb, then the doer, then the object: ابنه = his son.",
+   "contrasts": [
+    null,
+    "يُسَاعِدُ الِابْنُ أَبَاهُ.",
+    "يُسَاعِدُ الْأَبُ ابْنِي.",
+    "يُسَاعِدُ الْأَبُ ابْنَهَا."
+   ]
   },
   {
    "key": "r8",
@@ -481,7 +583,13 @@
     "They wrote this book a hundred years ago."
    ],
    "note": "كُتِبَ is passive: was written.",
-   "display": "كُتب هذا الكتاب قبل مئة سنة."
+   "display": "كُتب هذا الكتاب قبل مئة سنة.",
+   "contrasts": [
+    null,
+    "كَتَبَ هَذَا الْكِتَابَ قَبْلَ مِئَةِ سَنَةٍ.",
+    "سَيُكْتَبُ هَذَا الْكِتَابُ بَعْدَ مِئَةِ سَنَةٍ.",
+    "كَتَبُوا هَذَا الْكِتَابَ قَبْلَ مِئَةِ سَنَةٍ."
+   ]
   },
   {
    "key": "r9",
@@ -494,7 +602,13 @@
     "The girl took the book from my brother.",
     "I took the girl's book from her brother."
    ],
-   "note": "أخذت البنت = the girl took; أخيها = her brother."
+   "note": "أخذت البنت = the girl took; أخيها = her brother.",
+   "contrasts": [
+    null,
+    "أَخَذَ أَخُوهَا الْكِتَابَ مِنَ الْبِنْتِ.",
+    "أَخَذَتِ الْبِنْتُ الْكِتَابَ مِنْ أَخِي.",
+    "أَخَذْتُ كِتَابَ الْبِنْتِ مِنْ أَخِيهَا."
+   ]
   },
   {
    "key": "r10",
@@ -507,7 +621,13 @@
     "they know her",
     "we know him"
    ],
-   "note": "يـ…ـون = they; ـه = him."
+   "note": "يـ…ـون = they; ـه = him.",
+   "contrasts": [
+    null,
+    "يَعْرِفُهُمْ",
+    "يَعْرِفُونَهَا",
+    "نَعْرِفُهُ"
+   ]
   },
   {
    "key": "t1",

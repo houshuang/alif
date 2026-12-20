@@ -20,7 +20,8 @@ Built inside Alif: tables `grammar_check_items` / `grammar_check_answers`, servi
   a verb with an object pronoun, with and without a named doer, in both directions; number 12:
   broken plurals against singulars with ـًا). Each has a breakdown of the form in `note` (one
   line per point) and `contrasts`: the Arabic that each wrong option would be, shown under the
-  option after a wrong answer. No unknown words; 17 kept although flagged, for the same known
+  option after a wrong answer. Since 2026-12-20 the number and role items of the first two
+  sets carry `contrasts` as well (36 items). No unknown words; 17 kept although flagged, for the same known
   words under 60 days and resolver misreadings as before (plus كتابا, زرنا, مدنا, أباها, أمنا, ابني).
 - `build_preview.py` → `preview.html`: the same page with the three item sets inlined (ids 1–50, 51–90, 91–120), for opening as a file.
   Answers stay in the browser's localStorage and do not reach Alif; "Copy results" exports them.

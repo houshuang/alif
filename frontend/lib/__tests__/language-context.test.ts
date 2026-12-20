@@ -43,6 +43,7 @@ const EXPECTED: Record<string, AppLanguage | "shared"> = {
   clips: "ar",
   dialect: "ar",
   ladder: "ar",
+  grammar: "ar",
   confusions: "ar",
   learn: "ar",
   "book-import": "ar",

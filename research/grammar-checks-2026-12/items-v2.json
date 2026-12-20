@@ -181,7 +181,13 @@
     "We saw them in the market.",
     "I saw him in the market."
    ],
-   "note": "رأينا = we saw; ـه = him."
+   "note": "رأينا = we saw; ـه = him.",
+   "contrasts": [
+    null,
+    "رَآنَا فِي السُّوقِ.",
+    "رَأَيْنَاهُمْ فِي السُّوقِ.",
+    "رَأَيْتُهُ فِي السُّوقِ."
+   ]
   },
   {
    "key": "r13",
@@ -194,7 +200,13 @@
     "He saw me in the market.",
     "They saw us in the market."
    ],
-   "note": "رآ = he saw; ـنا = us. We saw: رأينا."
+   "note": "رآ = he saw; ـنا = us. We saw: رأينا.\nرآ is always he saw; whatever is attached is the one seen.",
+   "contrasts": [
+    null,
+    "رَأَيْنَاهُ فِي السُّوقِ.",
+    "رَآنِي فِي السُّوقِ.",
+    "رَأَوْنَا فِي السُّوقِ."
+   ]
   },
   {
    "key": "r14",
@@ -207,7 +219,13 @@
     "My brother helped us.",
     "My brother helped him."
    ],
-   "note": "ـني = me. I helped: ساعدت."
+   "note": "ـني = me. I helped: ساعدت.",
+   "contrasts": [
+    null,
+    "سَاعَدْتُ أَخِي.",
+    "سَاعَدَنَا أَخِي.",
+    "سَاعَدَهُ أَخِي."
+   ]
   },
   {
    "key": "r15",
@@ -220,7 +238,13 @@
     "Her mother gave me a book.",
     "Her mother gave him a book."
    ],
-   "note": "أعطتـ = she gave; ـها = her; أمها is the doer."
+   "note": "أعطتـ = she gave; ـها = her; أمها is the doer.",
+   "contrasts": [
+    null,
+    "أَعْطَتْ أُمَّهَا كِتَابًا.",
+    "أَعْطَتْنِي أُمُّهَا كِتَابًا.",
+    "أَعْطَتْهُ أُمُّهَا كِتَابًا."
+   ]
   },
   {
    "key": "r16",
@@ -233,7 +257,13 @@
     "The director knows him.",
     "The director knows us."
    ],
-   "note": "يعرف = he knows; ـهم = them; المدير is the doer."
+   "note": "يعرف = he knows; ـهم = them; المدير is the doer.",
+   "contrasts": [
+    null,
+    "يَعْرِفُونَ الْمُدِيرَ.",
+    "يَعْرِفُهُ الْمُدِيرُ.",
+    "يَعْرِفُنَا الْمُدِيرُ."
+   ]
   },
   {
    "key": "r17",
@@ -246,7 +276,13 @@
     "He loves her and she loves me.",
     "She loves him and he loves me."
    ],
-   "note": "أ = I, ـها = her; تـ = she, ـني = me."
+   "note": "أ = I, ـها = her; تـ = she, ـني = me.",
+   "contrasts": [
+    null,
+    "أُحِبُّهُ وَيُحِبُّنِي.",
+    "يُحِبُّهَا وَتُحِبُّنِي.",
+    "تُحِبُّهُ وَيُحِبُّنِي."
+   ]
   },
   {
    "key": "r18",
@@ -259,7 +295,13 @@
     "the girl who asked him about the way",
     "the girls who asked me about the way"
    ],
-   "note": "سألتـ = she asked; ـني = me."
+   "note": "سألتـ = she asked; ـني = me.",
+   "contrasts": [
+    null,
+    "الْبِنْتُ الَّتِي سَأَلْتُهَا عَنِ الطَّرِيقِ",
+    "الْبِنْتُ الَّتِي سَأَلَتْهُ عَنِ الطَّرِيقِ",
+    "الْبَنَاتُ اللَّوَاتِي سَأَلْنَنِي عَنِ الطَّرِيقِ"
+   ]
   },
   {
    "key": "r19",
@@ -272,7 +314,14 @@
     "the girl who asked her about the way",
     "the girl he asked about the way"
    ],
-   "note": "سألتـ = I asked; ـها points back to the girl.", "display": "البنت التي سألتُها عن الطريق"
+   "note": "سألتـ = I asked; ـها points back to the girl.",
+   "display": "البنت التي سألتُها عن الطريق",
+   "contrasts": [
+    null,
+    "الْبِنْتُ الَّتِي سَأَلَتْنِي عَنِ الطَّرِيقِ",
+    "الْبِنْتُ الَّتِي سَأَلَتْهَا عَنِ الطَّرِيقِ",
+    "الْبِنْتُ الَّتِي سَأَلَهَا عَنِ الطَّرِيقِ"
+   ]
   },
   {
    "key": "r20",
@@ -285,7 +334,13 @@
     "Their father left him at home.",
     "Their father left us at home."
    ],
-   "note": "ترك = he left; ـهم = them; أبوهم is the doer."
+   "note": "ترك = he left; ـهم = them; أبوهم is the doer.\nأبوهم with و is the doer form. As the one left it is أباهم, and they left is تركوا.",
+   "contrasts": [
+    null,
+    "تَرَكُوا أَبَاهُمْ فِي الْبَيْتِ.",
+    "تَرَكَهُ أَبُوهُمْ فِي الْبَيْتِ.",
+    "تَرَكَنَا أَبُوهُمْ فِي الْبَيْتِ."
+   ]
   },
   {
    "key": "t12",
@@ -415,7 +470,13 @@
     "The boys (several) entered the house.",
     "The boy entered the two houses."
    ],
-   "note": "ـان = two. Several: الأولاد."
+   "note": "ـان = two. Several: الأولاد.",
+   "contrasts": [
+    null,
+    "دَخَلَ الْوَلَدُ الْبَيْتَ.",
+    "دَخَلَ الْأَوْلَادُ الْبَيْتَ.",
+    "دَخَلَ الْوَلَدُ الْبَيْتَيْنِ."
+   ]
   },
   {
    "key": "n12",
@@ -428,7 +489,13 @@
     "There are several girls in the room.",
     "There are two boys in the room."
    ],
-   "note": "ـان = two. Several: بنات."
+   "note": "ـان = two. Several: بنات.",
+   "contrasts": [
+    null,
+    "فِي الْغُرْفَةِ بِنْتٌ.",
+    "فِي الْغُرْفَةِ بَنَاتٌ.",
+    "فِي الْغُرْفَةِ وَلَدَانِ."
+   ]
   },
   {
    "key": "n13",
@@ -441,7 +508,13 @@
     "The men teachers know that.",
     "The two women teachers know that."
    ],
-   "note": "ـات on the noun and ـن on the verb: several women."
+   "note": "ـات on the noun and ـن on the verb: several women.",
+   "contrasts": [
+    null,
+    "الْمُعَلِّمَةُ تَعْرِفُ ذَلِكَ.",
+    "الْمُعَلِّمُونَ يَعْرِفُونَ ذَلِكَ.",
+    "الْمُعَلِّمَتَانِ تَعْرِفَانِ ذَلِكَ."
+   ]
   },
   {
    "key": "n14",
@@ -454,7 +527,13 @@
     "I saw two men in the street.",
     "I saw the man in the street."
    ],
-   "note": "رجال is the plural of رجل. Two: رجلين."
+   "note": "رجال is the plural of رجل. Two: رجلين.\nOne man: رجلا. The plural has its own alif inside the word: رجالا.",
+   "contrasts": [
+    null,
+    "رَأَيْتُ رَجُلًا فِي الشَّارِعِ.",
+    "رَأَيْتُ رَجُلَيْنِ فِي الشَّارِعِ.",
+    "رَأَيْتُ الرَّجُلَ فِي الشَّارِعِ."
+   ]
   },
   {
    "key": "n15",
@@ -467,7 +546,13 @@
     "The two girls went to school.",
     "The boys went to school."
    ],
-   "note": "بنات is the plural of بنت; ـن on the verb = they, women."
+   "note": "بنات is the plural of بنت; ـن on the verb = they, women.",
+   "contrasts": [
+    null,
+    "الْبِنْتُ ذَهَبَتْ إِلَى الْمَدْرَسَةِ.",
+    "الْبِنْتَانِ ذَهَبَتَا إِلَى الْمَدْرَسَةِ.",
+    "الْأَوْلَادُ ذَهَبُوا إِلَى الْمَدْرَسَةِ."
+   ]
   },
   {
    "key": "n16",
@@ -480,7 +565,13 @@
     "two men",
     "the man"
    ],
-   "note": "Plural of رجل."
+   "note": "Plural of رجل.",
+   "contrasts": [
+    null,
+    "رَجُل",
+    "رَجُلَانِ",
+    "الرَّجُل"
+   ]
   },
   {
    "key": "n17",
@@ -493,7 +584,13 @@
     "He has brothers and sisters.",
     "He has two sisters and a brother."
    ],
-   "note": "أخوان = two brothers; أخت is singular."
+   "note": "أخوان = two brothers; أخت is singular.",
+   "contrasts": [
+    null,
+    "لَهُ أَخٌ وَأُخْتٌ.",
+    "لَهُ إِخْوَةٌ وَأَخَوَاتٌ.",
+    "لَهُ أُخْتَانِ وَأَخٌ."
+   ]
   },
   {
    "key": "c9",

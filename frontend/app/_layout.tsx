@@ -260,6 +260,7 @@ function LayoutInner({ online }: { online: boolean }) {
           }}
         />
         <Tabs.Screen name="dialect" options={{ href: null, title: "Dialect", headerShown: false }} />
+        <Tabs.Screen name="grammar" options={{ href: null, title: "Grammar Checks", headerShown: false }} />
         <Tabs.Screen
           name="podcast"
           options={{

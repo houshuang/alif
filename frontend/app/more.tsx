@@ -195,6 +195,11 @@ export default function MoreScreen() {
         onPress={() => router.push("/dialect")}
       />
       <NavRow
+        icon="git-compare-outline"
+        label="Grammar Checks"
+        onPress={() => router.push("/grammar")}
+      />
+      <NavRow
         icon="headset-outline"
         label="Listening"
         onPress={() => router.push("/listening")}
