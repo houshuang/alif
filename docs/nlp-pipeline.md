@@ -413,6 +413,23 @@ Generator audit against CAMeL (`audit_generator.py`): for 257 of 275 weak verbs 
 has the same form of the same verb with the same vowels; the 18 others are stored-data
 problems (a wrong present, a phrase stored as a verb) or verbs CAMeL lacks.
 
+### Accusative alif and contradicted whole-word matches (2026-12-20)
+Two rules, live in both modes, each measured on the 18 December snapshot
+(`research/analysis-2026-12-18-resolver-patterns.md`):
+
+- **Accusative alif first.** A surface that ends in ـًا (كِتَابًا) resolves without the alif
+  through the vocabulary layers before any clitic parse. Until 2026-12-20 only the strict
+  mode did this, and generation read كِتَابًا as كَ + تَابَ. The rest of the strict mode (the
+  narrower CAMeL fallback) is still strict-only. Rollback `ALIF_ACCUSATIVE_ALIF_FIRST=0`.
+- **A contradicted whole-word match yields.** When the token's marks contradict every
+  stored spelling of the whole-word match, a clitic parse is taken instead if it is not a
+  tie, the marks positively fit its entry, what follows the stem can be a pronoun (يَدْهَنُ is
+  not يَد + هُنَّ), and a particle ending in sukun keeps it (فَقَدَ is not فَ + قَدْ). فَأَخَذَ is then
+  فَ + أَخَذَ, not فَخِذ "thigh"; `decided_by = vocalization`, the whole-word match goes to
+  `alternatives`. Unmarked text is unaffected. Rollback `ALIF_CONTRADICTED_EXACT_YIELDS=0`.
+
+Not reached by either: وَفِي as وَفِيّ, عَمِّي as أَعْمَى, ابْنِي as بَنَى (the analysis, section 3).
+
 ### Citation forms: `lookup_lemma_citation()` (2026-07-15)
 `lookup_lemma_id(surface, lookup)` is the running-text API; after exact-surface
 resolution it delegates ordinary tokens to `lookup_lemma()`, whose

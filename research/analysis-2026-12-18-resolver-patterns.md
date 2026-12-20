@@ -6,7 +6,8 @@ corrections, 52 still wrong after the shortened-verb fix) named the patterns bel
 measured on the production snapshot of 18 December with
 `research/resolver-patterns-2026-12/replay_switch.py`: every verified sentence word
 (256,141) and story word (20,584) resolved with a rule off and on, compared with the stored
-link. Two rules are built behind switches that are **off**; nothing live has changed.
+link. Two rules were built behind switches and switched on on 20 December 2026
+(rollback: set the switch to `0`).
 
 ## 1. Indefinite accusative: كِتَابًا read as كَ + تَابَ
 
