@@ -11,6 +11,7 @@ import { BASE_URL } from "./api";
 import {
   computeResumeStartMillis,
   EMPTY_PLAYBACK_STATE,
+  isAtEnd,
   loadPlaybackState,
   nextPlaybackRate,
   PodcastPlaybackState,
@@ -266,17 +267,24 @@ class PodcastPlayerController {
       this.isPlaying = false;
       this.persistPosition(this.currentFilename, this.positionMillis, this.durationMillis, true);
       this.emit();
+    } else if (isAtEnd(this.positionMillis, this.durationMillis)) {
+      void this.startOver();
     } else {
-      const rate = this.playbackState.rate || 1.0;
-      if (Math.abs(rate - 1.0) > 0.01) {
-        try {
-          this.player.setPlaybackRate(rate);
-        } catch {}
-      }
-      this.player.play();
-      this.isPlaying = true;
-      this.emit();
+      this.resume();
     }
+  }
+
+  private resume(): void {
+    if (!this.player) return;
+    const rate = this.playbackState.rate || 1.0;
+    if (Math.abs(rate - 1.0) > 0.01) {
+      try {
+        this.player.setPlaybackRate(rate);
+      } catch {}
+    }
+    this.player.play();
+    this.isPlaying = true;
+    this.emit();
   }
 
   async seekToMillis(targetMs: number): Promise<void> {
@@ -286,6 +294,11 @@ class PodcastPlayerController {
     this.emit();
     await this.player.seekTo(clamped / 1000).catch(() => {});
     this.persistPosition(this.currentFilename, clamped, this.durationMillis, true);
+  }
+
+  async startOver(): Promise<void> {
+    await this.seekToMillis(0);
+    if (!this.isPlaying) this.resume();
   }
 
   async seekRelativeMillis(deltaMs: number): Promise<void> {
