@@ -2814,9 +2814,9 @@ def _lookup_lemma_layers(
 
 def contradicted_exact_yields() -> bool:
     """Let a whole-word match that the token's marks contradict give way to a
-    clitic reading they agree with (وَفِي is وَ + فِي, not وَفِيّ "loyal"). Off
-    unless ``ALIF_CONTRADICTED_EXACT_YIELDS=1``."""
-    return os.environ.get("ALIF_CONTRADICTED_EXACT_YIELDS", "0") == "1"
+    clitic reading they agree with (فَأَخَذَ is فَ + أَخَذَ, not فَخِذ "thigh").
+    ``ALIF_CONTRADICTED_EXACT_YIELDS=0`` switches the rule off."""
+    return os.environ.get("ALIF_CONTRADICTED_EXACT_YIELDS", "1") != "0"
 
 
 def _clitic_reading_the_marks_prefer(
@@ -3177,9 +3177,9 @@ _TANWIN_ALIF_END = re.compile("(?:\u064b\u0627|\u0627\u064b)$")
 
 def accusative_alif_first() -> bool:
     """Resolve an accusative-alif surface (كِتَابًا) without its alif first in
-    the default mode too, as the strict mode does. Off unless
-    ``ALIF_ACCUSATIVE_ALIF_FIRST=1``."""
-    return os.environ.get("ALIF_ACCUSATIVE_ALIF_FIRST", "0") == "1"
+    the default mode too, as the strict mode does.
+    ``ALIF_ACCUSATIVE_ALIF_FIRST=0`` restores the earlier default mode."""
+    return os.environ.get("ALIF_ACCUSATIVE_ALIF_FIRST", "1") != "0"
 
 
 def has_tanwin_alif(surface_form: str) -> bool:

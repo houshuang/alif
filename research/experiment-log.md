@@ -118,6 +118,17 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-20: Accusative-alif and contradicted-match rules switched on
+
+The two rules of "2026-12-18 (4)" are now on by default (learner's go-ahead, 20 December).
+Measured before the change on the 18 December snapshot: the accusative rule moves 423
+verified sentence words onto their stored link and 79 away (plural rows and stored errors,
+3 newly wrong); the contradicted-match rule 194 onto and 21 away (stored errors). Two tests
+that stated the old default behaviour (an accusative match was a CAMeL guess, or no match)
+now state the new one. **Watch:** `scripts/resolver_correction_report.py --days 7` a week
+from now; the pairs تاب → كتاب, باس → لباس, لب → لبن should be gone. Rollback:
+`ALIF_ACCUSATIVE_ALIF_FIRST=0`, `ALIF_CONTRADICTED_EXACT_YIELDS=0`.
+
 ## 2026-12-18 (4): Two resolver rules measured and built behind switches that are off
 
 No live change. `research/analysis-2026-12-18-resolver-patterns.md` has the tables.

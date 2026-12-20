@@ -250,8 +250,9 @@ class TestAgreeingCliticParse:
         _camel_says(monkeypatch, {"ليلا": 20})
         lemma_id, provenance = _resolve("لَيْلًا", lookup)
         assert lemma_id == 20
-        assert provenance.is_guess
-        assert provenance.alternatives == [21]
+        # Since 2026-12-20 the word resolves without its alif before any
+        # clitic parse, so the match is a vocabulary match, not a guess.
+        assert not provenance.is_guess
 
     def test_short_stem_does_not_outrank_camel(self, monkeypatch):
         lookup = build_lemma_lookup(
@@ -548,8 +549,8 @@ class TestStrictFallback:
             assert not provenance.is_guess
         # Without the mark there is no evidence the alif is a case ending.
         assert lookup_lemma_id("وزيرا", lookup, strict_fallback=True) is None
-        # The default path has no such layer.
-        assert lookup_lemma_id("وزيراً", lookup) is None
+        # The default path applies the same rule since 2026-12-20.
+        assert lookup_lemma_id("وزيراً", lookup) == 1
 
     def test_a_lemma_that_ends_in_the_alif_wins(self, monkeypatch):
         lookup = build_lemma_lookup(
@@ -838,7 +839,7 @@ class TestPrepositionPronounOverride:
 
 
 class TestMeasuredSwitches:
-    """Two rules measured on 2026-12-18 and off unless their switch is set."""
+    """Two rules measured on 2026-12-18; each has a switch that turns it off."""
 
     @staticmethod
     def _lemma(lemma_id, ar, bare, pos="noun", forms=None):
@@ -857,9 +858,9 @@ class TestMeasuredSwitches:
     def test_accusative_alif_comes_off_before_a_clitic_parse(self, monkeypatch):
         lemmas = [self._lemma(1, "لَبَن", "لبن"),
                   self._lemma(2, "لُبّ", "لب")]
-        monkeypatch.delenv("ALIF_ACCUSATIVE_ALIF_FIRST", raising=False)
+        monkeypatch.setenv("ALIF_ACCUSATIVE_ALIF_FIRST", "0")
         assert self._resolve(lemmas, "لَبَنًا", monkeypatch) == 2   # لُبّ + نَا
-        monkeypatch.setenv("ALIF_ACCUSATIVE_ALIF_FIRST", "1")
+        monkeypatch.delenv("ALIF_ACCUSATIVE_ALIF_FIRST")
         assert self._resolve(lemmas, "لَبَنًا", monkeypatch) == 1
 
     def test_whole_word_match_the_marks_contradict_yields_to_a_clitic_reading(self, monkeypatch):
@@ -867,9 +868,9 @@ class TestMeasuredSwitches:
                   self._lemma(2, "عِيد", "عيد"),
                   self._lemma(3, "يَد", "يد"),
                   self._lemma(4, "دَهَنَ", "دهن", "verb", {"present": "يَدْهُنُ"})]
-        monkeypatch.delenv("ALIF_CONTRADICTED_EXACT_YIELDS", raising=False)
+        monkeypatch.setenv("ALIF_CONTRADICTED_EXACT_YIELDS", "0")
         assert self._resolve(lemmas, "بِعِيدِ", monkeypatch) == 1
-        monkeypatch.setenv("ALIF_CONTRADICTED_EXACT_YIELDS", "1")
+        monkeypatch.delenv("ALIF_CONTRADICTED_EXACT_YIELDS")
         assert self._resolve(lemmas, "بِعِيدِ", monkeypatch) == 2   # بِ + عِيد
         # Without marks, and where what follows the stem cannot be a pronoun,
         # the whole-word match stands.
