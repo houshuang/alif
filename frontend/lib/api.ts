@@ -1802,6 +1802,25 @@ export async function submitLadderReview(review: import("./listening-ladder").La
   return fetchApi(`/api/listening-ladder/review`, { method: "POST", body: JSON.stringify(review) });
 }
 
+export async function getGrammarNext(
+  category: import("./grammar-checks").GrammarCategory | null,
+  exclude: number[] = [],
+  limit = 10,
+): Promise<{ items: import("./grammar-checks").GrammarItem[] }> {
+  const q = [`limit=${limit}`, "grouped=true", ...(category ? [`category=${category}`] : []), ...exclude.map(id => `exclude=${id}`)];
+  return fetchApi(`/api/grammar-checks/next?${q.join("&")}`);
+}
+
+export async function getGrammarSummary(): Promise<import("./grammar-checks").GrammarSummary> {
+  return fetchApi(`/api/grammar-checks/summary`);
+}
+
+export async function sendGrammarOp(op: import("./grammar-checks").GrammarOp): Promise<unknown> {
+  return op.kind === "answer"
+    ? fetchApi(`/api/grammar-checks/answer`, { method: "POST", body: JSON.stringify(op.answer) })
+    : fetchApi(`/api/grammar-checks/answer/undo`, { method: "POST", body: JSON.stringify({ client_answer_id: op.client_answer_id }) });
+}
+
 export async function getLadderStats(): Promise<{ theta: number; reviews: number; today: number; by_ear_recent: number | null; items: number }> {
   return fetchApi(`/api/listening-ladder/stats`);
 }
