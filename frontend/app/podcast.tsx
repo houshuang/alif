@@ -18,6 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, fontFamily, arabicText } from "../lib/theme";
 import { BASE_URL } from "../lib/api";
 import {
+  orderEpisodes,
   pickContinueFilename,
   resolveSavedPositionMillis,
 } from "../lib/podcast-playback";
@@ -72,7 +73,7 @@ export default function PodcastScreen() {
     try {
       const res = await fetch(`${BASE_URL}/api/podcasts`);
       const data = await res.json();
-      setPodcasts((data.podcasts || []).reverse());
+      setPodcasts(orderEpisodes<Podcast>((data.podcasts || []).reverse()));
     } catch { setPodcasts([]); }
     finally { setLoading(false); setRefreshing(false); }
   }, []);
@@ -292,7 +293,7 @@ export default function PodcastScreen() {
                     <Text style={st.sentNum}>{i + 1}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={st.sentAr}>{s.arabic}</Text>
-                      <Text style={st.sentEn}>{s.english}</Text>
+                      {s.english ? <Text style={st.sentEn}>{s.english}</Text> : null}
                     </View>
                   </View>
                 ))}
@@ -330,7 +331,14 @@ export default function PodcastScreen() {
                 <Ionicons name="play-forward" size={18} color={colors.text} />
                 <Text style={st.skipLabel}>30s</Text>
               </Pressable>
-              <View style={st.rateBtnPlaceholder} />
+              <Pressable
+                onPress={() => { void podcastPlayer.startOver(); }}
+                style={st.startOverBtn}
+                hitSlop={8}
+                accessibilityLabel="Start over"
+              >
+                <Ionicons name="refresh" size={20} color={colors.text} />
+              </Pressable>
             </View>
           </View>
         )}
@@ -678,7 +686,7 @@ const st = StyleSheet.create({
     backgroundColor: colors.surfaceLight, alignItems: "center",
   },
   rateBtnText: { fontSize: 12, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] },
-  rateBtnPlaceholder: { minWidth: 48 },
+  startOverBtn: { minWidth: 48, alignItems: "center" },
   miniPlayBtn: {
     width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent,
     justifyContent: "center", alignItems: "center",

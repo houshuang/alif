@@ -1,7 +1,9 @@
 import {
   computeResumeStartMillis,
   EMPTY_PLAYBACK_STATE,
+  isAtEnd,
   nextPlaybackRate,
+  orderEpisodes,
   pickContinueFilename,
   resolveSavedPositionMillis,
 } from "../podcast-playback";
@@ -31,6 +33,23 @@ describe("podcast-playback", () => {
         "ep1.mp3": { positionMillis: 990_000, durationMillis: 1_000_000, updatedAt: 10 },
       })
     ).toBe(0);
+  });
+
+  it("treats a finished episode as at the end, and one of unknown length as not", () => {
+    expect(isAtEnd(600_000, 600_000)).toBe(true);
+    expect(isAtEnd(590_000, 600_000)).toBe(false);
+    expect(isAtEnd(0, 0)).toBe(false);
+  });
+
+  it("lists book chapters first in reading order and leaves other episodes as they came", () => {
+    const ep = (filename: string, format_type: string) => ({ filename, format_type });
+    const ordered = orderEpisodes([
+      ep("walk-b.mp3", "walk"),
+      ep("book-x-02.mp3", "book"),
+      ep("story-a.mp3", "story"),
+      ep("book-x-01.mp3", "book"),
+    ]);
+    expect(ordered.map((p) => p.filename)).toEqual(["book-x-01.mp3", "book-x-02.mp3", "walk-b.mp3", "story-a.mp3"]);
   });
 
   it("rewinds 3 seconds on resume unless near the beginning", () => {

@@ -66,6 +66,18 @@ export function computeResumeStartMillis(savedMillis: number): number {
   return Math.max(0, savedMillis - RESUME_REWIND_MS);
 }
 
+/** Playing from here would produce no sound: the native player stays parked at the end. */
+export function isAtEnd(positionMillis: number, durationMillis: number): boolean {
+  return durationMillis > 0 && positionMillis >= durationMillis - 1000;
+}
+
+/** Book chapters first, in reading order; other episodes keep the order they came in. */
+export function orderEpisodes<T extends { filename: string; format_type: string }>(podcasts: T[]): T[] {
+  const chapters = podcasts.filter((p) => p.format_type === "book");
+  chapters.sort((a, b) => a.filename.localeCompare(b.filename));
+  return [...chapters, ...podcasts.filter((p) => p.format_type !== "book")];
+}
+
 export function pickContinueFilename<
   T extends { filename: string; listened_at: string | null; duration_seconds: number; listen_progress: number }
 >(podcasts: T[], state: PodcastPlaybackState): string | null {
