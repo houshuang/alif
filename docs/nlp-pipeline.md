@@ -447,7 +447,13 @@ before the pronoun: شَفَانِي is the verb + me). It runs
 
 The answer has layer `clitic`, `decided_by = vocalization`, the earlier match in
 `alternatives`. Rollback `ALIF_POSSESSIVE_MY=0`. Known cost: a feminine command spelled
-like noun + my (حَافِظِي) goes to the noun. Two proclitics (وَبِنَفْسِي) are not parsed.
+like noun + my (حَافِظِي) goes to the noun. Two proclitics (وَبِنَفْسِي) are not parsed:
+allowing them changed no answer in 276,000 verified words (2026-12-21), so it was not added.
+
+Preposition + "me" (2026-12-21): `_preposition_me_reading()`, called first inside
+`_my_reading()`, reads عَلَيَّ, إِلَيَّ and لَدَيَّ (a doubled ي with fatha after a letter with fatha,
+after an optional و or ف) as عَلَى, إِلَى and لَدَى. Before it عَلَيَّ matched the name عَلِيّ. The
+three prepositions are a fixed list; a dual or plural noun + my (يَدَيَّ) is not read here.
 
 ### Citation forms: `lookup_lemma_citation()` (2026-07-15)
 `lookup_lemma_id(surface, lookup)` is the running-text API; after exact-surface
