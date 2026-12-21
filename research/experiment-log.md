@@ -118,6 +118,42 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-21: Resolver data repair applied; عَلَيَّ; one duplicate verb merged
+
+Closes the production steps left open by "2026-12-20 (2)" and three of its open items.
+
+- **Code from "2026-12-20 (2)" went live on 20 December 18:45 UTC** with another
+  deploy of `main`, not with this entry.
+- **Dictionary repair applied (21 December).** Backup
+  `alif_pre_resolver_data_20261221_084615.db`; `fix_resolver_data_2026_12_20.py --apply`
+  changed 31 of 31 rows. The five words were imported through `import_scaffold_lemmas.py`
+  (5892 طَعْم, 5893 سَهْم, 5894 خَفْض, 5895 نَاقَشَ, 5896 نَبَات). نَبَات needed a place on the
+  script's reviewed look-alike list: its letters match a stored form of نَبَّأَ (نَبَّأْتُ without
+  its hamza), so the import took it for an existing word.
+- **Stored links.** `remap_stale_links.py --apply`: 155 distinct candidates, the judge
+  approved 27 and refused 128; 43 links moved (29 sentence words, 10 story words, 4 Quran
+  words), 3 sentence targets followed. The cron run of 20 December 21:32 had already moved
+  68 after the code went live. Afterwards no noun form of طَعْم, سَهْم or خَفْض is left on the
+  verbs; two inactive نَبَاتًا words stay on نَباتِيّ.
+- **عَلَيَّ "on me"** matched the name عَلِيّ. `_preposition_me_reading()` reads عَلَيَّ, إِلَيَّ, لَدَيَّ
+  as the preposition (`docs/nlp-pipeline.md`). Replay on the snapshot, off vs on: all 29
+  occurrences (26 sentence words, 3 story words) change, all to عَلَى; 12 move onto their
+  stored link and 17 away, and every one of the 17 is stored on the name (يَجِبُ عَلَيَّ,
+  أُغْمِيَ عَلَيَّ). Those links stay: the stored-link repair moves only nouns, adjectives and
+  shortened verbs, and both entries are inert for scheduling.
+- **Two proclitics before noun + my** (وَبِنَفْسِي): tried in the same replay, no answer
+  changed in 276,000 words. Not added.
+- **`fix_resolver_data_2026_12_21.py`.** بَنِي "sons of" is stored as the construct form of
+  1437 بَنِين; the marks then choose between it and بُنِّيّ "brown" (unmarked بني stays
+  "brown"). 2658 صَيَّح carried the conjugation and gloss of 3275 صَاح and is now its variant:
+  20 review logs, 65 sentence words, 2 story words and 37 sentence targets move, the two
+  review counts are added and the card of 3275 (more reviews) is kept. Thirteen generated
+  sentences write the Form II verb صَيَّحَ itself; it now counts as a form of صَاحَ.
+
+Still open, in `IDEAS.md`: unmarked وفي, a feminine command spelled like noun + my,
+unmarked ties after لم, the audit of stored commands, the periodic audit for misdirecting
+rows, صَحْنًا read as صَاحَ, three Form III words still linked to تَناقَشَ.
+
 ## 2026-12-20: Grammar checks between sentence cards (`grammar_interlude_v1`)
 
 **Why.** The learner, on the day the app screen shipped: "grammar drills need to appear

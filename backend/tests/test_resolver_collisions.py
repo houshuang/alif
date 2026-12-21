@@ -910,6 +910,17 @@ class TestMeasuredSwitches:
         assert sv._key_source(sv.build_lemma_lookup(lips), "شفان") == sv.MATCH_LAYER_GENERATED
         assert self._resolve(lips, "شَفَانِي", monkeypatch) is None
 
+    def test_preposition_with_me_is_not_the_name(self, monkeypatch):
+        lemmas = [self._lemma(1, "عَلِيٌّ", "علي", "noun_prop"),
+                  self._lemma(2, "عَلى", "على", "prep")]
+        assert self._resolve(lemmas, "عَلَيَّ", monkeypatch) == 2
+        assert self._resolve(lemmas, "وَعَلَيَّ", monkeypatch) == 2
+        assert self._resolve(lemmas, "عَلِيٌّ", monkeypatch) == 1
+        assert self._resolve(lemmas, "عَلِيٍّ", monkeypatch) == 1
+        assert self._resolve(lemmas, "علي", monkeypatch) == 1
+        monkeypatch.setenv("ALIF_POSSESSIVE_MY", "0")
+        assert self._resolve(lemmas, "عَلَيَّ", monkeypatch) == 1
+
     def test_adjective_headword_without_its_shadda_yields_to_a_particle(self, monkeypatch):
         lemmas = [self._lemma(1, "وَفِيّ", "وفي", "adj"),
                   self._lemma(2, "فِي", "في", "prep")]
