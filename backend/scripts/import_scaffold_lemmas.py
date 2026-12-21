@@ -152,6 +152,7 @@ SCAFFOLD_WORDS = [
 # otherwise block them. Exact diacritized match is still enforced.
 # Example: قَدِمَ "to come" vs existing قَدَمَ "to precede" — same bare قدم.
 ALLOW_HOMOGRAPH = {
+    "نَبَات",   # letters match a stored form of #3171 نَبَّأَ (نَبَّأْتُ without its hamza)
     "قَدِمَ",   # vs #561 قَدَمَ "to precede"
     "قَدَّمَ",  # vs #561 قَدَمَ "to precede"
     "أَخْبَرَ",  # Form IV "inform" vs Form I #975 خَبَرَ "try" — resolver mis-strips أ
