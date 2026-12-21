@@ -2844,6 +2844,40 @@ def possessive_my_enabled() -> bool:
 
 
 _MY_PROCLITICS = ("", "و", "ف", "ب", "ل", "ك")
+# Prepositions in ى whose ى becomes يَّ with "me": عَلَيَّ, إِلَيَّ, لَدَيَّ.
+_MY_YA_PREPOSITIONS = {"عل": "على", "ال": "الى", "لد": "لدى"}
+
+
+def _preposition_me_reading(
+    bare_norm: str,
+    lemma_lookup: dict[str, int],
+    letters: Letters,
+) -> tuple[int, LemmaMatchProvenance] | None:
+    """عَلَيَّ "on me" is عَلَى, not the name عَلِيّ: a doubled ي with fatha after a
+    letter that carries fatha, on one of three prepositions."""
+    last = letters[-1][1]
+    if _SHADDA not in last or "\u064e" not in last or last & _TANWIN_MARKS:
+        return None
+    if (letters[-2][1] & _VOWEL_MARKS) != {"\u064e"}:
+        return None
+    for proclitic in ("", "و", "ف"):
+        if not bare_norm.startswith(proclitic):
+            continue
+        key = _MY_YA_PREPOSITIONS.get(bare_norm[len(proclitic):-1])
+        if key is None or key not in lemma_lookup:
+            continue
+        lemma_id = lemma_lookup[key]
+        if _vocalization_verdict(
+            letters[len(proclitic):-1], lemma_id, lemma_lookup
+        ) is False:
+            continue
+        provenance = LemmaMatchProvenance(
+            layer=MATCH_LAYER_CLITIC,
+            key_source=_key_source(lemma_lookup, key),
+        )
+        provenance.decided_by = "vocalization"
+        return lemma_id, provenance
+    return None
 
 
 def _my_reading(
@@ -2863,6 +2897,9 @@ def _my_reading(
         return None
     if sum(1 for _, marks in letters if marks) < 2:
         return None
+    preposition = _preposition_me_reading(bare_norm, lemma_lookup, letters)
+    if preposition is not None:
+        return preposition
     last = letters[-1][1]
     if _SHADDA in last or last & _TANWIN_MARKS or (last & _VOWEL_MARKS) - {"\u064e", "\u0652"}:
         return None
