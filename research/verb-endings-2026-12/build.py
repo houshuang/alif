@@ -15,8 +15,9 @@ from pathlib import Path
 from fontTools import subset
 
 import content as C
+import explain as E
 from clips import make, path, sentences, single_forms
-from forms import english, table
+from forms import english, form, table
 from voice import TAG, plain, say, voice
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +63,13 @@ def pair_card(sides: list) -> str:
     return f'<div class="card">{out}</div>'
 
 
+PLURALS = ["we", "you (several)", "they"]
+
+
+def plural(tense: str, doer: str, receiver: str) -> str:
+    return form_card(form("hear", tense, doer, receiver), english("hear", tense, doer, receiver))
+
+
 def who_tab() -> str:
     cell = lambda s: "<br>".join(ar(x) for x in s.split(" / "))  # noqa: E731
     rows = "".join(
@@ -78,6 +86,14 @@ def who_tab() -> str:
 <div class="card"><table><tr><th></th><th class="d">does it, past</th><th class="d">does it, present</th><th class="r">receives it</th></tr>{rows}</table></div>
 <p>Only {text("ـنا")} is in both sets. All the others tell you the role by themselves: {text("ـها")} on a verb is always <i>her</i>, never <i>she</i>. {text("ـهم")} is always <i>them</i>, never <i>they</i>. {text("ـتم")} does it, {text("ـكم")} receives it.</p>
 <button class="go" data-quiz="forms">Quiz: read the ending</button>
+
+<h2>Which plural: we, you or they?</h2>
+<p>In the past, look at the <b>end</b>. Each plural has its own letter, and {text("و")} without {text("ـتم")} before it is always <i>they</i>:</p>
+<div class="forms">{"".join(plural("past", d, "nobody") for d in PLURALS)}</div>
+<p>With a pronoun attached, {text("ـوا")} loses its alif, and {text("ـتم")} becomes {text("ـتمو")}. That second {text("و")} is only a link. So look for the {text("ت")} first: {text("ـتمو")} is <i>you</i>, {text("ـو")} alone is <i>they</i>.</p>
+<div class="forms">{"".join(plural("past", d, "them") for d in PLURALS)}</div>
+<p>In the present, look at the <b>front</b>. {text("ـون")} only says that they are several. The first letter says who: {text("يـ")} they, {text("تـ")} you. We is {text("نـ")}, with no {text("ـون")}.</p>
+<div class="forms">{"".join(plural("present", d, "them") for d in PLURALS)}</div>
 
 <h2>A noun after the verb takes the free place</h2>
 <ol>
@@ -130,33 +146,37 @@ def waw_tab() -> str:
 """
 
 
-SIGN = {  # what shows the doer
-    "past": {"I": "ـتُ", "you": "ـت", "he": "no ending", "she": "ـتْ", "we": "ـنا", "you (several)": "ـتم", "they": "ـوا"},
-    "present": {"I": "أ at the front", "you": "تـ…ـين", "he": "يـ at the front and no plural ending", "she": "تـ at the front",
-                "we": "نـ at the front", "you (several)": "تـ…ـون", "they": "يـ…ـون"},
-}
-RECV = {"me": "ـني", "you": "ـك", "him": "ـه", "her": "ـها", "us": "ـنا", "you (several)": "ـكم", "them": "ـهم"}
+def others(rows: list, sound: bool = False) -> list:
+    return [{"html": colour(m), "en": en, **({"a": clip(m)} if sound else {})} for m, en in rows]
+
+
+def people(markup: str) -> str:
+    """Who is marked as doer and receiver in a sentence."""
+    parts = {k: " … ".join(ar("{" + k + "|" + t + "}") for role, t in TAG.findall(markup) if role == k) for k in "dr"}
+    doer = parts["d"] or "he, inside the verb"
+    return f'<b class="d">Doer:</b> {doer} &nbsp; <b class="r">Receiver:</b> {parts["r"]}'
 
 
 def decks() -> dict:
     forms = []
     for i, (m, tense, d, r, en, show, note) in enumerate(C.FORMS):
-        why = [f'<span class="d">{d.capitalize()}</span>: {text(SIGN[tense][d])}. ' +
-               (f'<span class="r">{r.capitalize()}</span>: {text(RECV[r])}.' if r != "nobody" else "Nothing is attached after it.")]
+        steps, rows = E.ending(m, tense, d, r, note)
         forms.append({"id": f"f{i}", "kind": "two", "show": show or plain(m), "html": colour(m), "say": say(m), "en": en,
-                      "tense": tense, "d": d, "r": r, "why": why + ([text(note)] if note else []), "a": clip(m)})
-    four = lambda key, rows: [{"id": f"{key}{i}", "kind": "four", "show": show or plain(m), "html": colour(m), "en": opts[0],
-              "options": opts, "why": [text(note)], "a": clip(m)} for i, (m, opts, note, show) in enumerate(rows)]  # noqa: E731
+                      "tense": tense, "d": d, "r": r, "why": [text(s) for s in steps], "others": others(rows), "a": clip(m)})
+    four = lambda key, rows, arabic: [{"id": f"{key}{i}", "kind": "four", "show": show or plain(m), "html": colour(m), "en": opts[0],
+              "options": opts, "why": [people(m), text(note)], "a": clip(m),
+              "others": others(list(zip(arabic[i], opts[1:], strict=True)))} for i, (m, opts, note, show) in enumerate(rows)]  # noqa: E731
     say_items = [{"id": f"y{i}", "kind": "say", "show": plain(m), "html": m, "en": en, "say": opts[0], "options": opts,
-                  "why": [text(note)], "a": clip(m)} for i, (m, en, opts, note) in enumerate(C.SAY)]
+                  "why": [text(E.waw(m)), text(note)], "a": clip(m)} for i, (m, en, opts, note) in enumerate(C.SAY)]
     hear = []
     for g, group in enumerate(C.HEAR):
         for j, (m, en) in enumerate(group):
-            others = [x[0] for x in group if x[0] != m]
+            choices = [x[0] for x in group if x[0] != m]
             hear.append({"id": f"h{g}-{j}", "kind": "hear", "plain": plain(m), "html": m, "en": en, "say": say(m),
-                         "options": [m, *others], "why": [], "a": clip(m)})
-    return {"forms": {"label": "Read the ending", "items": forms}, "sentences": {"label": "Read the sentence", "items": four("s", C.SENTENCES)},
-            "himhis": {"label": "Him or his?", "items": four("m", C.HIM_HIS)},
+                         "options": [m, *choices], "why": [E.HEAR[m]], "a": clip(m),
+                         "others": others([x for x in group if x[0] != m], sound=True)})
+    return {"forms": {"label": "Read the ending", "items": forms}, "sentences": {"label": "Read the sentence", "items": four("s", C.SENTENCES, E.SENTENCES)},
+            "himhis": {"label": "Him or his?", "items": four("m", C.HIM_HIS, E.HIM_HIS)},
             "say": {"label": "How is it said?", "items": say_items}, "hear": {"label": "Which did you hear?", "items": hear}}
 
 
