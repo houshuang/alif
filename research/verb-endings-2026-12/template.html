@@ -67,6 +67,8 @@ ol { padding-left:22px; } ol li { margin:8px 0; }
 .opts { display:grid; gap:8px; }
 .bar { display:flex; justify-content:space-between; align-items:center; font-size:14px; color:var(--dim); margin:8px 0; }
 .note { border-top:1px solid var(--border); margin-top:14px; padding-top:12px; }
+.others { font-size:14px; margin:12px 0; } .others h3 { font-size:14px; margin:0 0 4px; color:var(--dim); }
+.others .row { display:flex; align-items:center; gap:12px; border-top:1px solid var(--border); padding:4px 0; } .others .row > span:first-child { flex:1; } .others .ar { font-size:25px; line-height:1.6; text-align:right; }
 .go { background:var(--surface2); font-weight:600; }
 @media (max-width:480px) { .big { font-size:38px; } .pick { gap:8px; } .opt { padding:6px 10px; } td, th { padding-left:5px; padding-right:5px; } td .ar { font-size:22px; } }
 </style>
@@ -83,7 +85,8 @@ ol { padding-left:22px; } ol li { margin:8px 0; }
 <section class="panel" id="quiz">
   <h1>Quiz</h1>
   <div class="pills" id="decks"></div>
-  <div class="bar"><span id="count"></span><span><button class="pill" id="undo">Back (Z)</button> <button class="pill" id="copy">Copy results</button></span></div>
+  <div class="bar"><span id="count"></span></div>
+  <div class="pills"><button class="pill" id="undo">Back (Z)</button><button class="pill" id="explain">Explain (E)</button><button class="pill" id="always" aria-pressed="false">Explain right answers too</button><button class="pill" id="copy">Copy results</button></div>
   <div class="card" id="q"></div>
 </section>
 </main>
@@ -186,9 +189,9 @@ function pick(which, value) {
 function answer(o) {
   if (cur.state !== 'ask') return;
   const {item} = cur, two = item.kind === 'two';
-  const ok = two ? cur.d === item.d && cur.r === item.r : o === 0;
+  const asked = o === -1, ok = !asked && (two ? cur.d === item.d && cur.r === item.r : o === 0);
   cur.state = ok ? 'right' : 'wrong';
-  log.push({id:item.id, deck, arabic:item.show || item.plain, chosen: two ? `${cur.d} → ${cur.r}` : item.options[o], correct: two ? `${item.d} → ${item.r}` : item.options[0], ok, ms: Math.round(performance.now() - t0), at: new Date().toISOString()});
+  log.push({id:item.id, deck, arabic:item.show || item.plain, chosen: asked ? 'explain' : two ? `${cur.d} → ${cur.r}` : item.options[o], correct: two ? `${item.d} → ${item.r}` : item.options[0], ok, ms: Math.round(performance.now() - t0), at: new Date().toISOString()});
   save(); past.push({item, ok, queue: queue.slice(), done});
   $$('#q .opt').forEach(b => {
     b.disabled = true; b.classList.remove('on');
@@ -198,16 +201,33 @@ function answer(o) {
   });
   if (ok) {
     done++;
+    if (always) { note(); return; }
     if (item.kind === 'say') play(item.a, null, () => { timer = setTimeout(next, 350); });
     timer = setTimeout(next, item.kind === 'say' ? 5000 : 600);
     return;
   }
   queue.splice(Math.min(3, queue.length), 0, item);
-  $('#fb').innerHTML = `<div class="note"><div class="line"><span class="ar">${item.html}</span>${playBtn(item.a)}</div>` +
-    `<span class="say">${item.say || ''}</span><p>${item.en}</p>${item.why.map(w => `<p>${w}</p>`).join('')}<button class="go" id="next">Next (Enter)</button></div>`;
-  $('#next').onclick = next; $('#next').scrollIntoView({block:'nearest'});
-  if (item.kind !== 'two' && item.kind !== 'four') play(item.a, $('#fb .play'));
+  note();
 }
+function note() {
+  const {item} = cur; clearTimeout(timer); player.onended = null; cur.noted = true;
+  const rows = (item.others || []).map(o => `<div class="row"><span>${o.en}</span><span class="ar">${o.html}</span>${o.a ? playBtn(o.a) : ''}</div>`).join('');
+  $('#fb').innerHTML = `<div class="note"><div class="line"><span class="ar">${item.html}</span>${playBtn(item.a)}</div>` +
+    `<span class="say">${item.say || ''}</span><p>${item.en}</p>${item.why.map(w => `<p>${w}</p>`).join('')}` +
+    (rows ? `<div class="others"><h3>Compare</h3>${rows}</div>` : '') + `<button class="go" id="next">Next (Enter)</button></div>`;
+  $('#next').onclick = next; $('#next').scrollIntoView({block:'nearest'});
+  if (item.kind === 'say' || item.kind === 'hear') play(item.a, $('#fb .play'));
+}
+/* before an answer it shows the solution and the question comes back later; after one it adds the explanation */
+function explain() {
+  if (!cur || cur.over || cur.noted) return;
+  if (cur.state === 'ask') answer(-1); else note();
+}
+let always = false; try { always = localStorage.getItem(STORE + '-always') === '1'; } catch (e) {}
+const showAlways = () => { $('#always').classList.toggle('on', always); $('#always').setAttribute('aria-pressed', always); };
+showAlways();
+$('#always').onclick = () => { always = !always; try { localStorage.setItem(STORE + '-always', always ? '1' : '0'); } catch (e) {} showAlways(); };
+$('#explain').onclick = explain;
 function undo() {
   const p = past.pop(); if (!p) return;
   clearTimeout(timer); player.pause(); player.onended = null; log.pop(); save();
@@ -223,9 +243,10 @@ $('#copy').onclick = async () => {
 };
 document.addEventListener('keydown', e => {
   if (!$('#quiz').classList.contains('on') || e.metaKey || e.ctrlKey || e.altKey || !cur) return;
-  if (e.key === 'Enter' && (cur.over || cur.state === 'wrong')) { e.preventDefault(); cur.over ? start(deck) : next(); return; }
+  if (e.key === 'Enter' && (cur.over || cur.noted)) { e.preventDefault(); cur.over ? start(deck) : next(); return; }
   if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); undo(); return; }
   if (cur.over) return;
+  if (e.key === 'e' || e.key === 'E') { explain(); return; }
   if (e.key === ' ' && cur.item.kind === 'hear') { e.preventDefault(); play(cur.item.a, $('#q .play')); return; }
   const n = +e.key - 1; if (!(n >= 0) || cur.state !== 'ask') return;
   if (cur.item.kind === 'two') { if (!cur.d) { if (DATA.doers[n]) pick('d', DATA.doers[n]); } else if (DATA.receivers[n]) pick('r', DATA.receivers[n]); }

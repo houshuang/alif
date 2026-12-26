@@ -2,10 +2,15 @@
 from content import PRONOUN, RECEIVERS, SAME_PERSON, VERBS
 
 
+def spec(verb: str) -> dict:
+    from explain import EXTRA_VERBS
+    return VERBS.get(verb) or EXTRA_VERBS[verb]
+
+
 def form(verb: str, tense: str, doer: str, receiver: str) -> str | None:
     if receiver in SAME_PERSON.get(doer, ()):
         return None
-    stem = VERBS[verb][tense][doer]
+    stem = spec(verb)[tense][doer]
     alone, joined = stem if isinstance(stem, tuple) else (stem, stem)
     if receiver == "nobody":
         return alone
@@ -16,7 +21,7 @@ def form(verb: str, tense: str, doer: str, receiver: str) -> str | None:
 
 
 def english(verb: str, tense: str, doer: str, receiver: str) -> str:
-    v = VERBS[verb]
+    v = spec(verb)
     word = v["past_en"] if tense == "past" else v["s_en"] if doer in ("he", "she") else v["base_en"]
     return f"{doer} {word}" + ("" if receiver == "nobody" else f" {receiver}")
 
