@@ -63,6 +63,7 @@ def pair_card(sides: list) -> str:
     return f'<div class="card">{out}</div>'
 
 
+TA = ["I", "you (man)", "you (woman)", "she"]
 PLURALS = ["we", "you (several)", "they"]
 
 
@@ -94,6 +95,13 @@ def who_tab() -> str:
 <div class="forms">{"".join(plural("past", d, "them") for d in PLURALS)}</div>
 <p>In the present, look at the <b>front</b>. {text("ـون")} only says that they are several. The first letter says who: {text("يـ")} they, {text("تـ")} you. We is {text("نـ")}, with no {text("ـون")}.</p>
 <div class="forms">{"".join(plural("present", d, "them") for d in PLURALS)}</div>
+
+<h2>{text("ـت")} in the past: I, you or she?</h2>
+<p>Only the vowel marks tell these four apart. In plain text they are all {text("سمعتهم")}:</p>
+<div class="forms">{"".join(plural("past", d, "them") for d in TA)}</div>
+<p>Without marks, the sentence decides. When a pronoun is attached, a woman named after the verb is the doer: {ar("سَمِعَتْ{r|هُمْ} {d|أُمِّي}")}, <i>my mother heard them</i>. Some verbs help you. If the middle is full, it is <i>she</i>. If it is short or changed, it is <i>I</i> or <i>you</i>:</p>
+<div class="forms">{form_card("زَارَ{d|تْ}{r|هُمْ}", "she visited them")}{form_card("زُرْ{d|تُ}{r|هُمْ}", "I visited them")}{form_card("رَأَ{d|تْ}{r|هَا}", "she saw her")}{form_card("رَأَيْ{d|تُ}{r|هَا}", "I saw her")}</div>
+<p>If there is no {text("ـت")} and no other ending, as in {text("سمعهم")}, it can only be <i>he</i>.</p>
 
 <h2>A noun after the verb takes the free place</h2>
 <ol>

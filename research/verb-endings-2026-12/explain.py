@@ -1,15 +1,16 @@
 """Explanations for the quiz questions: how to work out the answer, and what the other answers would be."""
 import re
 
+from content import DOERS
 from forms import english, form
 
 # Verbs used only in the "Read the ending" quiz, for its comparisons; same shape as content.VERBS.
 EXTRA_VERBS = {
     "see": {"past_en": "saw", "past": {
-        "I": "رَأَيْ{d|تُ}", "you (man)": "رَأَيْ{d|تَ}", "he": ("رَأَى", "رَآ"), "she": "رَأَ{d|تْ}", "we": "رَأَيْ{d|نَا}",
+        "I": "رَأَيْ{d|تُ}", "you (man)": "رَأَيْ{d|تَ}", "you (woman)": "رَأَيْ{d|تِ}", "he": ("رَأَى", "رَآ"), "she": "رَأَ{d|تْ}", "we": "رَأَيْ{d|نَا}",
         "you (several)": ("رَأَيْ{d|تُمْ}", "رَأَيْ{d|تُمُو}"), "they": ("رَأَ{d|وْا}", "رَأَ{d|وْ}")}},
     "love": {"base_en": "love", "s_en": "loves", "present": {
-        "I": "{d|أُ}حِبُّ", "you (man)": "{d|تُ}حِبُّ", "he": "{d|يُ}حِبُّ", "she": "{d|تُ}حِبُّ", "we": "{d|نُ}حِبُّ",
+        "I": "{d|أُ}حِبُّ", "you (man)": "{d|تُ}حِبُّ", "you (woman)": "{d|تُ}حِبِّ{d|ينَ}", "he": "{d|يُ}حِبُّ", "she": "{d|تُ}حِبُّ", "we": "{d|نُ}حِبُّ",
         "you (several)": "{d|تُ}حِبُّ{d|ونَ}", "they": "{d|يُ}حِبُّ{d|ونَ}"}},
 }
 
@@ -44,7 +45,7 @@ def past(verb: str, doer: str, receiver: str) -> str:
     if doer == "we":
         return "Past: look at the ending. ـنا is we. The other plurals are ـتم for you (several) and ـوا for they."
     if doer == "he":
-        return "Past: take off the attached pronoun and only the bare verb is left, with no doer ending. That is he."
+        return "Past: take off the attached pronoun and only the bare verb is left, with no doer ending. That is he. I, you and she would all have a ـت."
     if doer == "she":
         return "Past: ـت can be she, I or you. " + (
             "The middle is still full (زار), so she. I and you have the short زرت." if verb == "visit"
@@ -69,16 +70,18 @@ def ending(markup: str, tense: str, doer: str, receiver: str, note: str | None) 
     steps = [RECEIVER[receiver], past(verb, doer, receiver) if tense == "past" else PRESENT[doer]]
     if note and (doer == "we" or receiver == "us"):
         steps.append(note)
-    rows = [(d, receiver) for d in COMPARE[doer]]
+    own = {"you": "you (woman)"}.get(doer, doer)
+    order = COMPARE[doer] + [d for d in DOERS if d not in COMPARE[doer]]
+    rows = [(d, receiver) for d in order if d != own]
     if receiver == "us":
         rows = [("we", "nobody")] + rows
     if doer == "we" and receiver == "nobody":
         rows = [("he", "us")] + rows
     out: dict[str, str] = {}
     for d, r in rows:
-        if (f := form(verb, tense, d, r)):
-            out.setdefault(f, english(verb, tense, d, r))
-    return steps, list(out.items())[:3]
+        if (f := form(verb, tense, d, r)):  # in the present, she and you (man) are one form
+            out[f] = f"{out[f]} / {english(verb, tense, d, r)}" if f in out else english(verb, tense, d, r)
+    return steps, list(out.items())
 
 
 def waw(vowelled: str) -> str:
