@@ -86,7 +86,7 @@ ol { padding-left:22px; } ol li { margin:8px 0; }
   <h1>Quiz</h1>
   <div class="pills" id="decks"></div>
   <div class="bar"><span id="count"></span></div>
-  <div class="pills"><button class="pill" id="undo">Back (Z)</button><button class="pill" id="explain">Explain (E)</button><button class="pill" id="always" aria-pressed="false">Explain right answers too</button><button class="pill" id="copy">Copy results</button></div>
+  <div class="pills"><button class="pill" id="undo">Back (Z)</button><button class="pill" id="explain">Explain (E)</button><button class="pill" id="tash" aria-pressed="false">Tashkeel (T)</button><button class="pill" id="always" aria-pressed="false">Explain right answers too</button><button class="pill" id="copy">Copy results</button></div>
   <div class="card" id="q"></div>
 </section>
 </main>
@@ -163,10 +163,18 @@ function next() {
   if (item.kind === 'hear') play(item.a, $('#q .play'));
 }
 const optHtml = (attrs, k, label, ar) => `<button class="opt" ${attrs}><span class="k">${k}</span><span class="${ar ? 'ar' : ''}">${label}</span></button>`;
+let tash = false; try { tash = localStorage.getItem(STORE + '-tashkeel') === '1'; } catch (e) {}
+const word = item => tash || item.full ? item.vow : item.show;
+function showTash() {
+  $('#tash').classList.toggle('on', tash); $('#tash').setAttribute('aria-pressed', tash);
+  if ($('#word') && cur && cur.item) $('#word').textContent = word(cur.item);
+}
+function toggleTash() { tash = !tash; try { localStorage.setItem(STORE + '-tashkeel', tash ? '1' : '0'); } catch (e) {} showTash(); }
+$('#tash').onclick = toggleTash; showTash();
 function draw() {
   const {item} = cur; let h = '';
   if (item.kind === 'hear') h += `<div class="center" style="padding:18px 0 22px">${playBtn(item.a)}</div>`;
-  else h += `<div class="big ar">${item.show}</div>`;
+  else h += `<div class="big ar" id="word">${word(item)}</div>`;
   if (item.kind === 'two') {
     h += `<div class="center say" style="margin:-6px 0 12px">${item.tense}</div><div class="pick">` +
       `<div class="col d"><h3 class="d">Who does it?</h3>${DATA.doers.map((x, i) => optHtml(`data-d="${x}"`, i + 1, x)).join('')}</div>` +
@@ -191,7 +199,7 @@ function answer(o) {
   const {item} = cur, two = item.kind === 'two';
   const asked = o === -1, ok = !asked && (two ? cur.d === item.d && cur.r === item.r : o === 0);
   cur.state = ok ? 'right' : 'wrong';
-  log.push({id:item.id, deck, arabic:item.show || item.plain, chosen: asked ? 'explain' : two ? `${cur.d} → ${cur.r}` : item.options[o], correct: two ? `${item.d} → ${item.r}` : item.options[0], ok, ms: Math.round(performance.now() - t0), at: new Date().toISOString()});
+  log.push({id:item.id, deck, arabic:item.show || item.plain, chosen: asked ? 'explain' : two ? `${cur.d} → ${cur.r}` : item.options[o], correct: two ? `${item.d} → ${item.r}` : item.options[0], ok, tashkeel: !!(tash || item.full), ms: Math.round(performance.now() - t0), at: new Date().toISOString()});
   save(); past.push({item, ok, queue: queue.slice(), done});
   $$('#q .opt').forEach(b => {
     b.disabled = true; b.classList.remove('on');
@@ -246,6 +254,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (cur.over || cur.noted)) { e.preventDefault(); cur.over ? start(deck) : next(); return; }
   if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); undo(); return; }
   if (cur.over) return;
+  if (e.key === 't' || e.key === 'T') { toggleTash(); return; }
   if (e.key === 'e' || e.key === 'E') { explain(); return; }
   if (e.key === ' ' && cur.item.kind === 'hear') { e.preventDefault(); play(cur.item.a, $('#q .play')); return; }
   const n = +e.key - 1; if (!(n >= 0) || cur.state !== 'ask') return;
