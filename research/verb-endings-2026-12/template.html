@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verb endings</title>
+<style>
+@font-face { font-family:'Scheherazade New'; src:url(data:font/woff2;base64,__FONT__) format('woff2'); }
+:root { --bg:#12121f; --surface:#1a1a2e; --surface2:#22223a; --border:#33334f; --text:#e8e6e0; --dim:#a5a3ad;
+  --doer:#e0ad62; --doer-bg:rgba(224,173,98,.14); --recv:#79b4ea; --recv-bg:rgba(121,180,234,.14);
+  --green:#5cc08c; --green-bg:rgba(92,192,140,.14); --red:#e8808a; --red-bg:rgba(232,128,138,.14); }
+* { box-sizing:border-box; }
+html { scroll-padding-top:64px; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 -apple-system,system-ui,sans-serif; }
+main { max-width:760px; margin:0 auto; padding:0 16px 96px; }
+h1 { font-size:24px; line-height:1.3; margin:22px 0 12px; }
+h2 { font-size:20px; line-height:1.35; margin:40px 0 10px; }
+p { margin:10px 0; }
+.ar { font-family:'Scheherazade New',serif; direction:rtl; unicode-bidi:isolate; }
+p .ar, li .ar, td .ar, .note .ar, h1 .ar, h2 .ar, .tab .ar, .pill .ar { font-size:1.35em; line-height:1; }
+.d { color:var(--doer); } .r { color:var(--recv); }
+.tabs { position:sticky; top:0; z-index:5; display:grid; grid-template-columns:1.6fr 1fr 1fr; gap:6px; background:var(--bg); padding:10px 0; }
+button { font:inherit; color:var(--text); background:transparent; border:1px solid var(--border); border-radius:10px; min-height:44px; padding:6px 14px; cursor:pointer; }
+button:focus-visible { outline:2px solid var(--recv); outline-offset:2px; }
+button:disabled { cursor:default; }
+.tab { background:var(--surface); color:var(--dim); font-weight:600; font-size:15px; }
+.tab.on, .pill.on { color:var(--text); border-color:var(--text); background:var(--surface2); }
+.panel { display:none; } .panel.on { display:block; }
+.pills { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.pill { font-size:14px; color:var(--dim); }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin:10px 0; }
+.key { display:flex; gap:18px; font-size:15px; margin:8px 0; }
+.big { font-size:44px; line-height:1.7; text-align:center; }
+.say { font-family:ui-monospace,Menlo,monospace; font-size:15px; color:var(--dim); }
+.center { text-align:center; }
+table { border-collapse:collapse; width:100%; }
+th { text-align:left; font-size:14px; font-weight:600; padding:8px; }
+td { padding:5px 8px; border-top:1px solid var(--border); }
+td .ar, p > .ar, li > .ar, li b > .ar { white-space:nowrap; }
+td .ar { font-size:25px; line-height:1.5; }
+td.d .ar, th.d { color:var(--doer); } td.r .ar, th.r { color:var(--recv); }
+tr.we { background:var(--surface2); }
+ol { padding-left:22px; } ol li { margin:8px 0; }
+.side { padding:8px 0; } .side + .side { border-top:1px solid var(--border); }
+.line { display:flex; align-items:center; gap:12px; }
+.line .ar { flex:1; font-size:30px; line-height:1.7; text-align:right; }
+.play { flex:none; width:44px; padding:0; border-radius:50%; }
+.play.on { border-color:var(--green); color:var(--green); }
+.miss { color:var(--red); font-size:14px; }
+.forms { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:8px 0 18px; }
+.form { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:8px 12px 12px; text-align:center; }
+.form > .ar { font-size:32px; line-height:1.7; }
+.form .en { font-size:14px; } .form .no { font-size:14px; color:var(--red); }
+.form .play { margin-top:8px; }
+.pick { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.pick h3 { font-size:14px; margin:0 0 6px; }
+.pick .col { display:grid; gap:6px; align-content:start; }
+.opt { width:100%; text-align:left; background:var(--surface2); display:flex; gap:10px; align-items:center; }
+.opt .k { color:var(--dim); font-size:13px; min-width:1ch; }
+.opt .ar { font-size:27px; line-height:1.4; }
+.pick .col.d .opt.on { border-color:var(--doer); background:var(--doer-bg); }
+.pick .col.r .opt.on { border-color:var(--recv); background:var(--recv-bg); }
+.opt:disabled { opacity:.45; }
+.builder .opt:disabled { opacity:.3; }
+.opt.right, .pick .col .opt.right { opacity:1; border-color:var(--green); background:var(--green-bg); }
+.opt.wrong, .pick .col .opt.wrong { opacity:1; border-color:var(--red); background:var(--red-bg); }
+.opts { display:grid; gap:8px; }
+.bar { display:flex; justify-content:space-between; align-items:center; font-size:14px; color:var(--dim); margin:8px 0; }
+.note { border-top:1px solid var(--border); margin-top:14px; padding-top:12px; }
+.go { background:var(--surface2); font-weight:600; }
+@media (max-width:480px) { .big { font-size:38px; } .pick { gap:8px; } .opt { padding:6px 10px; } td, th { padding-left:5px; padding-right:5px; } td .ar { font-size:22px; } }
+</style>
+</head>
+<body>
+<main>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" data-tab="who">Who did it to whom</button>
+  <button class="tab" role="tab" data-tab="waw">Saying <span class="ar">ـوا</span></button>
+  <button class="tab" role="tab" data-tab="quiz">Quiz</button>
+</div>
+<section class="panel" id="who">__WHO__</section>
+<section class="panel" id="waw">__WAW__</section>
+<section class="panel" id="quiz">
+  <h1>Quiz</h1>
+  <div class="pills" id="decks"></div>
+  <div class="bar"><span id="count"></span><span><button class="pill" id="undo">Back (Z)</button> <button class="pill" id="copy">Copy results</button></span></div>
+  <div class="card" id="q"></div>
+</section>
+</main>
+<script>
+const DATA = __DATA__;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+/* audio */
+const player = new Audio(); let lit = null, urls = {};
+function play(id, btn, done) {
+  if (lit) lit.classList.remove('on');
+  lit = btn || null; if (lit) lit.classList.add('on');
+  if (!urls[id]) urls[id] = URL.createObjectURL(new Blob([Uint8Array.from(atob(DATA.audio[id]), c => c.charCodeAt(0))], {type:'audio/mpeg'}));
+  player.onended = () => { if (lit) lit.classList.remove('on'); lit = null; if (done) done(); };
+  player.src = urls[id]; player.play().catch(() => { if (lit) lit.classList.remove('on'); });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) play(b.dataset.a, b); });
+const playBtn = id => `<button class="play" data-a="${id}" aria-label="Play">▶</button>`;
+
+/* tabs */
+function tab(name) {
+  $$('.tab').forEach(t => { t.classList.toggle('on', t.dataset.tab === name); t.setAttribute('aria-selected', t.dataset.tab === name); });
+  $$('.panel').forEach(p => p.classList.toggle('on', p.id === name));
+  player.pause(); window.scrollTo(0, 0); history.replaceState(null, '', '#' + name);
+  if (name === 'quiz' && !cur) start(deck);
+}
+$$('.tab').forEach(t => t.onclick = () => tab(t.dataset.tab));
+$$('[data-quiz]').forEach(b => b.onclick = () => { start(b.dataset.quiz); tab('quiz'); });
+
+/* builder */
+const B = {verb:'visit', tense:'past', d:'he', r:'us'};
+function build(sound) {
+  const get = (d, r) => DATA.table[[B.verb, B.tense, d, r].join('|')];
+  if (!get(B.d, B.r)) B.r = 'nobody';
+  const f = get(B.d, B.r);
+  $('#b-out').innerHTML = `<div class="big ar">${f.html}</div><div class="center"><span class="say">${f.say}</span><p>${f.en}</p><p class="ar" style="font-size:28px;margin:0 0 8px">${f.plain}</p>${playBtn(f.a)}</div>`;
+  $$('#builder [data-set]').forEach(b => { const [k, v] = b.dataset.set.split('='); b.classList.toggle('on', B[k] === v); if (k === 'r') b.disabled = !get(B.d, v); });
+  if (sound) play(f.a, $('#b-out .play'));
+}
+$$('#builder [data-set]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.set.split('='); B[k] = v; build(true); });
+build(false);
+
+/* quiz */
+const STORE = 'alif-verb-endings-v1', ROUND = 10;
+let log = []; try { log = JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) {}
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(log)); } catch (e) {} };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let deck = 'forms', queue = [], done = 0, total = 0, cur = null, past = [], timer = null, t0 = 0;
+$('#decks').innerHTML = Object.entries(DATA.decks).map(([k, d]) => `<button class="pill" data-deck="${k}">${d.label}</button>`).join('');
+$$('[data-deck]').forEach(b => b.onclick = () => start(b.dataset.deck));
+
+function start(name) {
+  clearTimeout(timer); player.pause(); deck = name; past = []; done = 0;
+  $$('[data-deck]').forEach(b => b.classList.toggle('on', b.dataset.deck === name));
+  const last = {}; log.forEach(a => { last[a.id] = a.ok; });
+  const rank = i => last[i.id] === false ? 0 : last[i.id] === undefined ? 1 : 2;
+  const items = shuffle(DATA.decks[name].items).sort((a, b) => rank(a) - rank(b)).slice(0, ROUND);
+  queue = shuffle(items); total = queue.length; next();
+}
+function count() { $('#count').textContent = `${Math.min(done + 1, total)} of ${total}`; }
+function next() {
+  clearTimeout(timer); player.onended = null;
+  if (!queue.length) {
+    cur = {over:true}; $('#count').textContent = '';
+    const missed = past.filter((p, i) => !p.ok && past.findIndex(q => q.item.id === p.item.id) === i);
+    $('#q').innerHTML = `<h2 style="margin-top:4px">${total - missed.length} of ${total} right first time</h2>` +
+      missed.map(p => `<div class="side"><div class="line"><span class="ar">${p.item.html}</span>${playBtn(p.item.a)}</div>${p.item.en}</div>`).join('') +
+      `<button class="go" id="again">Next round (Enter)</button>`;
+    $('#again').onclick = () => start(deck); return;
+  }
+  const item = queue.shift();
+  cur = {item, order: item.kind === 'two' ? null : shuffle(item.options.map((_, i) => i)), d:null, r:null, state:'ask'};
+  t0 = performance.now(); count(); draw();
+  if (item.kind === 'hear') play(item.a, $('#q .play'));
+}
+const optHtml = (attrs, k, label, ar) => `<button class="opt" ${attrs}><span class="k">${k}</span><span class="${ar ? 'ar' : ''}">${label}</span></button>`;
+function draw() {
+  const {item} = cur; let h = '';
+  if (item.kind === 'hear') h += `<div class="center" style="padding:18px 0 22px">${playBtn(item.a)}</div>`;
+  else h += `<div class="big ar">${item.show}</div>`;
+  if (item.kind === 'two') {
+    h += `<div class="center say" style="margin:-6px 0 12px">${item.tense}</div><div class="pick">` +
+      `<div class="col d"><h3 class="d">Who does it?</h3>${DATA.doers.map((x, i) => optHtml(`data-d="${x}"`, i + 1, x)).join('')}</div>` +
+      `<div class="col r"><h3 class="r">Who receives it?</h3>${DATA.receivers.map((x, i) => optHtml(`data-r="${x}"`, i + 1, x)).join('')}</div></div>`;
+  } else {
+    if (item.kind === 'say') h += `<p class="center">${item.en}</p>`;
+    h += `<div class="opts">${cur.order.map((o, i) => optHtml(`data-o="${o}"`, i + 1, item.options[o], item.kind === 'hear')).join('')}</div>`;
+  }
+  $('#q').innerHTML = h + '<div id="fb"></div>';
+  $$('#q [data-d]').forEach(b => b.onclick = () => pick('d', b.dataset.d));
+  $$('#q [data-r]').forEach(b => b.onclick = () => pick('r', b.dataset.r));
+  $$('#q [data-o]').forEach(b => b.onclick = () => answer(+b.dataset.o));
+}
+function pick(which, value) {
+  if (cur.state !== 'ask') return;
+  cur[which] = value;
+  $$(`#q [data-${which}]`).forEach(b => b.classList.toggle('on', b.dataset[which] === value));
+  if (cur.d && cur.r) answer();
+}
+function answer(o) {
+  if (cur.state !== 'ask') return;
+  const {item} = cur, two = item.kind === 'two';
+  const ok = two ? cur.d === item.d && cur.r === item.r : o === 0;
+  cur.state = ok ? 'right' : 'wrong';
+  log.push({id:item.id, deck, arabic:item.show || item.plain, chosen: two ? `${cur.d} → ${cur.r}` : item.options[o], correct: two ? `${item.d} → ${item.r}` : item.options[0], ok, ms: Math.round(performance.now() - t0), at: new Date().toISOString()});
+  save(); past.push({item, ok, queue: queue.slice(), done});
+  $$('#q .opt').forEach(b => {
+    b.disabled = true; b.classList.remove('on');
+    const right = two ? b.dataset.d === item.d || b.dataset.r === item.r : b.dataset.o === '0';
+    const mine = two ? (b.dataset.d && b.dataset.d === cur.d) || (b.dataset.r && b.dataset.r === cur.r) : +b.dataset.o === o;
+    b.classList.toggle('right', !!right); b.classList.toggle('wrong', !!mine && !right);
+  });
+  if (ok) {
+    done++;
+    if (item.kind === 'say') play(item.a, null, () => { timer = setTimeout(next, 350); });
+    timer = setTimeout(next, item.kind === 'say' ? 5000 : 600);
+    return;
+  }
+  queue.splice(Math.min(3, queue.length), 0, item);
+  $('#fb').innerHTML = `<div class="note"><div class="line"><span class="ar">${item.html}</span>${playBtn(item.a)}</div>` +
+    `<span class="say">${item.say || ''}</span><p>${item.en}</p>${item.why.map(w => `<p>${w}</p>`).join('')}<button class="go" id="next">Next (Enter)</button></div>`;
+  $('#next').onclick = next; $('#next').scrollIntoView({block:'nearest'});
+  if (item.kind !== 'two' && item.kind !== 'four') play(item.a, $('#fb .play'));
+}
+function undo() {
+  const p = past.pop(); if (!p) return;
+  clearTimeout(timer); player.pause(); player.onended = null; log.pop(); save();
+  if (cur.state === 'ask') p.queue = p.queue.slice();
+  queue = [p.item, ...p.queue]; done = p.done; next();
+}
+$('#undo').onclick = undo;
+$('#copy').onclick = async () => {
+  const text = JSON.stringify(log, null, 1), b = $('#copy');
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy results'; }, 1500);
+};
+document.addEventListener('keydown', e => {
+  if (!$('#quiz').classList.contains('on') || e.metaKey || e.ctrlKey || e.altKey || !cur) return;
+  if (e.key === 'Enter' && (cur.over || cur.state === 'wrong')) { e.preventDefault(); cur.over ? start(deck) : next(); return; }
+  if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); undo(); return; }
+  if (cur.over) return;
+  if (e.key === ' ' && cur.item.kind === 'hear') { e.preventDefault(); play(cur.item.a, $('#q .play')); return; }
+  const n = +e.key - 1; if (!(n >= 0) || cur.state !== 'ask') return;
+  if (cur.item.kind === 'two') { if (!cur.d) { if (DATA.doers[n]) pick('d', DATA.doers[n]); } else if (DATA.receivers[n]) pick('r', DATA.receivers[n]); }
+  else if (n < cur.order.length) answer(cur.order[n]);
+});
+tab(['who', 'waw', 'quiz'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'who');
+</script>
+</body>
+</html>
