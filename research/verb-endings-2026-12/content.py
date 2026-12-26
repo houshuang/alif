@@ -115,7 +115,7 @@ PREPOSITION_PAIRS = [
 ]
 
 # ── Tab 1 quizzes ─────────────────────────────────────────────────────────
-# (markup, tense, doer, receiver, English, shown text if plain text is not enough, extra note)
+# (markup, tense, doer, receiver, English, the deciding mark if plain text is not enough: the quiz then shows full tashkeel, extra note)
 FORMS = [
     ("زَارَ{r|نَا}", "past", "he", "us", "he visited us", None, "The he-form زار is intact, so ـنا is us."),
     ("زُرْ{d|نَا}", "past", "we", "nobody", "we visited", None, "The middle is short (زر, not زار), so ـنا is we."),
@@ -139,8 +139,8 @@ FORMS = [
     ("سَمِعْ{d|تُ}{r|كُمْ}", "past", "I", "you (several)", "I heard you (several)", "سمعتُكم", None),
     ("زَارَ{d|تْ}{r|هُ}", "past", "she", "him", "she visited him", None, "With I or you the middle is short: زرته."),
     ("سَمِعْ{d|تُ}{r|هَا}", "past", "I", "her", "I heard her", "سمعتُها", None),
-    ("سَمِعْ{d|نَا}", "past", "we", "nobody", "we heard", "سمعْنا", "No vowel before ـنا: we."),
-    ("سَمِعَ{r|نَا}", "past", "he", "us", "he heard us", "سمعَنا", "An a before ـنا: us."),
+    ("سَمِعْ{d|نَا}", "past", "we", "nobody", "we heard", "سمعْنا", "The ع has no vowel (سمعْـ), so ـنا is we. With an a (سمعَـ) it would be he heard us. Without marks the two look the same, and only the sentence can tell you."),
+    ("سَمِعَ{r|نَا}", "past", "he", "us", "he heard us", "سمعَنا", "The ع has an a (سمعَـ), so ـنا is us. With no vowel (سمعْـ) it would be we heard. Without marks the two look the same, and only the sentence can tell you."),
     ("رَآ{r|نَا}", "past", "he", "us", "he saw us", None, "رآ is the intact he-form. “We saw” is رأينا."),
     ("رَأَيْ{d|نَا}", "past", "we", "nobody", "we saw", None, "رأيـ is the changed form that comes before I, you and we."),
     ("رَآ{r|نِي}", "past", "he", "me", "he saw me", None, None),
@@ -163,7 +163,7 @@ FORMS = [
 ]
 
 _FREE = "The noun after the verb takes the place that is still free."
-# (markup, options with the correct one first, note, shown text or None)
+# (markup, options with the correct one first, note, the deciding mark or None; as above)
 SENTENCES = [
     ("زَارَ{r|نَا} {d|جَدِّي} فِي الصَّيْفِ.", ["My grandfather visited us.", "We visited my grandfather.", "My grandfather visited them.", "They visited my grandfather."],
      "ـنا receives (زار is intact), so جدي is the doer.", None),
@@ -192,7 +192,7 @@ SENTENCES = [
     ("سَأَلَتْ{r|نَا} {d|الْمُعَلِّمَةُ}.", ["The teacher asked us.", "We asked the teacher.", "The teacher asked them.", "She asked the teacher."],
      "ـت already stands for a woman doing it, so ـنا is us.", None),
     ("سَأَلْ{d|نَا} {r|الْمُعَلِّمَةَ}.", ["We asked the teacher.", "The teacher asked us.", "They asked the teacher.", "The teacher asked me."],
-     "No vowel before ـنا: we. If the teacher had asked, it would be سألتنا.", "سألْنا المعلمة."),
+     "The ل has no vowel, so ـنا is we. Without marks you can still tell: if the teacher had asked, it would be سألتنا.", "سألْنا المعلمة."),
     ("قَالَ لَ{r|نَا} {d|أَبِي} الْحَقِيقَةَ.", ["My father told us the truth.", "We told my father the truth.", "He told my father the truth.", "My father told them the truth."],
      "ـنا hangs on لـ, so it is us. أبي is the doer.", None),
     ("قُلْ{d|نَا} لِ{r|أَبِي} الْحَقِيقَةَ.", ["We told my father the truth.", "My father told us the truth.", "They told my father the truth.", "My father told me the truth."],

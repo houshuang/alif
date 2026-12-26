@@ -18,7 +18,7 @@ import content as C
 import explain as E
 from clips import make, path, sentences, single_forms
 from forms import english, form, table
-from voice import TAG, plain, say, voice
+from voice import TAG, plain, say, voice, vowelled
 
 HERE = Path(__file__).resolve().parent
 FONT = Path(os.environ.get("FONT", "/Users/stian/src/alif/backend/data/fonts/ScheherazadeNew/ScheherazadeNew-Regular.ttf"))
@@ -169,12 +169,12 @@ def decks() -> dict:
     forms = []
     for i, (m, tense, d, r, en, show, note) in enumerate(C.FORMS):
         steps, rows = E.ending(m, tense, d, r, note)
-        forms.append({"id": f"f{i}", "kind": "two", "show": show or plain(m), "html": colour(m), "say": say(m), "en": en,
+        forms.append({"id": f"f{i}", "kind": "two", "show": plain(m), "vow": vowelled(m), "full": bool(show), "html": colour(m), "say": say(m), "en": en,
                       "tense": tense, "d": d, "r": r, "why": [text(s) for s in steps], "others": others(rows), "a": clip(m)})
-    four = lambda key, rows, arabic: [{"id": f"{key}{i}", "kind": "four", "show": show or plain(m), "html": colour(m), "en": opts[0],
+    four = lambda key, rows, arabic: [{"id": f"{key}{i}", "kind": "four", "show": plain(m), "vow": vowelled(m), "full": bool(show), "html": colour(m), "en": opts[0],
               "options": opts, "why": [people(m), text(note)], "a": clip(m),
               "others": others(list(zip(arabic[i], opts[1:], strict=True)))} for i, (m, opts, note, show) in enumerate(rows)]  # noqa: E731
-    say_items = [{"id": f"y{i}", "kind": "say", "show": plain(m), "html": m, "en": en, "say": opts[0], "options": opts,
+    say_items = [{"id": f"y{i}", "kind": "say", "show": plain(m), "vow": m, "html": m, "en": en, "say": opts[0], "options": opts,
                   "why": [text(E.waw(m)), text(note)], "a": clip(m)} for i, (m, en, opts, note) in enumerate(C.SAY)]
     hear = []
     for g, group in enumerate(C.HEAR):
