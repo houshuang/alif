@@ -77,12 +77,6 @@ PAIRS = [
      ("زُرْ{d|نَا} {r|جَدِّي} فِي الصَّيْفِ.", "We visited my grandfather in the summer.", None)],
     [("زُرْ{d|نَا} {r|الْمُدِيرَ} أَمْسِ.", "We visited the director yesterday.", "The director visited us"),
      ("زَارَ{r|نَا} {d|الْمُدِيرُ} أَمْسِ.", "The director visited us yesterday.", None)],
-    [("سَأَلَتْ{r|هُ} {d|أُمُّهُ} عَنِ الْمَدْرَسَةِ.", "His mother asked him about school.", "He asked his mother"),
-     ("سَأَلَ {r|أُمَّهُ} عَنِ الْمَدْرَسَةِ.", "He asked his mother about school.", None)],
-    [("يُحِبُّ{r|هُ} {d|أَوْلَادُهُ}.", "His children love him.", "He loves his children"),
-     ("{d|يُ}حِبُّ {r|أَوْلَادَهُ}.", "He loves his children.", None)],
-    [("تَرَكَ{r|هُمْ} {d|أَبُوهُمْ} فِي الْبَيْتِ.", "Their father left them at home.", "They left their father"),
-     ("تَرَكُ{d|وا} {r|أَبَاهُمْ} فِي الْبَيْتِ.", "They left their father at home.", None)],
     [("رَآ{r|نَا} فِي السُّوقِ.", "He saw us in the market.", "We saw him"),
      ("رَأَيْ{d|نَا}{r|هُ} فِي السُّوقِ.", "We saw him in the market.", None)],
     [("رَآ{r|نِي} {d|الْمُعَلِّمُ} فِي الشَّارِعِ.", "The teacher saw me in the street.", "The teacher saw us"),
@@ -97,6 +91,20 @@ PAIRS = [
     [("هَلْ {d|تَ}عْرِفِ{d|ينَ} {r|هَذَا الرَّجُلَ}؟", "Do you (a woman) know this man?", "Do they know / Does she know"),
      ("هَلْ {d|يَ}عْرِفُ{d|ونَ} {r|هَذَا الرَّجُلَ}؟", "Do they know this man?", None),
      ("هَلْ {d|تَ}عْرِفُ {r|هَذَا الرَّجُلَ}؟", "Does she (or: do you, a man) know this man?", None)],
+]
+
+# ـه on the verb (him), on the noun (his), or on both
+HIM_HIS_PAIRS = [
+    [("سَأَلَتْ{r|هُ} {d|أُمُّهُ} عَنِ الْمَدْرَسَةِ.", "His mother asked him about school.", "He asked his mother"),
+     ("سَأَلَ {r|أُمَّهُ} عَنِ الْمَدْرَسَةِ.", "He asked his mother about school.", None),
+     ("سَأَلَتْ{r|هُ} {d|الْأُمُّ} عَنِ الْمَدْرَسَةِ.", "The mother asked him about school.", None)],
+    [("يُحِبُّ{r|هُ} {d|أَوْلَادُهُ}.", "His children love him.", "He loves his children"),
+     ("{d|يُ}حِبُّ {r|أَوْلَادَهُ}.", "He loves his children.", None),
+     ("يُحِبُّ{r|هُ} {d|الْأَوْلَادُ}.", "The children love him.", None)],
+    [("تَرَكَ{r|هُمْ} {d|أَبُوهُمْ} فِي الْبَيْتِ.", "Their father left them at home.", "They left their father"),
+     ("تَرَكُ{d|وا} {r|أَبَاهُمْ} فِي الْبَيْتِ.", "They left their father at home.", None)],
+    [("سَاعَدَ{r|هَا} {d|أَخُوهَا}.", "Her brother helped her.", None),
+     ("سَاعَدَ{d|تْ} {r|أَخَاهَا}.", "She helped her brother.", None)],
 ]
 
 PREPOSITION_PAIRS = [
@@ -205,6 +213,45 @@ SENTENCES = [
      "نـ is we, ـهم is them.", None),
     ("سَ{d|يَ}زُورُ{d|ونَ}{r|نَا} غَدًا.", ["They will visit us tomorrow.", "We will visit them tomorrow.", "He will visit us tomorrow.", "You (several) will visit us tomorrow."],
      "يـ…ـون is they, ـنا after it is us.", None),
+]
+
+HIM_HIS = [
+    ("تَرَكَ{r|هُ} {d|أَبُوهُ} فِي الْبَيْتِ.", ["His father left him at home.", "He left his father at home.", "The father left him at home.", "His father left her at home."],
+     "ـه on the verb is him, so the father is the doer. أبوه is also the doer’s form.", None),
+    ("تَرَكَ {r|أَبَاهُ} فِي الْبَيْتِ.", ["He left his father at home.", "His father left him at home.", "He left him at home.", "His father left them at home."],
+     "Nothing is attached to the verb, and أباه is the receiver’s form.", None),
+    ("سَاعَدَ{r|هُ} {d|أَخُوهُ}.", ["His brother helped him.", "He helped his brother.", "The brother helped him.", "He helped her brother."],
+     "ـه on the verb is him. ـه on أخو only says whose brother.", None),
+    ("سَاعَدَ {r|أَخَاهُ}.", ["He helped his brother.", "His brother helped him.", "His brother helped us.", "He helped him."],
+     "Nothing is attached to the verb, and أخاه is the receiver’s form.", None),
+    ("سَاعَدَ{r|هُ} {d|الطَّبِيبُ}.", ["The doctor helped him.", "He helped the doctor.", "His doctor helped him.", "He helped his doctor."],
+     "ـه on the verb is him. The doctor has no owner here.", None),
+    ("زَارَتْ{r|هُ} {d|أُخْتُهُ} أَمْسِ.", ["His sister visited him.", "He visited his sister.", "The sister visited him.", "She visited his sister."],
+     "ـه on the verb is him, and ـت agrees with the sister.", None),
+    ("زَارَ {r|أُخْتَهُ} أَمْسِ.", ["He visited his sister.", "His sister visited him.", "He visited her.", "His sister visited them."],
+     "Nothing is attached to زار. If the sister did it, the verb would have ـت.", None),
+    ("يُحِبُّ{r|هُ} {d|أَصْدِقَاؤُهُ}.", ["His friends love him.", "He loves his friends.", "The friends love him.", "His friend loves him."],
+     "ـه on the verb is him. The hamza on و shows the u of the doer.", None),
+    ("{d|يُ}حِبُّ {r|أَصْدِقَاءَهُ}.", ["He loves his friends.", "His friends love him.", "They love his friends.", "He loves his friend."],
+     "Nothing is attached at the end of the verb, so the friends receive.", None),
+    ("يَعْرِفُ{r|هُ} {d|جِيرَانُهُ}.", ["His neighbours know him.", "He knows his neighbours.", "The neighbours know him.", "His neighbours know her."],
+     "ـه on the verb is him, so the neighbours are the doers.", None),
+    ("{d|يَ}عْرِفُ {r|جِيرَانَهُ}.", ["He knows his neighbours.", "His neighbours know him.", "He knows him.", "They know his neighbours."],
+     "The only ـه is on the noun: his.", None),
+    ("سَمِعَ{r|هَا} {d|أَبُوهَا}.", ["Her father heard her.", "She heard her father.", "Her father heard him.", "He heard her father."],
+     "ـها on the verb is her, and أبوها is the doer’s form.", None),
+    ("سَمِعَ{d|تْ} {r|أَبَاهَا}.", ["She heard her father.", "Her father heard her.", "He heard her father.", "She heard her."],
+     "ـت is the doer, she. أباها is the receiver’s form.", None),
+    ("رَآ{r|هُمْ} {d|أَبُوهُمْ} فِي السُّوقِ.", ["Their father saw them in the market.", "They saw their father in the market.", "Their father saw him in the market.", "He saw their father in the market."],
+     "ـهم on the verb is them. “They saw” is رأوا.", None),
+    ("رَأَ{d|وْا} {r|أَبَاهُمْ} فِي السُّوقِ.", ["They saw their father in the market.", "Their father saw them in the market.", "He saw their father in the market.", "They saw them in the market."],
+     "ـوا is they, and أباهم is the receiver’s form.", None),
+    ("سَأَلَ{r|هَا} {d|أَخُوهُ}.", ["His brother asked her.", "Her brother asked him.", "She asked his brother.", "He asked her brother."],
+     "Two different people: ـها on the verb is her, ـه on the noun is his.", None),
+    ("زَارَ{r|نَا} {d|أَبُوهُ}.", ["His father visited us.", "We visited his father.", "Our father visited him.", "He visited our father."],
+     "زار is intact, so ـنا is us. أبوه is the doer’s form.", None),
+    ("زُرْ{d|نَا} {r|أَبَاهُ}.", ["We visited his father.", "His father visited us.", "We visited him.", "Our father visited him."],
+     "زر is short, so ـنا is we. أباه is the receiver’s form.", None),
 ]
 
 # ── Tab 2: ـوا ─────────────────────────────────────────────────────────────

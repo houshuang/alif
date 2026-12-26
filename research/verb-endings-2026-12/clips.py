@@ -37,7 +37,7 @@ def single_forms() -> list[str]:
 
 
 def sentences() -> list[str]:
-    return [side[0] for pair in C.PAIRS + C.PREPOSITION_PAIRS for side in pair] + [s[0] for s in C.SENTENCES]
+    return [side[0] for pair in C.PAIRS + C.HIM_HIS_PAIRS + C.PREPOSITION_PAIRS for side in pair] + [s[0] for s in C.SENTENCES + C.HIM_HIS]
 
 
 async def make(texts: set[str]) -> None:
@@ -73,8 +73,8 @@ async def check(only: str = "") -> None:
     for markup in single_forms():
         if " " not in markup and re.search(only, vowelled(markup)):
             expected[voice(markup)] = say(markup)
-    if only == "sentences":  # listed in full, to compare by eye
-        expected = {voice(m): vowelled(m) for m in sentences()}
+    if only in ("sentences", "himhis"):  # listed in full, to compare by eye
+        expected = {voice(m): vowelled(m) for m in (sentences() if only == "sentences" else [x[0] for p in C.HIM_HIS_PAIRS for x in p] + [x[0] for x in C.HIM_HIS])}
     items = list(expected.items())
     gate = asyncio.Semaphore(16)
     batches = [items[i:i + 5] for i in range(0, len(items), 5)]
