@@ -19,6 +19,8 @@ sounding the و of ـوا, is the learner's own report; there is no data on it.
 ## Files
 
 - `content.py`: lesson text, sentence pairs and the quiz items. `{d|…}` marks the doer, `{r|…}` the receiver.
+  `HIM_HIS_PAIRS` and `HIM_HIS` cover ـه on the verb (him), on the noun (his) and on both (سألته أمه), added the same day
+  at the learner's request: three of the six swapped sentences have this shape.
 - `forms.py`: the verb table (زار and سمع, past and present, every doer × receiver).
 - `voice.py`: plain text, transliteration and the text sent to the voice.
 - `clips.py`: makes the clips (free Edge voice, −30%); `clips.py check [pattern|sentences]` has gemini-4-neon
@@ -32,5 +34,5 @@ sounding the و of ـوا, is the learner's own report; there is no data on it.
 - Lone forms ending in ـهُ or ـكَ after anything but a, and زَارَ, keep the final vowel; with a sukun the end was lost.
 - سَأَلْنَا alone came out as saʾannā, so the table uses سمع.
 
-After this all 47 sentence clips were heard as written. Among lone forms a final h is faint (سَأَلَهُ, سَمِعَهُ), and I /
+After this all 47 of the first sentence clips were heard as written. Among lone forms a final h is faint (سَأَلَهُ, سَمِعَهُ), and I /
 you (man) / you (woman) sound the same at a pause (سمعت), as in speech; no listening question depends on either.

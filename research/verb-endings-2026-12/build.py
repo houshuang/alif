@@ -86,7 +86,16 @@ def who_tab() -> str:
 <li>If nothing is attached, the noun can be either, and the sentence decides: {ar("زار جدي")} is <i>my grandfather visited</i> or <i>he visited my grandfather</i>.</li>
 </ol>
 <p>The verb does not tell you that a following doer is plural. Before its doer it stays singular: {ar("زَارَ{r|هُ} {d|أَوْلَادُهُ}")}, <i>his children visited him</i>. Verbs like {text("أعطى")} (give) can take a second receiver: {ar("أَعْطَا{r|نِي} {r|الْكِتَابَ}")}, <i>he gave me the book</i>.</p>
-<p>On a noun, the same endings show the owner: {text("أولاده")}, <i>his children</i>.</p>
+
+<h2>{text("ـه")} on both words: him and his</h2>
+<p>On the verb, {text("ـه")} is <b class="r">him</b>, the receiver. On a noun, it is <b>his</b>, the owner, and says nothing about who does what. So check the verb first:</p>
+<ol>
+<li><b>The verb has {text("ـه")}:</b> the receiver’s place is taken, so the noun is the doer. {ar("يُحِبُّ{r|هُ} {d|أَوْلَادُهُ}")}, <i>his children love him</i>.</li>
+<li><b>Only the noun has it:</b> with a verb that needs a receiver, the noun is normally that receiver. {ar("{d|يُ}حِبُّ {r|أَوْلَادَهُ}")}, <i>he loves his children</i>. With a verb that needs none, the noun is the doer: {ar("جَاءَ {d|أَبُوهُ}")}, <i>his father came</i>.</li>
+</ol>
+<p><i>Father</i> and <i>brother</i> show their role even without marks: {text("أبوه")} and {text("أخوه")} do it, {text("أباه")} and {text("أخاه")} receive it. {text("ـها")} and {text("ـهم")} work the same way: <i>her</i>, <i>them</i> on a verb, <i>her</i>, <i>their</i> on a noun.</p>
+{"".join(pair_card(p) for p in C.HIM_HIS_PAIRS)}
+<button class="go" data-quiz="himhis">Quiz: him or his?</button>
 
 <h2>{text("ـنا")}: we or us?</h2>
 <ol>{na}</ol>
@@ -98,7 +107,7 @@ def who_tab() -> str:
 <div class="pick"><div class="col d"><h3 class="d">Who does it?</h3>{opts("d", C.DOERS)}</div>
 <div class="col r"><h3 class="r">Who receives it?</h3>{opts("r", C.RECEIVERS)}</div></div></div>
 
-<h2>The sentences you misread, next to what you read</h2>
+<h2>Other sentences you misread, next to what you read</h2>
 {"".join(pair_card(p) for p in C.PAIRS)}
 
 <h2>Talking to us, or us talking to them</h2>
@@ -136,8 +145,8 @@ def decks() -> dict:
                (f'<span class="r">{r.capitalize()}</span>: {text(RECV[r])}.' if r != "nobody" else "Nothing is attached after it.")]
         forms.append({"id": f"f{i}", "kind": "two", "show": show or plain(m), "html": colour(m), "say": say(m), "en": en,
                       "tense": tense, "d": d, "r": r, "why": why + ([text(note)] if note else []), "a": clip(m)})
-    sents = [{"id": f"s{i}", "kind": "four", "show": show or plain(m), "html": colour(m), "en": opts[0],
-              "options": opts, "why": [text(note)], "a": clip(m)} for i, (m, opts, note, show) in enumerate(C.SENTENCES)]
+    four = lambda key, rows: [{"id": f"{key}{i}", "kind": "four", "show": show or plain(m), "html": colour(m), "en": opts[0],
+              "options": opts, "why": [text(note)], "a": clip(m)} for i, (m, opts, note, show) in enumerate(rows)]  # noqa: E731
     say_items = [{"id": f"y{i}", "kind": "say", "show": plain(m), "html": m, "en": en, "say": opts[0], "options": opts,
                   "why": [text(note)], "a": clip(m)} for i, (m, en, opts, note) in enumerate(C.SAY)]
     hear = []
@@ -146,7 +155,8 @@ def decks() -> dict:
             others = [x[0] for x in group if x[0] != m]
             hear.append({"id": f"h{g}-{j}", "kind": "hear", "plain": plain(m), "html": m, "en": en, "say": say(m),
                          "options": [m, *others], "why": [], "a": clip(m)})
-    return {"forms": {"label": "Read the ending", "items": forms}, "sentences": {"label": "Read the sentence", "items": sents},
+    return {"forms": {"label": "Read the ending", "items": forms}, "sentences": {"label": "Read the sentence", "items": four("s", C.SENTENCES)},
+            "himhis": {"label": "Him or his?", "items": four("m", C.HIM_HIS)},
             "say": {"label": "How is it said?", "items": say_items}, "hear": {"label": "Which did you hear?", "items": hear}}
 
 
