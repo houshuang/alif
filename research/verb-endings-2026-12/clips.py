@@ -31,7 +31,7 @@ def path(voice_text: str) -> Path:
 
 
 def single_forms() -> list[str]:
-    out = list(table().values()) + [f[0] for f in C.FORMS] + [e[0] for _, ex in C.NA_TESTS for e in ex]
+    out = list(table().values()) + ["رَأَيْ{d|تُ}{r|هَا}"] + [f[0] for f in C.FORMS] + [e[0] for _, ex in C.NA_TESTS for e in ex]
     out += [e[0] for _, ex in C.WAW_RULES + C.W_RULES for e in ex] + [e[0] for g in C.WAW_SETS for e in g]
     return out + [s[0] for s in C.SAY] + [e[0] for g in C.HEAR for e in g]
 
