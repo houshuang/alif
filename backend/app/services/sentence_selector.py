@@ -1661,7 +1661,7 @@ def introduce_frequent_words(db: Session, now: datetime | None = None) -> list[i
         if c.get("word_category") not in ("proper_name", "onomatopoeia")
         and not is_function_word_lemma(c.get("lemma_ar_bare"), c.get("function_word_override"))
     ]
-    frequent = frequent_lemma_ids(db, {c["lemma_id"] for c in candidates})
+    frequent = frequent_lemma_ids(db, {c["lemma_id"] for c in candidates}, now=now)
     introduced: list[int] = []
     for cand in candidates:
         if len(introduced) >= room:
@@ -2863,15 +2863,21 @@ def build_session(
         ),
         key=lambda lid: (-overdue_days_map.get(lid, 0.0), lid),
     )
-    acquiring_due_order = interleave_frequent(db, acquiring_due_order)
+    acquiring_due_order = interleave_frequent(db, acquiring_due_order, now=now)
     acquiring_cards_already = sum(
         1 for c in selected
         if _candidate_due_acquiring_ids(c, c.due_words_covered, knowledge_by_id)
     )
+    from app.services import intake_sprint
+    sprint = intake_sprint.active(db, now) if reserved_lanes_enabled else None
+    # Round half up so a ten-card sprint can reserve five cards.
+    quota = max(1, int(limit * .45 + .5)) if sprint and limit > 0 else reserved_slots(
+        limit, ACQUIRING_RESERVED_SLOT_FRACTION
+    )
     acquiring_reserved_cards = (
         _reserve_cards(
             acquiring_due_order,
-            reserved_slots(limit, ACQUIRING_RESERVED_SLOT_FRACTION),
+            quota,
             "acquiring_reserved_v1",
             already=acquiring_cards_already,
         )

@@ -118,6 +118,14 @@ This changes the model, not the existing Arabic quality calibration.
 
 ═══════════════════════ ENTRIES (newest first) ═══════════════════════
 
+## 2026-12-27 — Optional time-limited vocabulary sprint
+
+Test whether a larger allowance with mixed high-frequency, familiar-root and selected
+reading or topic words improves net known growth. Compare weekly known, firm, delayed
+different-sentence recognition, primary accuracy and maintenance debt. Keep existing
+graduation rules. Disable acceleration under pressure and at the configured goal or end.
+No personal lists or production counts belong in this entry. See docs/scheduling-system.md.
+
 ## 2026-12-21: Resolver data repair applied; عَلَيَّ; one duplicate verb merged
 
 Closes the production steps left open by "2026-12-20 (2)" and three of its open items.

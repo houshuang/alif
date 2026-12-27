@@ -532,13 +532,13 @@ def _recovery_mode_intro_budget(db: Session, now: datetime, today_start: datetim
     if not overloaded:
         main_fsrs_due = _main_fsrs_due_count(db, now)
         overloaded = main_fsrs_due >= RECOVERY_FSRS_MAIN_DUE_LIMIT
+    from app.services import intake_sprint
+    sprint = intake_sprint.active(db, now)
     if not overloaded:
-        return DAILY_INTRO_CAP
+        return 10 if sprint else DAILY_INTRO_CAP
 
     primary_reading_reviews = _primary_reading_reviews_today(db, today_start)
     reading_cards_today = len(primary_reading_reviews)
-    if reading_cards_today < RECOVERY_MIN_SENTENCES_FOR_ANY_INTRO:
-        return 0
 
     accuracy = None
     if len(primary_reading_reviews) >= 10:
@@ -549,12 +549,14 @@ def _recovery_mode_intro_budget(db: Session, now: datetime, today_start: datetim
         if accuracy < RECOVERY_LOW_ACCURACY_FLOOR:
             return 0
 
+    if reading_cards_today < RECOVERY_MIN_SENTENCES_FOR_ANY_INTRO:
+        return 2 if sprint else 0
+    mid = 6 if sprint else RECOVERY_MID_INTRO_BUDGET
     if accuracy is not None and accuracy < RECOVERY_GOOD_ACCURACY_FLOOR:
-        return RECOVERY_MID_INTRO_BUDGET
-
+        return mid
     if reading_cards_today >= RECOVERY_MIN_SENTENCES_FOR_FULL_BUDGET:
-        return RECOVERY_FULL_INTRO_BUDGET
-    return RECOVERY_MID_INTRO_BUDGET
+        return 10 if sprint else RECOVERY_FULL_INTRO_BUDGET
+    return mid
 
 
 def start_acquisition(

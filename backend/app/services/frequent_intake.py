@@ -61,18 +61,25 @@ def textbook_target_ids(db: Session, lemma_ids: set[int] | None = None) -> set[i
     return {lid for lid, in query}
 
 
-def frequent_lemma_ids(db: Session, lemma_ids: set[int] | None = None) -> set[int]:
+def frequent_lemma_ids(
+    db: Session, lemma_ids: set[int] | None = None, *, now: datetime | None = None,
+) -> set[int]:
     """Lemmas the allowance covers; restricted to ``lemma_ids`` when given."""
     ranked = {
         lid
         for lid, rank in book_frequency_ranks(db, lemma_ids).items()
         if rank <= BOOK_MAIN_LANE_MAX_RANK
     }
-    return ranked | textbook_target_ids(db, lemma_ids)
+    from app.services import intake_sprint
+    sprint = intake_sprint.active(db, now)
+    focus = sprint.focus if sprint else set()
+    if lemma_ids is not None:
+        focus &= lemma_ids
+    return ranked | textbook_target_ids(db, lemma_ids) | focus
 
 
-def is_frequent_word(db: Session, lemma_id: int) -> bool:
-    return lemma_id in frequent_lemma_ids(db, {lemma_id})
+def is_frequent_word(db: Session, lemma_id: int, now: datetime | None = None) -> bool:
+    return lemma_id in frequent_lemma_ids(db, {lemma_id}, now=now)
 
 
 def _acquiring_rows(db: Session):
@@ -88,17 +95,17 @@ def _acquiring_rows(db: Session):
     )
 
 
-def frequent_box1_load(db: Session) -> int:
+def frequent_box1_load(db: Session, now: datetime | None = None) -> int:
     ids = {
         lid
         for lid, in _acquiring_rows(db)
         .filter(UserLemmaKnowledge.acquisition_box == 1)
         .with_entities(UserLemmaKnowledge.lemma_id)
     }
-    return len(frequent_lemma_ids(db, ids))
+    return len(frequent_lemma_ids(db, ids, now=now))
 
 
-def _started_today(db: Session, today_start: datetime, reintro: bool) -> int:
+def _started_today(db: Session, today_start: datetime, reintro: bool, now: datetime) -> int:
     from app.services.acquisition_service import (
         ACQUISITION_EPISODE_LEECH_REINTRO,
         true_new_acquisition_episode_filter,
@@ -118,7 +125,7 @@ def _started_today(db: Session, today_start: datetime, reintro: bool) -> int:
             | UserLemmaKnowledge.source.notin_(LEARNER_PICK_SOURCES),
         )
     ids = {lid for lid, in query}
-    return len(frequent_lemma_ids(db, ids))
+    return len(frequent_lemma_ids(db, ids, now=now))
 
 
 def _room(db: Session, now: datetime, daily: int, reintro: bool) -> int:
@@ -129,11 +136,15 @@ def _room(db: Session, now: datetime, daily: int, reintro: bool) -> int:
         _main_fsrs_due_count,
     )
 
-    box1_room = FREQUENT_BOX1_LIMIT - frequent_box1_load(db)
+    from app.services import intake_sprint
+    accelerated = not reintro and intake_sprint.active(db, now)
+    if accelerated:
+        daily = 16
+    box1_room = (55 if accelerated else FREQUENT_BOX1_LIMIT) - frequent_box1_load(db, now)
     if box1_room <= 0:
         return 0
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    daily_room = daily - _started_today(db, today_start, reintro)
+    daily_room = daily - _started_today(db, today_start, reintro, now)
     if daily_room <= 0:
         return 0
     if _main_fsrs_due_count(db, now) >= RECOVERY_FSRS_MAIN_DUE_LIMIT:
@@ -155,7 +166,7 @@ def admits_new_frequent_word(db: Session, lemma_id: int, now: datetime) -> bool:
     """Whether the allowance admits this word after the ordinary budget refused it."""
     return (
         frequent_intake_active(db)
-        and is_frequent_word(db, lemma_id)
+        and is_frequent_word(db, lemma_id, now)
         and frequent_new_room(db, now) > 0
     )
 
@@ -164,6 +175,7 @@ def interleave_frequent(
     db: Session,
     ordered_ids: list[int],
     frequent_per_other: int = FREQUENT_ACQUIRING_RATIO,
+    *, now: datetime | None = None,
 ) -> list[int]:
     """Interleave frequent and other words at ``frequent_per_other`` : 1.
 
@@ -173,7 +185,7 @@ def interleave_frequent(
     """
     if not ordered_ids or not frequent_intake_active(db):
         return ordered_ids
-    frequent = frequent_lemma_ids(db, set(ordered_ids))
+    frequent = frequent_lemma_ids(db, set(ordered_ids), now=now)
     first = [lid for lid in ordered_ids if lid in frequent]
     second = [lid for lid in ordered_ids if lid not in frequent]
     step = max(1, frequent_per_other)

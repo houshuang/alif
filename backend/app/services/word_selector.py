@@ -599,13 +599,18 @@ def select_next_words(
         .all()
     ) if root_ids else {}
 
+    from app.services import intake_sprint
+    sprint = intake_sprint.active(db)
+    # Count only proven siblings for the sprint bonus. Legacy root familiarity
+    # includes words still being studied.
+    sibling_states = ["known"] if sprint else ["known", "learning", "acquiring", "lapsed"]
     # Root familiarity: known lemma count per root
     root_known_counts = dict(
         db.query(Lemma.root_id, func.count(UserLemmaKnowledge.id))
         .join(UserLemmaKnowledge, UserLemmaKnowledge.lemma_id == Lemma.lemma_id)
         .filter(
             Lemma.root_id.in_(root_ids),
-            UserLemmaKnowledge.knowledge_state.in_(["known", "learning", "acquiring", "lapsed"]),
+            UserLemmaKnowledge.knowledge_state.in_(sibling_states),
         )
         .group_by(Lemma.root_id)
         .all()
@@ -858,6 +863,10 @@ def select_next_words(
         })
 
     scored.sort(key=lambda x: x["score"], reverse=True)
+    if sprint:
+        scored = intake_sprint.prioritize(
+            [c for c in scored if c["lemma_id"] not in suspended_ids], modern_ranks, sprint
+        )
     top = scored[:count]
 
     # Deferred heavy fields — computed only for the top `count` after sort+slice.

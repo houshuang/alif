@@ -63,6 +63,11 @@ in-vocabulary lemmas first. Do not judge whether the learner knows a word by mat
 headwords against `lemma_ar_bare`; measure on running text with the resolver. See
 `research/analysis-2026-11-25-vocabulary-coverage.md`; progress at `/api/stats/book-frequency`.
 
+Optional intake sprint (2026-12-27, `app/services/intake_sprint.py`): a private
+`ALIF_INTAKE_SPRINT` file can temporarily raise the allowances below and mix selected topic
+and reading lemmas into top-book intake. Requires the novel sprint and frequent intake.
+See `docs/scheduling-system.md` for the gates and rollback. Never commit learner lists.
+
 Frequent-word intake (`frequent_word_intake_v1`, 2026-11-25, `app/services/frequent_intake.py`):
 words with book rank <= 2,000 and open textbook targets (`alkitaab_part1`, `madinah_book1`)
 have their own intake allowance (12 new and 6 reintroduced leeches a day, closed at 40

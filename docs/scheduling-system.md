@@ -12,6 +12,39 @@
 
 ---
 
+## Optional intake sprint (2026-12-27)
+
+Set `ALIF_INTAKE_SPRINT` to an absolute path outside source control in the API and
+maintenance job environments. Use a private JSON object with timezone-aware ISO
+timestamps `start` (inclusive) and `end` (exclusive), a positive integer `goal` for the
+known count and two ordered arrays of positive canonical lemma IDs, `topic` and `reading`.
+The normal policy applies if the file is missing or invalid, outside the window, at or
+above the goal, or without the novel sprint, book list and frequent intake.
+
+Acceleration requires primary reading evidence over the trailing seven days with
+at least 75% success (ratings 3–4), fewer than 550 main FSRS cards due and fewer
+than 325 maintained known cards below 80% estimated recall. Cardless entries
+are excluded from this risk count. These are reversible checks, cached for at
+most the current transaction and clock minute. Remove the file to opt out.
+
+* A healthy sprint allows 16 frequent new starts per UTC day with 55 frequent
+  Box 1 places. Reintroduction keeps the normal limits. Recovery budgets become
+  2, 6 and 10 at the existing practice thresholds, with the daily accuracy floor
+  retained. The ordinary and frequent allowances overlap. Both still count prior
+  starts and the existing per-pass limits apply.
+* Automatic attention can stage eligible focus words. Identity holds, function
+  words, names and quality gates retain their protections. The selector mixes
+  frequency, topic, frequency and reading before truncation. Each common word
+  gets a 60-rank advantage per known sibling up to three, preserving the first
+  thousand band on the first pass. Further words from the same root wait behind
+  other common roots. Focus words can overlap bands. Empty queues yield their
+  places. Suspended words stay with the existing reintroduction mechanism.
+* Focus IDs count toward frequent intake and acquiring order. Reserve 45% of
+  sentence slots for acquisition, rounding halves up. Existing missed-word
+  priorities, FSRS parameters, graduation rules and speculative-build restrictions
+  remain in effect. After the sprint, automatic attention re-evaluates unstarted
+  words on refresh. Existing reviews and progress remain intact.
+
 ## Table of Contents
 
 1. [Design Philosophy](#1-design-philosophy)
