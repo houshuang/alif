@@ -47,12 +47,24 @@ most the current transaction and clock minute. Remove the file to opt out.
 
 ### Reading screen progress
 
-To show the sprint on the Arabic Reading screen, add an optional `tracker` object
+To show the sprint on Arabic Today, session summary and Stats screens, add an optional `tracker` object
 to the private sprint file with integers `starting_known` (fixed at the start),
 `daily_goal` and `weekly_goal`. The read-only `GET /api/review/sprint` returns null
 outside the configured window or without valid tracker settings. The client refreshes
 on focus, resume, sync, connectivity changes, undo and every five foreground minutes.
 A failed refresh marks an existing in-memory snapshot stale.
+
+Optional `tracker.snapshot_dir` points to completed immutable SQLite backups named
+`alif_YYYYMMDD_HHMMSS.db` in UTC. Net gains subtract the known total at the first
+snapshot in the midnight minute today and Monday from the current known total.
+This includes losses, recoveries and changes outside practice. A missing or unreadable
+baseline yields null for that period. Later daytime backups are never substituted.
+The process caches successful baseline reads by file path.
+
+During practice the tracker stays hidden. A reading slot can mount, start timing,
+play audio and log visibility only after the between-card decision for that session
+and index. Grammar and confusion exercises defer that decision until dismissal.
+Follow-ups and pending checkpoint requests still take priority over the next slot.
 
 Today and Monday–Sunday counts use UTC and include every primary reading answer,
 even misses. A passage has one primary answer. No credit for incidental words, quizzes,

@@ -784,6 +784,8 @@ class SessionEndOut(BaseModel):
 
 
 class SprintProgressOut(BaseModel):
+    net_today: int | None = None
+    net_week: int | None = None
     today: int
     daily_goal: int
     week: int

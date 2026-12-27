@@ -760,11 +760,23 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     }
   }, [cardIndex, sessionSlots, experimentIntroCards, wordOutcomes, sentenceSession, submittingReview, resetSentenceCardUi, totalCards]);
 
+  // A layout effect alone still mounts the next quiz before deciding what owns
+  // this boundary. Admit only the exact slot checked below, including after an
+  // interlude closes. This also keeps hidden sentences out of audio and timing.
+  const [checkedSlot, setCheckedSlot] = useState<string | null>(null);
+  const slotKey = sentenceSession ? `${sentenceSession.session_id}:${cardIndex}` : null;
+  const interludeOpen = !!(confusionPractice.active || confusionPractice.matching || grammarInterlude.active);
+  const slotBlocked = mode === "reading" && totalCards > 0 && (submittingReview || checkpointPending ||
+    interludeOpen || sessionStopped || checkedSlot !== slotKey);
+  const slotVisible = !slotBlocked && !loading && !todayCard && !inWrapUp
+    && !(results && results.total >= totalCards)
+    && grammarLessonIndex >= grammarLessons.length && reintroIndex >= reintroCards.length;
+
   useEffect(() => {
-    if (cardState === "front" || cardState === "audio") {
+    if (slotVisible && (cardState === "front" || cardState === "audio")) {
       showTime.current = Date.now();
     }
-  }, [cardIndex, cardState]);
+  }, [slotVisible, cardIndex, cardState]);
 
   // Trace what the user actually sees on screen, card by card. Without this
   // we only had ack-driven events (`experiment_intro_shown`, `sentence_review`)
@@ -773,7 +785,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   // fire-and-forget and tagged so we can reconstruct the exact card sequence
   // the user experienced.
   useEffect(() => {
-    if (!sentenceSession || sessionSlots.length === 0) return;
+    if (!slotVisible || !sentenceSession || sessionSlots.length === 0) return;
     const slot = sessionSlots[cardIndex];
     if (!slot) return;
     const sid = sentenceSession.session_id;
@@ -819,7 +831,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
         });
       }
     }
-  }, [cardIndex, sessionSlots, sentenceSession, experimentIntroCards, verseCards]);
+  }, [slotVisible, cardIndex, sessionSlots, sentenceSession, experimentIntroCards, verseCards]);
 
   // Also trace the non-slot card flows (reintro, grammar, wrap-up).
   useEffect(() => {
@@ -896,12 +908,18 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
   // a word card would otherwise render in its place. Confusion practice owns
   // the same boundary; defer word checks until it closes, then reconsider them.
   useLayoutEffect(() => {
-    const done = results && results.total >= totalCards;
-    if (!loading && !submittingReview && !sessionStopped && !todayCard && !done && cardIndex < totalCards
-      && !confusionPractice.active && !confusionPractice.matching && !grammarInterlude.active) {
-      if (!maybeShowFollowup()) maybeFireCheckpoint();
+    if (mode !== "reading") return;
+    if (loading || submittingReview || sessionStopped || todayCard ||
+        confusionPractice.active || confusionPractice.matching || grammarInterlude.active ||
+        (results && results.total >= totalCards) || cardIndex >= totalCards) {
+      setCheckedSlot(null);
+      return;
     }
-  }, [loading, submittingReview, cardIndex, sentenceSession?.session_id, todayCard === null, confusionPractice.active, confusionPractice.matching, grammarInterlude.active]);
+    if (!maybeShowFollowup()) maybeFireCheckpoint();
+    // A selected follow-up or pending request still takes render priority.
+    setCheckedSlot(slotKey);
+  }, [mode, loading, submittingReview, sessionStopped, slotKey, todayCard === null,
+      confusionPractice.active, confusionPractice.matching, grammarInterlude.active, totalCards]);
 
   // TTS audio playback for listening mode — wait until session data is loaded
   useEffect(() => {
@@ -2225,9 +2243,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
 
   const showingGrammarLesson = grammarLessons.length > 0 && grammarLessonIndex < grammarLessons.length;
   const showingReintro = reintroCards.length > 0 && reintroIndex < reintroCards.length;
-  const readingSentenceVisible = mode === "reading" && !loading && !isSessionDone && !inWrapUp && !todayCard
-    && !checkpointPending && !sessionStopped && !confusionPractice.active && !confusionPractice.matching && !grammarInterlude.active
-    && !showingGrammarLesson && !showingReintro && currentSlot?.type === "sentence";
+  const readingSentenceVisible = mode === "reading" && slotVisible && currentSlot?.type === "sentence";
   const timing = useReadingTimer(sentenceSession ? `${sentenceSession.session_id}:${cardIndex}` : null,
     readingSentenceVisible);
 
@@ -2311,7 +2327,6 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     return (
       <View style={[styles.container, { paddingTop: Math.max(insets.top, 12) }]}>
         <View style={styles.progressContainer}>
-          <SprintStrip />
           <Text style={styles.progressText}>
             {wrapUpVariant === "followup"
               ? "Missed word"
@@ -2513,7 +2528,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     );
   }
 
-  if (checkpointPending) {
+  if (slotBlocked) {
     return <View style={styles.centeredContainer} />;
   }
 
@@ -2564,7 +2579,6 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     return (
       <View style={[styles.container, { paddingTop: Math.max(insets.top, 12) }]}>
         <View style={styles.progressContainer}>
-          <SprintStrip />
           <Text style={styles.progressText}>
             Review {reintroIndex + 1} of {reintroCards.length}
           </Text>
@@ -4334,7 +4348,6 @@ function ProgressBar({
   const barColor = mode === "listening" ? colors.listening : colors.accent;
   return (
     <View style={styles.progressContainer}>
-      <SprintStrip />
       <View style={styles.progressHeader}>
         {onBack ? (
           <Pressable onPress={onBack} hitSlop={12} style={styles.backButton}>
@@ -4521,7 +4534,7 @@ function TodayProgressCard({
     [data ? data.known.toLocaleString() : "–", "known"],
   ];
   return (
-    <View style={[styles.dayCard, { paddingTop: Math.max(insets.top, 12) + 24 }]}>
+    <ScrollView contentContainerStyle={[styles.dayCard, { paddingTop: Math.max(insets.top, 12) + 24 }]}>
       <Text style={styles.summaryTitle}>Today</Text>
       <SprintStrip />
       <View style={styles.dayGrid}>
@@ -4535,7 +4548,7 @@ function TodayProgressCard({
       <Pressable style={styles.nextSessionHeroButton} onPress={onContinue} testID="today-continue">
         <Text style={styles.nextSessionHeroTitle}>Continue</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -4993,7 +5006,6 @@ function EmptyState({
 
   return (
     <View style={styles.centeredContainer}>
-      <SprintStrip />
       <Text style={styles.emptyText}>
         {!online
           ? "No sessions available offline"
@@ -5610,7 +5622,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   dayCard: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: colors.bg,
     alignItems: "center",
     justifyContent: "center",

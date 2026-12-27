@@ -1,3 +1,4 @@
+import { SprintProvider, SprintStrip } from "../lib/review/SprintTracker";
 import { useState, useCallback, useEffect } from "react";
 import {
   View,
@@ -76,6 +77,7 @@ export default function StatsScreen() {
 
       {/* ═══ SECTION 1: TODAY ═══ */}
       <SectionHeader label="Today" />
+      <SprintProvider><SprintStrip /></SprintProvider>
 
       <TodayHeroCard
         comprehension={analytics.comprehension_today}
@@ -982,7 +984,7 @@ function TransitionsSection({ t7, t30 }: { t7: StateTransitions; t30: StateTrans
 
   const renderRow = (label: string, t: StateTransitions) => {
     const items: { text: string; color: string }[] = [];
-    if (t.learning_to_known > 0) items.push({ text: `+${t.learning_to_known} known`, color: colors.good });
+    if (t.learning_to_known > 0) items.push({ text: `+${t.learning_to_known} promoted`, color: colors.good });
     if (t.new_to_learning > 0) items.push({ text: `+${t.new_to_learning} learning`, color: colors.accent });
     if (t.known_to_lapsed > 0) items.push({ text: `${t.known_to_lapsed} lapsed`, color: colors.missed });
     if (items.length === 0) return null;
@@ -1525,7 +1527,7 @@ function TodayHeroCard({
 
       {hasTransitions && (
         <View style={styles.heroTransitions}>
-          {transitionsToday!.learning_to_known > 0 && <Text style={[styles.heroTransText, { color: colors.good }]}>+{transitionsToday!.learning_to_known} known</Text>}
+          {transitionsToday!.learning_to_known > 0 && <Text style={[styles.heroTransText, { color: colors.good }]}>+{transitionsToday!.learning_to_known} promoted</Text>}
           {transitionsToday!.new_to_learning > 0 && <Text style={[styles.heroTransText, { color: colors.accent }]}>+{transitionsToday!.new_to_learning} learning</Text>}
           {transitionsToday!.known_to_lapsed > 0 && <Text style={[styles.heroTransText, { color: colors.missed }]}>{transitionsToday!.known_to_lapsed} lapsed</Text>}
         </View>

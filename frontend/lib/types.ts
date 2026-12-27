@@ -1449,6 +1449,8 @@ export interface PartialRoot {
 }
 
 export interface SprintProgress {
+  net_today?: number | null;
+  net_week?: number | null;
   today: number;
   daily_goal: number;
   week: number;
