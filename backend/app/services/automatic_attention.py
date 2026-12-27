@@ -160,6 +160,9 @@ def attention_plan(db: Session, now: datetime | None = None) -> dict:
     targeted = {lid for lid, in db.query(ReadingTarget.lemma_id).filter(
         ReadingTarget.retired_at.is_(None))}
 
+    from app.services import intake_sprint
+    sprint = intake_sprint.active(db, now)
+    focus = sprint.focus if sprint else set()
     changes = []
     reasons = Counter()
     for lid, lemma in lemmas.items():
@@ -187,6 +190,8 @@ def attention_plan(db: Session, now: datetime | None = None) -> dict:
             # A scanned or Snap-picked word stays maintained until it leaves
             # acquisition; afterwards ordinary cost/frequency rules apply.
             disposition, reason = "maintain", LEARNER_PICK_REASON
+        elif lid in focus and not introduced:
+            disposition, reason = "maintain", "intake_sprint"
         elif repeated:
             disposition, reason = "maintain", "reading_recurrence"
         elif broad:
@@ -206,7 +211,7 @@ def attention_plan(db: Session, now: datetime | None = None) -> dict:
         # repeated reading need may stage one existing, validated lexical row.
         # Under book_frequency_v1 a top-band book word with no learner row is
         # also staged, so intake can reach it.
-        if k is None and not repeated and lid not in targeted and not (book_active and broad):
+        if k is None and not repeated and lid not in targeted and lid not in focus and not (book_active and broad):
             continue
         full_reason = f"{POLICY_VERSION}:{reason}"
         if k is None or k.attention_disposition != disposition or k.attention_reason != full_reason:
