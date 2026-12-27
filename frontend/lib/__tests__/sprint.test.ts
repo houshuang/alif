@@ -1,4 +1,4 @@
-import { sprintLabels, sprintPercent } from "../sprint";
+import { netWords, sprintLabels, sprintPercent } from "../sprint";
 
 const day = {
   today: 1, daily_goal: 5, week: 8, weekly_goal: 31, known: 102, goal: 140,
@@ -18,4 +18,8 @@ test("progress bars stay in bounds after a lapse or overshoot", () => {
   expect(sprintPercent(-5, 40)).toBe("0%");
   expect(sprintPercent(10, 40)).toBe("25%");
   expect(sprintPercent(45, 40)).toBe("100%");
+});
+
+test("net gains distinguish losses, no change and unavailable baselines", () => {
+  expect([7, 0, -3, null, undefined].map(netWords)).toEqual(["+7", "0", "-3", "—", "—"]);
 });

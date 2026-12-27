@@ -13,3 +13,8 @@ export function sprintLabels(data: SprintProgress) {
 export function sprintPercent(done: number, target: number): `${number}%` {
   return `${Math.min(100, Math.max(0, 100 * done / target))}%`;
 }
+
+export function netWords(value?: number | null): string {
+  if (value == null) return "—";
+  return value > 0 ? `+${value}` : String(value);
+}

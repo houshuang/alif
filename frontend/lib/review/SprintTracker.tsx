@@ -5,7 +5,7 @@ import { getSprintProgress } from "../api";
 import { netStatus } from "../net-status";
 import { syncEvents } from "../sync-events";
 import { colors } from "../theme";
-import { sprintLabels, sprintPercent } from "../sprint";
+import { netWords, sprintLabels, sprintPercent } from "../sprint";
 import type { SprintProgress } from "../types";
 
 type Snapshot = { data: SprintProgress; stale: boolean };
@@ -60,27 +60,37 @@ export function SprintStrip() {
   const { deadline, pace, delta, remaining } = sprintLabels(d);
   const tint = stale ? colors.textSecondary : delta < 0 ? colors.confused : colors.gotIt;
   const counts = [
-    { label: "Today", done: d.today, target: d.daily_goal },
-    { label: "Week", done: d.week, target: d.weekly_goal },
+    { label: "Today", done: d.today, net: d.net_today, target: d.daily_goal },
+    { label: "Week", done: d.week, net: d.net_week, target: d.weekly_goal },
   ];
   const known = d.known.toLocaleString("en-US");
   const goal = d.goal.toLocaleString("en-US");
   return (
     <View style={styles.wrapper}>
       <Pressable testID="sprint-tracker" accessibilityRole="button"
-        accessibilityLabel={`Sprint details. ${stale ? "Last synced." : ""} ${d.today} of ${d.daily_goal} sentence cards today, ${d.week} of ${d.weekly_goal} this week. ${known} of ${goal} words by ${deadline}. ${pace}.`}
-        style={styles.strip} onPress={() => setOpen(true)}>
-        {counts.map(({ label, done, target }) => (
-          <View key={label} style={styles.column}>
-            <Text style={styles.label}>{label}</Text>
-            <Text style={styles.number}>{done}<Text style={styles.label}> / {target}</Text></Text>
-            <Meter done={done} target={target} tint={done >= target ? colors.gotIt : colors.accent} />
+        accessibilityLabel={`Sprint details. ${stale ? "Last synced." : ""} ${d.today} of ${d.daily_goal} sentence cards today, ${d.week} of ${d.weekly_goal} this week. Net known words today ${netWords(d.net_today)}, this week ${netWords(d.net_week)}. ${known} of ${goal} words by ${deadline}. ${pace}.`}
+        onPress={() => setOpen(true)}>
+        <View style={styles.gains}>
+          {counts.map(({ label, net }) => (
+            <View key={label} style={styles.gain}>
+              <Text style={[styles.number, { color: stale || !net ? colors.textSecondary : net > 0 ? colors.gotIt : colors.confused }]}>{netWords(net)}</Text>
+              <Text style={styles.label}>net known {label === "Week" ? "this week" : "today"}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={styles.strip}>
+          {counts.map(({ label, done, target }) => (
+            <View key={label} style={styles.column}>
+              <Text style={styles.label}>{label}</Text>
+              <Text style={styles.number}>{done}<Text style={styles.label}> / {target}</Text></Text>
+              <Meter done={done} target={target} tint={done >= target ? colors.gotIt : colors.accent} />
+            </View>
+          ))}
+          <View style={[styles.column, { flex: 1.8 }]}>
+            <Text style={styles.label}>{deadline} · <Text style={{ color: tint }}>{stale ? "Last sync" : pace}</Text></Text>
+            <Text style={styles.number}>{known}<Text style={styles.label}> / {goal} known</Text></Text>
+            <Meter done={d.known - d.starting_known} target={d.goal - d.starting_known} tint={tint} />
           </View>
-        ))}
-        <View style={[styles.column, { flex: 1.8 }]}>
-          <Text style={styles.label}>{deadline} · <Text style={{ color: tint }}>{stale ? "Last sync" : pace}</Text></Text>
-          <Text style={styles.number}>{known}<Text style={styles.label}> / {goal} known</Text></Text>
-          <Meter done={d.known - d.starting_known} target={d.goal - d.starting_known} tint={tint} />
         </View>
       </Pressable>
       <Modal visible={open} animationType="fade" transparent onRequestClose={() => setOpen(false)}>
@@ -96,6 +106,8 @@ export function SprintStrip() {
               <Text style={styles.note}>Started at {d.starting_known.toLocaleString("en-US")}. {remaining
                 ? `${remaining} to go, about ${d.needed_per_day} net per day including today.`
                 : "You’ve reached your vocabulary goal."}</Text>
+              <Text style={styles.body}>Net known words · {netWords(d.net_today)} today · {netWords(d.net_week)} this week</Text>
+              <Text style={styles.note}>Change since midnight UTC today and Monday, including recoveries and losses. A dash means the starting count is unavailable.</Text>
               <Text style={styles.heading}>Sentence cards</Text>
               {counts.map(({ label, done, target }) => (
                 <View key={label}>
@@ -117,6 +129,8 @@ export function SprintStrip() {
 
 const styles = StyleSheet.create({
   wrapper: { width: "100%", maxWidth: 500, alignSelf: "center" },
+  gains: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 6, marginTop: 8 },
+  gain: { flexDirection: "row", alignItems: "center", gap: 5, flexGrow: 1 },
   strip: { flexDirection: "row", alignItems: "flex-end", gap: 14, paddingHorizontal: 6, paddingVertical: 5 },
   column: { flex: 1 },
   label: { color: "#b1b4cb", fontSize: 11, fontWeight: "500" },

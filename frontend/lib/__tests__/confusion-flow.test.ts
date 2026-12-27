@@ -31,6 +31,7 @@ function boundaryState() {
     loading: false, submittingReview: false, continuingRef: {current: false},
     confusionPractice: {active: {pair: {id: 54}}, matching: null},
     grammarInterlude: {active: null as unknown},
+    slotKey: "old:2", setCheckedSlot: jest.fn(),
     mode: "reading", TODAY_CARD_MIN_BATCH: 10, sentenceSession: {session_id: "old"},
     setTodayCard: jest.fn(), logCardShown: jest.fn(), flushQueue: jest.fn(async () => {}),
     getTodayProgress: jest.fn(async () => ({})), dropCachedSession: jest.fn(async () => {}),
@@ -88,6 +89,20 @@ describe("confusion practice owns its sentence boundary", () => {
     checkWords({...state, confusionPractice: {active: null, matching: null}});
     expect(state.maybeShowFollowup).toHaveBeenCalledTimes(1);
     expect(state.maybeFireCheckpoint).toHaveBeenCalledTimes(1);
+  });
+
+  it("only releases the new slot after deciding on the intervening check", () => {
+    const state = {...boundaryState(), results: {total: 2}, cardIndex: 2, todayCard: null,
+      confusionPractice: {active: null, matching: null},
+      maybeShowFollowup: jest.fn(() => false), maybeFireCheckpoint: jest.fn()};
+    checkWords({...state, submittingReview: true});
+    checkWords({...state, grammarInterlude: {active: {item_id: 7}}});
+    expect(state.setCheckedSlot.mock.calls).toEqual([[null], [null]]);
+    expect(state.maybeFireCheckpoint).not.toHaveBeenCalled();
+    checkWords(state);
+    expect(state.setCheckedSlot).toHaveBeenLastCalledWith("old:2");
+    expect(state.maybeFireCheckpoint.mock.invocationCallOrder[0])
+      .toBeLessThan(state.setCheckedSlot.mock.invocationCallOrder[2]);
   });
 
   it("continues the batch once after the confusion card closes", async () => {
