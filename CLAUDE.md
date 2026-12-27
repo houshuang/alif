@@ -67,6 +67,8 @@ Optional intake sprint (2026-12-27, `app/services/intake_sprint.py`): a private
 `ALIF_INTAKE_SPRINT` file can temporarily raise the allowances below and mix selected topic
 and reading lemmas into top-book intake. Requires the novel sprint and frequent intake.
 See `docs/scheduling-system.md` for the gates and rollback. Never commit learner lists.
+A private `tracker` object enables the Reading header (`frontend/lib/review/SprintTracker.tsx`).
+`GET /api/review/sprint` returns aggregate progress only, including during intake pauses.
 
 Frequent-word intake (`frequent_word_intake_v1`, 2026-11-25, `app/services/frequent_intake.py`):
 words with book rank <= 2,000 and open textbook targets (`alkitaab_part1`, `madinah_book1`)

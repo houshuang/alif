@@ -25,15 +25,11 @@ class Sprint:
         return set(self.topic) | set(self.reading)
 
 
-def active(db: Session, now: datetime | None = None) -> Sprint | None:
-    """Evaluate once per short-lived request, never cache across sessions."""
+def configured(now: datetime) -> tuple[Sprint, dict] | None:
+    """The tracker stays visible during a safety pause and after reaching the goal."""
     path = os.getenv("ALIF_INTAKE_SPRINT")
     if not path:
         return None
-    from app.services.frequent_intake import frequent_intake_active
-    from app.services.learning_policy import novel_sprint_enabled
-
-    now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
     try:
@@ -46,6 +42,19 @@ def active(db: Session, now: datetime | None = None) -> Sprint | None:
     except (OSError, ValueError, KeyError, TypeError):
         logging.getLogger(__name__).warning("Invalid intake sprint file, using normal policy")
         return None
+    return plan, cfg
+
+
+def active(db: Session, now: datetime | None = None) -> Sprint | None:
+    """Evaluate once per short-lived request, never cache across sessions."""
+    from app.services.frequent_intake import frequent_intake_active
+    from app.services.learning_policy import novel_sprint_enabled
+
+    now = now or datetime.now(timezone.utc)
+    configured_plan = configured(now)
+    if not configured_plan:
+        return None
+    plan, _ = configured_plan
     if not novel_sprint_enabled() or not frequent_intake_active(db):
         return None
     key = (plan, int(now.timestamp()) // 60, db.get_transaction())

@@ -49,6 +49,7 @@ import {
   SessionSummary,
   SessionEndData,
   TodayProgress,
+  SprintProgress,
   PretestWord,
   ClipCatalogue,
   DialectCatalogue,
@@ -1134,6 +1135,10 @@ export async function getDeepAnalytics(): Promise<DeepAnalytics> {
 
 export async function getSessionSummary(sessionId: string): Promise<SessionSummary> {
   return fetchApi<SessionSummary>(`/api/review/session-summary/${sessionId}`);
+}
+
+export function getSprintProgress(): Promise<SprintProgress | null> {
+  return fetchApi<SprintProgress | null>("/api/review/sprint", { timeoutMs: 5_000 });
 }
 
 export async function getTodayProgress(): Promise<TodayProgress> {

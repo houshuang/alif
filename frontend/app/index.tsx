@@ -64,6 +64,7 @@ import {
   WrapUpCard,
 } from "../lib/types";
 import { posLabel, FormsRow, FormsStrip, GrammarRow, PlayButton } from "../lib/WordCardComponents";
+import { SprintProvider, SprintStrip } from "../lib/review/SprintTracker";
 import { syncEvents } from "../lib/sync-events";
 import { dropCachedSession, getShownIntroLemmaIds, markIntroShown, getCachedGrammarLesson, activateCachedSession, flushOfflineWrites } from "../lib/offline-store";
 import { markAnswered, recordLookupMs } from "../lib/perf-marks";
@@ -412,7 +413,7 @@ export default function ReadingScreen() {
 }
 
 function ReadingSessionScreen() {
-  return <ReviewScreen fixedMode="reading" />;
+  return <SprintProvider><ReviewScreen fixedMode="reading" /></SprintProvider>;
 }
 
 export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
@@ -1748,6 +1749,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
         mode,
         snapshot.sentenceIds
       );
+      syncEvents.emit("reviewUndone");
     } catch (e) {
       console.warn("undo failed:", e);
     }
@@ -2309,6 +2311,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     return (
       <View style={[styles.container, { paddingTop: Math.max(insets.top, 12) }]}>
         <View style={styles.progressContainer}>
+          <SprintStrip />
           <Text style={styles.progressText}>
             {wrapUpVariant === "followup"
               ? "Missed word"
@@ -2561,6 +2564,7 @@ export function ReviewScreen({ fixedMode }: { fixedMode: ReviewMode }) {
     return (
       <View style={[styles.container, { paddingTop: Math.max(insets.top, 12) }]}>
         <View style={styles.progressContainer}>
+          <SprintStrip />
           <Text style={styles.progressText}>
             Review {reintroIndex + 1} of {reintroCards.length}
           </Text>
@@ -4330,6 +4334,7 @@ function ProgressBar({
   const barColor = mode === "listening" ? colors.listening : colors.accent;
   return (
     <View style={styles.progressContainer}>
+      <SprintStrip />
       <View style={styles.progressHeader}>
         {onBack ? (
           <Pressable onPress={onBack} hitSlop={12} style={styles.backButton}>
@@ -4518,6 +4523,7 @@ function TodayProgressCard({
   return (
     <View style={[styles.dayCard, { paddingTop: Math.max(insets.top, 12) + 24 }]}>
       <Text style={styles.summaryTitle}>Today</Text>
+      <SprintStrip />
       <View style={styles.dayGrid}>
         {tiles.map(([value, label]) => (
           <View key={label} style={styles.dayTile}>
@@ -4656,6 +4662,7 @@ function SessionComplete({
       showsVerticalScrollIndicator={false}
     >
       {/* Title area */}
+      <SprintStrip />
       <Text style={styles.summaryTitle}>{title}</Text>
       <Text style={styles.summarySubtitle}>
         {reviewCardCount} cards · {sentenceCount} child sentences
@@ -4986,6 +4993,7 @@ function EmptyState({
 
   return (
     <View style={styles.centeredContainer}>
+      <SprintStrip />
       <Text style={styles.emptyText}>
         {!online
           ? "No sessions available offline"

@@ -783,6 +783,19 @@ class SessionEndOut(BaseModel):
     daily_goal: Optional[DailyGoalOut] = None
 
 
+class SprintProgressOut(BaseModel):
+    today: int
+    daily_goal: int
+    week: int
+    weekly_goal: int
+    known: int
+    goal: int
+    starting_known: int
+    pace_known: int
+    deadline: str
+    needed_per_day: float
+
+
 class TodayProgressOut(BaseModel):
     cards: int
     due_words: int

@@ -45,6 +45,23 @@ most the current transaction and clock minute. Remove the file to opt out.
   remain in effect. After the sprint, automatic attention re-evaluates unstarted
   words on refresh. Existing reviews and progress remain intact.
 
+### Reading screen progress
+
+To show the sprint on the Arabic Reading screen, add an optional `tracker` object
+to the private sprint file with integers `starting_known` (fixed at the start),
+`daily_goal` and `weekly_goal`. The read-only `GET /api/review/sprint` returns null
+outside the configured window or without valid tracker settings. The client refreshes
+on focus, resume, sync, connectivity changes, undo and every five foreground minutes.
+A failed refresh marks an existing in-memory snapshot stale.
+
+Today and Monday–Sunday counts use UTC and include every primary reading answer,
+even misses. A passage has one primary answer. No credit for incidental words, quizzes,
+fragments or listening. The weekly total includes the full week even if the sprint
+starts midweek. Net pace compares the current known count with linear interpolation
+from the baseline to the goal, rounded down to whole words. The remaining daily
+average includes the current date in the configured deadline offset. Intake pauses
+and early success leave progress visible until the exclusive end.
+
 ## Table of Contents
 
 1. [Design Philosophy](#1-design-philosophy)
