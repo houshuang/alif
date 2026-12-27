@@ -23,6 +23,7 @@ from app.schemas import (
     SentenceReviewSubmitOut,
     SessionEndOut,
     TodayProgressOut,
+    SprintProgressOut,
     SessionSummaryOut,
     VerseReviewIn,
     WordJourneyItem,
@@ -1422,6 +1423,12 @@ def get_session_summary(session_id: str, db: Session = Depends(get_db)):
         avg_response_ms=avg_response_ms,
         **activity,
     )
+
+
+@router.get("/sprint", response_model=SprintProgressOut | None)
+def get_sprint_progress(db: Session = Depends(get_db)):
+    from app.services.sprint_progress import sprint_progress
+    return sprint_progress(db)
 
 
 @router.get("/today", response_model=TodayProgressOut)

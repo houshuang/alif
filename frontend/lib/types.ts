@@ -1448,6 +1448,19 @@ export interface PartialRoot {
   total: number;
 }
 
+export interface SprintProgress {
+  today: number;
+  daily_goal: number;
+  week: number;
+  weekly_goal: number;
+  known: number;
+  goal: number;
+  starting_known: number;
+  pace_known: number;
+  deadline: string;
+  needed_per_day: number;
+}
+
 export interface TodayProgress {
   cards: number;
   /** Distinct words reviewed today that were due or the card's target. */
